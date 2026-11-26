@@ -1,0 +1,1070 @@
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  FileText,
+  FolderOpen,
+  Layers,
+  Menu,
+  ShieldCheck,
+  Users,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { useWorkspace } from '../../context/WorkspaceContext';
+import { DashboardPage } from '../../types/domain';
+import {
+  computeEffectiveStatus,
+  daysUntil,
+  evaluateCampaignClearance,
+  formatDisplayDate,
+  REFERENCE_TODAY,
+} from '../../utils/rightsEngine';
+import { Modal } from '../ui/Modal';
+import { StatusTag } from '../ui/StatusTag';
+
+interface MarketingPageProps {
+  onEnterDashboard: (page?: DashboardPage) => void;
+}
+
+type InfoModalType = 'signin' | 'resources' | 'privacy' | 'terms' | 'contact' | 'pricing' | null;
+
+export const MarketingPage: React.FC<MarketingPageProps> = ({ onEnterDashboard }) => {
+  const { state } = useWorkspace();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [infoModal, setInfoModal] = useState<InfoModalType>(null);
+  const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
+  const [contactForm, setContactForm] = useState({ name: '', email: '', agency: '', message: '' });
+  const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [contactError, setContactError] = useState('');
+
+  const previewStats = useMemo(() => {
+    const windowDays = state.settings.expiringSoonWindowDays;
+    let active = 0;
+    let expiring = 0;
+    let expired = 0;
+
+    const expiringRows = state.usageRights
+      .map((right) => {
+        const status = computeEffectiveStatus(right, windowDays, REFERENCE_TODAY);
+        if (status === 'Active') active += 1;
+        else if (status === 'Expiring Soon') expiring += 1;
+        else if (status === 'Expired') expired += 1;
+
+        const asset = state.contentAssets.find((a) => a.id === right.contentAssetId);
+        const creator = state.creators.find((c) => c.id === right.creatorId);
+        const client = state.clients.find((c) => c.id === right.clientId);
+        return {
+          id: right.id,
+          assetTitle: asset?.title ?? 'Asset',
+          creatorName: creator?.fullName ?? 'Creator',
+          clientName: client?.brandName ?? 'Client',
+          expirationDate: right.expirationDate,
+          daysLeft: daysUntil(right.expirationDate, REFERENCE_TODAY),
+          status,
+        };
+      })
+      .filter((r) => r.status === 'Expiring Soon' || r.status === 'Expired')
+      .sort((a, b) => a.daysLeft - b.daysLeft)
+      .slice(0, 3);
+
+    const clearancePreview = state.campaigns.slice(0, 2).map((camp) => {
+      const report = evaluateCampaignClearance(
+        camp,
+        state.contentAssets,
+        state.creators,
+        state.usageRights,
+        windowDays,
+        REFERENCE_TODAY
+      );
+      return {
+        id: camp.id,
+        name: camp.name,
+        isCleared: report.isCleared,
+        summary: `${report.clearedCount}/${report.totalAssets} assets cleared`,
+      };
+    });
+
+    return {
+      totalAssets: state.contentAssets.length,
+      active,
+      expiring,
+      expired,
+      expiringRows,
+      clearancePreview,
+    };
+  }, [state]);
+
+  const scrollToSection = (id: string) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactForm.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactForm.email.trim())) {
+      setContactError('Please enter your name and a valid work email address.');
+      return;
+    }
+    setContactError('');
+    setContactSubmitted(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-white text-slate-900">
+      {/* Top Bar Contract: 3 zones separated by gap-8 */}
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-3.5">
+          {/* Zone 1: Single text element wordmark */}
+          <a
+            href="#top"
+            className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+          >
+            Creator Rights Manager
+          </a>
+
+          {/* Zone 2: Clean single-line text links */}
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+            <button
+              type="button"
+              onClick={() => scrollToSection('product')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Product
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('features')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Features
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('pricing')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Pricing
+            </button>
+            <button
+              type="button"
+              onClick={() => setInfoModal('resources')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Resources
+            </button>
+            <button
+              type="button"
+              onClick={() => setInfoModal('signin')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Sign in
+            </button>
+          </nav>
+
+          {/* Zone 3: 1 primary action */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => onEnterDashboard('overview')}
+              className="hidden sm:inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
+            >
+              Start free
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="inline-flex md:hidden items-center justify-center rounded-md border border-slate-200 p-2 text-slate-700 hover:bg-slate-50"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Nav Drawer */}
+        {mobileMenuOpen && (
+          <div className="border-t border-slate-200 bg-white px-6 py-4 md:hidden">
+            <div className="flex flex-col gap-3 text-sm font-medium text-slate-700">
+              <button
+                type="button"
+                onClick={() => scrollToSection('product')}
+                className="text-left py-1.5 hover:text-slate-900"
+              >
+                Product
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('features')}
+                className="text-left py-1.5 hover:text-slate-900"
+              >
+                Features
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('pricing')}
+                className="text-left py-1.5 hover:text-slate-900"
+              >
+                Pricing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setInfoModal('resources');
+                }}
+                className="text-left py-1.5 hover:text-slate-900"
+              >
+                Resources
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setInfoModal('signin');
+                }}
+                className="text-left py-1.5 hover:text-slate-900"
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                onClick={() => onEnterDashboard('overview')}
+                className="mt-2 inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
+              >
+                Start free
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main id="top">
+        {/* Hero Section */}
+        <section id="product" className="border-b border-slate-200 bg-slate-50/60">
+          <div className="mx-auto max-w-7xl px-6 py-16 lg:py-24">
+            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+              <div className="lg:col-span-5">
+                <p className="text-xs font-medium text-indigo-700">
+                  Built for US, UK &amp; Australian influencer and UGC agencies
+                </p>
+                <h1 className="mt-3 font-display text-[clamp(2.15rem,3.6vw,3.15rem)] font-bold leading-[1.12] tracking-tight text-slate-900 [text-wrap:balance]">
+                  Know exactly where your creator content can be used.
+                </h1>
+                <p className="mt-5 text-base leading-relaxed text-slate-600">
+                  Manage creator contracts, usage permissions and content expiration dates from one
+                  workspace. Keep every campaign organized and every usage right visible.
+                </p>
+
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onEnterDashboard('overview')}
+                    className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
+                  >
+                    <span>Get started</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEnterDashboard('overview')}
+                    className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
+                  >
+                    <span>Explore dashboard</span>
+                  </button>
+                </div>
+
+                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200 pt-5 text-xs text-slate-500">
+                  <span>Per-asset rights records</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Automated expiry tracking</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Pre-launch campaign clearance</span>
+                </div>
+              </div>
+
+              {/* Polished Live Workspace Preview */}
+              <div className="lg:col-span-7">
+                <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                  <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+                    <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                      <ShieldCheck className="h-4 w-4 text-indigo-600" />
+                      <span>Northbridge Social</span>
+                      <span className="text-slate-400">/</span>
+                      <span className="text-slate-500">Rights Overview</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onEnterDashboard('overview')}
+                      className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
+                    >
+                      Open live workspace
+                    </button>
+                  </div>
+
+                  <div className="p-5 space-y-5">
+                    {/* Summary KPI strip */}
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div className="rounded-md border border-slate-200 bg-white p-3">
+                        <p className="text-[11px] font-medium text-slate-500">Content Assets</p>
+                        <p className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                          {previewStats.totalAssets}
+                        </p>
+                      </div>
+                      <div className="rounded-md border border-slate-200 bg-white p-3">
+                        <p className="text-[11px] font-medium text-slate-500">Active Rights</p>
+                        <p className="mt-1 font-mono text-xl font-semibold text-emerald-700 tabular-nums">
+                          {previewStats.active}
+                        </p>
+                      </div>
+                      <div className="rounded-md border border-slate-200 bg-white p-3">
+                        <p className="text-[11px] font-medium text-slate-500">Expiring Soon</p>
+                        <p className="mt-1 font-mono text-xl font-semibold text-amber-700 tabular-nums">
+                          {previewStats.expiring}
+                        </p>
+                      </div>
+                      <div className="rounded-md border border-slate-200 bg-white p-3">
+                        <p className="text-[11px] font-medium text-slate-500">Expired</p>
+                        <p className="mt-1 font-mono text-xl font-semibold text-red-700 tabular-nums">
+                          {previewStats.expired}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Expiring Permissions Preview Table */}
+                    <div>
+                      <div className="flex items-center justify-between pb-2">
+                        <h3 className="text-xs font-semibold text-slate-900">
+                          Upcoming &amp; Lapsed Permissions
+                        </h3>
+                        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                          As of Nov 25, 2026
+                        </span>
+                      </div>
+                      <div className="overflow-x-auto rounded-md border border-slate-200">
+                        <table className="w-full text-left text-xs">
+                          <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                            <tr>
+                              <th className="px-3 py-2 font-medium">Content Asset</th>
+                              <th className="px-3 py-2 font-medium">Client</th>
+                              <th className="px-3 py-2 font-medium">Expires</th>
+                              <th className="px-3 py-2 font-medium">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {previewStats.expiringRows.map((row) => (
+                              <tr key={row.id} className="hover:bg-slate-50/80">
+                                <td className="px-3 py-2.5">
+                                  <div className="font-medium text-slate-900 truncate max-w-[180px]">
+                                    {row.assetTitle}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500">{row.creatorName}</div>
+                                </td>
+                                <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">
+                                  {row.clientName}
+                                </td>
+                                <td className="px-3 py-2.5 font-mono text-[11px] text-slate-700 tabular-nums whitespace-nowrap">
+                                  {formatDisplayDate(row.expirationDate)}
+                                </td>
+                                <td className="px-3 py-2.5">
+                                  <StatusTag status={row.status} compact />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Campaign Clearance Preview */}
+                    <div className="border-t border-slate-200 pt-4">
+                      <h3 className="text-xs font-semibold text-slate-900 mb-2.5">
+                        Campaign Clearance Checks
+                      </h3>
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {previewStats.clearancePreview.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => onEnterDashboard('campaigns')}
+                            className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100/70"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium text-slate-900 truncate">
+                                {item.name}
+                              </p>
+                              <p className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
+                                {item.summary}
+                              </p>
+                            </div>
+                            <StatusTag
+                              status={item.isCleared ? 'Cleared' : 'Action Required'}
+                              compact
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Problem Section */}
+        <section className="border-b border-slate-200 bg-white py-20">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
+                  Creator permissions shouldn&apos;t live in scattered spreadsheets.
+                </h2>
+                <p className="mt-4 text-sm leading-relaxed text-slate-600">
+                  When agencies run paid social, organic reposts, and whitelisting across multiple
+                  brands, manual tracking breaks down fast. One overlooked expiry date or missing
+                  paid-media clause exposes both agency and client.
+                </p>
+              </div>
+
+              <div className="lg:col-span-7">
+                <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-slate-50/40">
+                  {[
+                    {
+                      title: 'Contracts stored across multiple folders',
+                      detail:
+                        'SOWs, talent releases, and email addendums end up split across Drive folders, Slack threads, and account manager inboxes.',
+                    },
+                    {
+                      title: 'Usage rights tracked manually',
+                      detail:
+                        'Spreadsheet columns go stale as soon as a campaign changes territory, platform scope, or media spend.',
+                    },
+                    {
+                      title: 'Unclear permission expiration dates',
+                      detail:
+                        'Media buyers keep running paid ads after a 90-day or 6-month usage window has quietly lapsed.',
+                    },
+                    {
+                      title: 'Difficulty confirming paid advertising approval',
+                      detail:
+                        'Organic repost permissions get mistaken for paid Meta, TikTok, or YouTube whitelisting approval.',
+                    },
+                    {
+                      title: 'No central record of content licensing across clients',
+                      detail:
+                        'Account leads waste hours auditing past campaigns before renewing or repurposing top-performing UGC.',
+                    },
+                  ].map((item, idx) => (
+                    <div key={item.title} className="flex items-start gap-4 px-5 py-4">
+                      <span className="mt-0.5 font-mono text-xs font-medium text-slate-400 tabular-nums">
+                        0{idx + 1}.
+                      </span>
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.detail}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Features Section */}
+        <section id="features" className="border-b border-slate-200 bg-slate-50/50 py-20">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="max-w-2xl">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
+                Every asset, contract, and campaign check in one system.
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                Structured around how influencer and UGC teams actually license, organize, and
+                clear creator content before launch.
+              </p>
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {[
+                {
+                  icon: Users,
+                  title: 'Creator Management',
+                  description:
+                    'Store creator profiles, contact details, social accounts and collaboration history across every brand client.',
+                  target: 'creators' as DashboardPage,
+                },
+                {
+                  icon: FolderOpen,
+                  title: 'Content Library',
+                  description:
+                    'Organize creator videos, images, post URLs and content associated with each client in a searchable catalog.',
+                  target: 'content' as DashboardPage,
+                },
+                {
+                  icon: ShieldCheck,
+                  title: 'Usage Rights Tracking',
+                  description:
+                    'Record allowed platforms, usage type, geographic territory, start date, end date and licensing conditions.',
+                  target: 'rights' as DashboardPage,
+                },
+                {
+                  icon: FileText,
+                  title: 'Contract & Evidence Storage',
+                  description:
+                    'Attach contracts, agreements, screenshots and permission documentation directly to each content record.',
+                  target: 'documents' as DashboardPage,
+                },
+                {
+                  icon: CalendarClock,
+                  title: 'Expiry Monitoring',
+                  description:
+                    'Identify permissions approaching expiration and show expired rights clearly before ads stay live past term.',
+                  target: 'expiring' as DashboardPage,
+                },
+                {
+                  icon: Layers,
+                  title: 'Campaign Clearance',
+                  description:
+                    'Check whether content has valid permissions for platform, usage type, territory, and dates before launch.',
+                  target: 'campaigns' as DashboardPage,
+                },
+              ].map((feature) => {
+                const Icon = feature.icon;
+                return (
+                  <div
+                    key={feature.title}
+                    className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6"
+                  >
+                    <div>
+                      <div className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-indigo-600">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <h3 className="mt-4 text-base font-semibold text-slate-900">
+                        {feature.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                        {feature.description}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onEnterDashboard(feature.target)}
+                      className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 w-fit"
+                    >
+                      <span>View in dashboard</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* How It Works */}
+        <section className="border-b border-slate-200 bg-white py-20">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="max-w-xl">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                How agencies clear content in four steps
+              </h2>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  step: '01.',
+                  title: 'Add your brand clients and creators',
+                  detail:
+                    'Set up each brand workspace with creator contact details, social handles, and market region.',
+                },
+                {
+                  step: '02.',
+                  title: 'Upload or register creator content',
+                  detail:
+                    'Log reels, TikToks, Shorts, and editorial stills with post URLs tied to their creator and client.',
+                },
+                {
+                  step: '03.',
+                  title: 'Record usage permissions and supporting documents',
+                  detail:
+                    'Define allowed platforms, paid vs. organic scope, territory, dates, and contract evidence.',
+                },
+                {
+                  step: '04.',
+                  title: 'Monitor expiry dates and campaign clearance',
+                  detail:
+                    'Spot upcoming renewals and verify every selected asset before launching paid campaigns.',
+                },
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  className="rounded-lg border border-slate-200 bg-slate-50/40 p-5"
+                >
+                  <span className="font-mono text-xs font-semibold text-indigo-600 tabular-nums">
+                    {item.step}
+                  </span>
+                  <h3 className="mt-2.5 text-sm font-semibold text-slate-900">{item.title}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">{item.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Pricing Section */}
+        <section id="pricing" className="border-b border-slate-200 bg-slate-50/60 py-20">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="text-xs font-medium text-indigo-700">
+                  Introductory pricing — placeholder plans (no live billing in prototype)
+                </p>
+                <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  Transparent plans as your agency scales
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500 max-w-sm">
+                All introductory plans include per-asset rights records, expiry monitoring, and
+                campaign clearance checks.
+              </p>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {[
+                {
+                  name: 'Starter',
+                  audience: 'For boutique UGC & social teams',
+                  price: '$19',
+                  cadence: '/month',
+                  limits: [
+                    'Up to 3 brand clients',
+                    'Up to 25 creator profiles',
+                    '150 tracked content assets',
+                    '30-day & 7-day expiry alerts',
+                    '1 agency workspace',
+                  ],
+                  highlighted: false,
+                },
+                {
+                  name: 'Growth',
+                  audience: 'For scaling influencer agencies',
+                  price: '$49',
+                  cadence: '/month',
+                  limits: [
+                    'Up to 15 brand clients',
+                    'Up to 150 creator profiles',
+                    '1,000 tracked content assets',
+                    'Full campaign clearance checklist',
+                    '5 team seats included',
+                  ],
+                  highlighted: true,
+                },
+                {
+                  name: 'Agency',
+                  audience: 'For multi-brand agency operations',
+                  price: '$99',
+                  cadence: '/month',
+                  limits: [
+                    'Unlimited brand clients',
+                    'Unlimited creator profiles',
+                    'Unlimited content & document records',
+                    'Dedicated private client workspaces',
+                    'Unlimited team seats & audit log',
+                  ],
+                  highlighted: false,
+                },
+              ].map((plan) => (
+                <div
+                  key={plan.name}
+                  className={`flex flex-col justify-between rounded-lg border bg-white p-6 ${
+                    plan.highlighted
+                      ? 'border-indigo-600 ring-1 ring-indigo-600'
+                      : 'border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-base font-semibold text-slate-900">{plan.name}</h3>
+                      <span className="text-[11px] font-medium text-indigo-700">
+                        Introductory
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">{plan.audience}</p>
+                    <div className="mt-5 flex items-baseline gap-1 border-b border-slate-200 pb-5">
+                      <span className="font-mono text-3xl font-bold text-slate-900 tabular-nums">
+                        {plan.price}
+                      </span>
+                      <span className="text-xs text-slate-500">{plan.cadence}</span>
+                    </div>
+                    <ul className="mt-5 space-y-2.5 text-xs text-slate-700">
+                      {plan.limits.map((line) => (
+                        <li key={line} className="flex items-start gap-2">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPlan(plan.name);
+                      setInfoModal('pricing');
+                    }}
+                    className={`mt-7 w-full rounded-md px-4 py-2.5 text-xs font-semibold transition-colors ${
+                      plan.highlighted
+                        ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+                        : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                    }`}
+                  >
+                    Select {plan.name}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Final CTA */}
+        <section className="border-b border-slate-200 bg-white py-20">
+          <div className="mx-auto max-w-4xl px-6 text-center">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
+              Bring your creator content rights into one organized workspace.
+            </h2>
+            <p className="mt-3 text-sm text-slate-600">
+              Explore the interactive workspace with sample US, UK, and Australian agency data.
+            </p>
+            <div className="mt-7 flex justify-center">
+              <button
+                type="button"
+                onClick={() => onEnterDashboard('overview')}
+                className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap"
+              >
+                <span>Start managing your content rights</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Quiet Footer */}
+      <footer className="bg-slate-50 py-10">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 sm:flex-row sm:items-center">
+          <div>
+            <span className="font-display text-sm font-bold text-slate-900">
+              Creator Rights Manager
+            </span>
+            <p className="mt-1 text-xs text-slate-500">
+              Content licensing &amp; usage-rights workspace for agencies in the US, UK &amp; Australia.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-slate-600">
+            <button
+              type="button"
+              onClick={() => scrollToSection('product')}
+              className="hover:text-slate-900"
+            >
+              Product
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('features')}
+              className="hover:text-slate-900"
+            >
+              Features
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('pricing')}
+              className="hover:text-slate-900"
+            >
+              Pricing
+            </button>
+            <button
+              type="button"
+              onClick={() => setInfoModal('privacy')}
+              className="hover:text-slate-900"
+            >
+              Privacy
+            </button>
+            <button
+              type="button"
+              onClick={() => setInfoModal('terms')}
+              className="hover:text-slate-900"
+            >
+              Terms
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setContactSubmitted(false);
+                setContactError('');
+                setInfoModal('contact');
+              }}
+              className="hover:text-slate-900"
+            >
+              Contact
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      {/* Contextual Modals for Sign In / Pricing / Resources / Legal / Contact */}
+      <Modal
+        isOpen={infoModal === 'signin'}
+        onClose={() => setInfoModal(null)}
+        title="Sign in to Workspace"
+        subtitle="Frontend prototype workspace"
+      >
+        <div className="space-y-4">
+          <div className="rounded-md border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs leading-relaxed text-indigo-900">
+            This interactive prototype runs locally in your browser with sample data for{' '}
+            <strong>Northbridge Social</strong>. Live user authentication and private multi-tenant
+            agency accounts are reserved for the connected backend phase.
+          </div>
+          <div className="space-y-2 text-xs text-slate-600">
+            <p>
+              Workspace Owner: <span className="font-medium text-slate-900">Claire Sutton</span>
+            </p>
+            <p>
+              Markets Covered:{' '}
+              <span className="font-medium text-slate-900">United States, United Kingdom, Australia</span>
+            </p>
+          </div>
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setInfoModal(null)}
+              className="rounded-md border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setInfoModal(null);
+                onEnterDashboard('overview');
+              }}
+              className="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              Continue to Demo Workspace
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={infoModal === 'pricing'}
+        onClose={() => setInfoModal(null)}
+        title={`${selectedPlan} Plan — Introductory Pricing`}
+        subtitle="Payment processing is intentionally disabled in this prototype"
+      >
+        <div className="space-y-4 text-xs leading-relaxed text-slate-600">
+          <p>
+            You selected the <strong className="text-slate-900">{selectedPlan}</strong> introductory
+            plan. No credit card or billing flow is connected yet while the application operates as
+            a frontend workflow prototype.
+          </p>
+          <p>
+            You can test every workflow—clients, creators, content assets, usage rights, campaign
+            clearance, and expiry monitoring—directly in the interactive dashboard.
+          </p>
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setInfoModal(null)}
+              className="rounded-md border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setInfoModal(null);
+                onEnterDashboard('overview');
+              }}
+              className="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              Explore Dashboard
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={infoModal === 'resources'}
+        onClose={() => setInfoModal(null)}
+        title="Agency Licensing Guides"
+        subtitle="Practical checklists for US, UK, and Australian creator partnerships"
+      >
+        <div className="divide-y divide-slate-200 text-xs">
+          <div className="py-3 first:pt-0">
+            <h4 className="font-semibold text-slate-900">
+              Paid Social Whitelisting vs. Organic Repost Rights
+            </h4>
+            <p className="mt-1 leading-relaxed text-slate-600">
+              Always log paid advertising separately from organic permissions, including exact
+              platforms (Meta Ads, TikTok Spark Ads, YouTube) and strict end dates.
+            </p>
+          </div>
+          <div className="py-3">
+            <h4 className="font-semibold text-slate-900">
+              Cross-Border Territory Clauses (US, UK, AU)
+            </h4>
+            <p className="mt-1 leading-relaxed text-slate-600">
+              Confirm regional licensing matches your media buying target before running multi-market
+              campaigns. Never assume domestic rights cover international paid spend.
+            </p>
+          </div>
+          <div className="py-3 last:pb-0">
+            <h4 className="font-semibold text-slate-900">
+              Pre-Flight Campaign Clearance Checklist
+            </h4>
+            <p className="mt-1 leading-relaxed text-slate-600">
+              Verify asset status, start/expiration coverage through campaign end date, and signed
+              permission evidence before sending deliverables to paid media teams.
+            </p>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={infoModal === 'privacy' || infoModal === 'terms'}
+        onClose={() => setInfoModal(null)}
+        title={infoModal === 'privacy' ? 'Privacy Notice' : 'Terms of Prototype Use'}
+      >
+        <div className="space-y-3 text-xs leading-relaxed text-slate-600">
+          {infoModal === 'privacy' ? (
+            <>
+              <p>
+                In this frontend prototype, any changes you make to clients, creators, content
+                assets, usage rights, or campaigns are stored strictly inside your browser&apos;s
+                localStorage.
+              </p>
+              <p>
+                No data is transmitted to external servers, third-party analytics trackers, or email
+                providers. In production, each agency operates within an isolated private workspace.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                Creator Rights Manager is structured to help agencies organize licensing terms,
+                permission evidence, and expiration dates. It is an operational tracking tool and
+                does not constitute legal advice.
+              </p>
+              <p>
+                Always review underlying talent agreements with qualified legal counsel in your
+                operating jurisdiction (United States, United Kingdom, or Australia).
+              </p>
+            </>
+          )}
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={infoModal === 'contact'}
+        onClose={() => setInfoModal(null)}
+        title="Contact Creator Rights Manager"
+        subtitle="Demo inquiry form (stored locally in prototype)"
+      >
+        {contactSubmitted ? (
+          <div className="space-y-4 text-xs">
+            <div className="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-900">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 mt-0.5" />
+              <div>
+                <p className="font-semibold">Inquiry recorded in prototype session</p>
+                <p className="mt-1 text-emerald-800">
+                  Note: Because no email backend is connected in this frontend prototype, no external
+                  email was sent.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setInfoModal(null)}
+                className="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleContactSubmit} className="space-y-3.5 text-xs">
+            {contactError && (
+              <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span>{contactError}</span>
+              </div>
+            )}
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">Full Name</label>
+              <input
+                type="text"
+                value={contactForm.name}
+                onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                placeholder="Jordan Taylor"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">Work Email</label>
+              <input
+                type="email"
+                value={contactForm.email}
+                onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                placeholder="jordan@agency.co.uk"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">Agency Name</label>
+              <input
+                type="text"
+                value={contactForm.agency}
+                onChange={(e) => setContactForm({ ...contactForm, agency: e.target.value })}
+                placeholder="Northbridge Social"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">How can we help?</label>
+              <textarea
+                rows={3}
+                value={contactForm.message}
+                onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                placeholder="Tell us about your creator volume and brand clients..."
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+            <div className="flex justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setInfoModal(null)}
+                className="rounded-md border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+              >
+                Submit Inquiry
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+    </div>
+  );
+};

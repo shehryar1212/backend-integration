@@ -1,0 +1,8 @@
+{
+  "name": "Creator Rights Manager",
+  "description": "Content licensing and usage-rights management platform for influencer marketing agencies, UGC agencies, and social media teams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

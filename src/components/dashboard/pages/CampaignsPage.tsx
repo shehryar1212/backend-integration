@@ -1,0 +1,604 @@
+import React, { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  Edit2,
+  Layers,
+  Plus,
+  ShieldAlert,
+  ShieldCheck,
+  XCircle,
+} from 'lucide-react';
+import { useWorkspace } from '../../../context/WorkspaceContext';
+import {
+  Campaign,
+  CampaignStatus,
+  Platform,
+  Territory,
+  UsageType,
+} from '../../../types/domain';
+import {
+  evaluateCampaignClearance,
+  formatDisplayDate,
+  REFERENCE_TODAY,
+} from '../../../utils/rightsEngine';
+import { EmptyState } from '../../ui/EmptyState';
+import { Modal } from '../../ui/Modal';
+import { StatusTag } from '../../ui/StatusTag';
+
+const PLATFORMS: Platform[] = ['Instagram', 'TikTok', 'YouTube', 'Meta Ads', 'Website', 'Email'];
+const USAGE_TYPES: UsageType[] = ['organic', 'paid advertising', 'website', 'email', 'other'];
+const TERRITORIES: Territory[] = [
+  'United States',
+  'United Kingdom',
+  'Australia',
+  'US & UK',
+  'US, UK & Australia',
+  'Worldwide',
+];
+const CAMPAIGN_STATUSES: CampaignStatus[] = ['Draft', 'Scheduled', 'Live', 'Paused', 'Completed'];
+
+interface CampaignFormState {
+  name: string;
+  clientId: string;
+  startDate: string;
+  endDate: string;
+  intendedPlatforms: Platform[];
+  intendedUsageTypes: UsageType[];
+  targetTerritory: Territory;
+  selectedAssetIds: string[];
+  status: CampaignStatus;
+  notes: string;
+}
+
+export const CampaignsPage: React.FC = () => {
+  const { state, addCampaign, updateCampaign } = useWorkspace();
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string>(
+    state.campaigns[0]?.id ?? ''
+  );
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
+  const [formError, setFormError] = useState('');
+
+  const buildDefaultForm = (): CampaignFormState => ({
+    name: '',
+    clientId: state.clients[0]?.id ?? '',
+    startDate: REFERENCE_TODAY,
+    endDate: '2027-01-31',
+    intendedPlatforms: ['Meta Ads', 'Instagram'],
+    intendedUsageTypes: ['paid advertising'],
+    targetTerritory: 'United States',
+    selectedAssetIds: [],
+    status: 'Draft',
+    notes: '',
+  });
+
+  const [form, setForm] = useState<CampaignFormState>(buildDefaultForm);
+
+  const campaignReports = useMemo(() => {
+    return state.campaigns.map((camp) => {
+      const client = state.clients.find((c) => c.id === camp.clientId);
+      const clearance = evaluateCampaignClearance(
+        camp,
+        state.contentAssets,
+        state.creators,
+        state.usageRights,
+        state.settings.expiringSoonWindowDays,
+        REFERENCE_TODAY
+      );
+      return {
+        campaign: camp,
+        clientName: client?.brandName ?? 'Unknown Client',
+        clearance,
+      };
+    });
+  }, [
+    state.campaigns,
+    state.clients,
+    state.contentAssets,
+    state.creators,
+    state.usageRights,
+    state.settings.expiringSoonWindowDays,
+  ]);
+
+  const activeCampaignReport = useMemo(
+    () =>
+      campaignReports.find((r) => r.campaign.id === selectedCampaignId) ??
+      campaignReports[0] ??
+      null,
+    [campaignReports, selectedCampaignId]
+  );
+
+  const openAddModal = () => {
+    setEditingCampaign(null);
+    setForm(buildDefaultForm());
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const openEditModal = (camp: Campaign) => {
+    setEditingCampaign(camp);
+    setForm({
+      name: camp.name,
+      clientId: camp.clientId,
+      startDate: camp.startDate,
+      endDate: camp.endDate,
+      intendedPlatforms: camp.intendedPlatforms,
+      intendedUsageTypes: camp.intendedUsageTypes,
+      targetTerritory: camp.targetTerritory,
+      selectedAssetIds: camp.selectedAssetIds,
+      status: camp.status,
+      notes: camp.notes,
+    });
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const toggleFormPlatform = (p: Platform) => {
+    setForm((prev) => ({
+      ...prev,
+      intendedPlatforms: prev.intendedPlatforms.includes(p)
+        ? prev.intendedPlatforms.filter((item) => item !== p)
+        : [...prev.intendedPlatforms, p],
+    }));
+  };
+
+  const toggleFormUsage = (u: UsageType) => {
+    setForm((prev) => ({
+      ...prev,
+      intendedUsageTypes: prev.intendedUsageTypes.includes(u)
+        ? prev.intendedUsageTypes.filter((item) => item !== u)
+        : [...prev.intendedUsageTypes, u],
+    }));
+  };
+
+  const toggleFormAsset = (assetId: string) => {
+    setForm((prev) => ({
+      ...prev,
+      selectedAssetIds: prev.selectedAssetIds.includes(assetId)
+        ? prev.selectedAssetIds.filter((id) => id !== assetId)
+        : [...prev.selectedAssetIds, assetId],
+    }));
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim()) {
+      setFormError('Campaign name is required.');
+      return;
+    }
+    if (!form.startDate || !form.endDate || form.endDate < form.startDate) {
+      setFormError('Valid campaign start and end dates are required.');
+      return;
+    }
+    if (form.intendedPlatforms.length === 0 || form.intendedUsageTypes.length === 0) {
+      setFormError('Select at least one intended platform and usage type for clearance checks.');
+      return;
+    }
+
+    if (editingCampaign) {
+      updateCampaign(editingCampaign.id, { ...form, name: form.name.trim() });
+      setSelectedCampaignId(editingCampaign.id);
+    } else {
+      const created = addCampaign({ ...form, name: form.name.trim() });
+      setSelectedCampaignId(created.id);
+    }
+    setModalOpen(false);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
+            Campaigns &amp; Rights Clearance
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Verify every selected content asset covers platform, usage type, territory, and dates
+            before launch.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openAddModal}
+          className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap w-fit"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span>New Campaign</span>
+        </button>
+      </div>
+
+      {campaignReports.length === 0 ? (
+        <EmptyState
+          icon={Layers}
+          title="No campaigns created yet"
+          description="Create a campaign and select content assets to run automated rights-clearance checks."
+          actionLabel="New Campaign"
+          onAction={openAddModal}
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Campaign List */}
+          <div className="lg:col-span-5 space-y-3">
+            {campaignReports.map(({ campaign, clientName, clearance }) => {
+              const isSelected = activeCampaignReport?.campaign.id === campaign.id;
+              return (
+                <div
+                  key={campaign.id}
+                  onClick={() => setSelectedCampaignId(campaign.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedCampaignId(campaign.id);
+                    }
+                  }}
+                  className={`cursor-pointer rounded-lg border p-4 transition-colors ${
+                    isSelected
+                      ? 'border-indigo-600 bg-indigo-50/30 ring-1 ring-indigo-600'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold text-slate-900 truncate">
+                        {campaign.name}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {clientName} · {campaign.targetTerritory}
+                      </p>
+                    </div>
+                    <StatusTag
+                      status={clearance.isCleared ? 'Cleared' : 'Action Required'}
+                      compact
+                    />
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2.5 text-[11px] text-slate-600">
+                    <span className="font-mono tabular-nums">
+                      {formatDisplayDate(campaign.startDate)} –{' '}
+                      {formatDisplayDate(campaign.endDate)}
+                    </span>
+                    <span className="font-mono font-medium tabular-nums">
+                      {clearance.clearedCount}/{clearance.totalAssets} assets cleared
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Selected Campaign Clearance Checklist */}
+          {activeCampaignReport && (
+            <div className="lg:col-span-7 rounded-lg border border-slate-200 bg-white">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h2 className="text-base font-bold text-slate-900">
+                      {activeCampaignReport.campaign.name}
+                    </h2>
+                    <StatusTag status={activeCampaignReport.campaign.status} compact />
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {activeCampaignReport.clientName} ·{' '}
+                    <span className="font-mono tabular-nums">
+                      {formatDisplayDate(activeCampaignReport.campaign.startDate)} –{' '}
+                      {formatDisplayDate(activeCampaignReport.campaign.endDate)}
+                    </span>
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => openEditModal(activeCampaignReport.campaign)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <Edit2 className="h-3.5 w-3.5" />
+                  <span>Edit Campaign</span>
+                </button>
+              </div>
+
+              <div className="p-6 space-y-5">
+                {/* Clearance Banner */}
+                <div
+                  className={`flex items-start gap-3 rounded-md border p-4 ${
+                    activeCampaignReport.clearance.isCleared
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                      : 'border-red-200 bg-red-50 text-red-900'
+                  }`}
+                >
+                  {activeCampaignReport.clearance.isCleared ? (
+                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                  ) : (
+                    <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
+                  )}
+                  <div>
+                    <p className="text-sm font-semibold">
+                      {activeCampaignReport.clearance.isCleared
+                        ? 'Cleared for Campaign Launch'
+                        : 'Clearance Blocked — Action Required'}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed">
+                      {activeCampaignReport.clearance.summaryReason}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Intended Usage Parameters */}
+                <div className="grid grid-cols-1 gap-3 rounded-md border border-slate-200 bg-slate-50/70 p-4 text-xs sm:grid-cols-3">
+                  <div>
+                    <p className="text-slate-500">Intended Platforms</p>
+                    <p className="mt-1 font-medium text-slate-900">
+                      {activeCampaignReport.campaign.intendedPlatforms.join(', ')}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Intended Usage</p>
+                    <p className="mt-1 font-medium capitalize text-slate-900">
+                      {activeCampaignReport.campaign.intendedUsageTypes.join(', ')}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Target Territory</p>
+                    <p className="mt-1 font-medium text-slate-900">
+                      {activeCampaignReport.campaign.targetTerritory}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Per-Asset Rights Clearance Checklist */}
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
+                    Asset-by-Asset Clearance Checklist
+                  </h3>
+                  {activeCampaignReport.clearance.assetChecks.length === 0 ? (
+                    <p className="rounded-md border border-dashed border-slate-300 p-4 text-xs text-slate-500">
+                      No content assets are assigned to this campaign. Click Edit Campaign to select
+                      assets.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-slate-200 rounded-md border border-slate-200">
+                      {activeCampaignReport.clearance.assetChecks.map((check) => (
+                        <div key={check.assetId} className="p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-2.5">
+                              {check.isCleared ? (
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                              ) : (
+                                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                              )}
+                              <div>
+                                <p className="text-xs font-semibold text-slate-900">
+                                  {check.assetTitle}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  Creator: {check.creatorName}
+                                </p>
+                              </div>
+                            </div>
+                            <StatusTag
+                              status={check.isCleared ? 'Cleared' : check.effectiveStatus}
+                              compact
+                            />
+                          </div>
+
+                          {!check.isCleared && check.reasons.length > 0 && (
+                            <ul className="mt-2.5 ml-6.5 list-disc space-y-1 text-xs text-red-700">
+                              {check.reasons.map((reason) => (
+                                <li key={reason}>{reason}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Create / Edit Campaign Modal */}
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingCampaign ? `Edit ${editingCampaign.name}` : 'Create Campaign'}
+        subtitle="Clearance is calculated automatically against all selected content assets"
+        maxWidthClass="max-w-2xl"
+      >
+        <form onSubmit={handleSave} className="space-y-4 text-xs">
+          {formError && (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+              {formError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">Campaign Name *</label>
+              <input
+                type="text"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="e.g., Q1 Paid Social Acquisition"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">Brand Client *</label>
+              <select
+                value={form.clientId}
+                onChange={(e) => setForm({ ...form, clientId: e.target.value })}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
+              >
+                {state.clients.map((cl) => (
+                  <option key={cl.id} value={cl.id}>
+                    {cl.brandName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">Start Date *</label>
+              <input
+                type="date"
+                value={form.startDate}
+                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">End Date *</label>
+              <input
+                type="date"
+                value={form.endDate}
+                onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">Target Territory</label>
+              <select
+                value={form.targetTerritory}
+                onChange={(e) =>
+                  setForm({ ...form, targetTerritory: e.target.value as Territory })
+                }
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
+              >
+                {TERRITORIES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">Campaign Status</label>
+              <select
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value as CampaignStatus })}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
+              >
+                {CAMPAIGN_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block font-medium text-slate-700 mb-1.5">
+                Intended Platforms *
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {PLATFORMS.map((p) => {
+                  const selected = form.intendedPlatforms.includes(p);
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => toggleFormPlatform(p)}
+                      className={`rounded border px-2.5 py-1 text-xs font-medium ${
+                        selected
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-800'
+                          : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-medium text-slate-700 mb-1.5">
+                Intended Usage Types *
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {USAGE_TYPES.map((u) => {
+                  const selected = form.intendedUsageTypes.includes(u);
+                  return (
+                    <button
+                      key={u}
+                      type="button"
+                      onClick={() => toggleFormUsage(u)}
+                      className={`rounded border px-2.5 py-1 text-xs font-medium capitalize ${
+                        selected
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-800'
+                          : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {u}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-medium text-slate-700 mb-1.5">
+              Select Content Assets ({form.selectedAssetIds.length} selected)
+            </label>
+            <div className="max-h-48 overflow-y-auto divide-y divide-slate-200 rounded-md border border-slate-200">
+              {state.contentAssets.map((asset) => {
+                const creator = state.creators.find((c) => c.id === asset.creatorId);
+                const client = state.clients.find((c) => c.id === asset.clientId);
+                const checked = form.selectedAssetIds.includes(asset.id);
+                return (
+                  <label
+                    key={asset.id}
+                    className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 hover:bg-slate-50"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleFormAsset(asset.id)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-medium text-slate-900 truncate">{asset.title}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {creator?.fullName} · {client?.brandName}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[11px] text-slate-400 whitespace-nowrap">
+                      {asset.platform}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+            >
+              {editingCampaign ? 'Save Campaign' : 'Create Campaign'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};
