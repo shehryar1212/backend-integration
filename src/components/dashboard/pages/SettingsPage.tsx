@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Lock, RotateCcw } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { Territory } from '../../../types/domain';
 
@@ -13,7 +13,7 @@ const TERRITORIES: Territory[] = [
 ];
 
 export const SettingsPage: React.FC = () => {
-  const { state, updateSettings, resetWorkspaceData } = useWorkspace();
+  const { state, updateSettings } = useWorkspace();
   const [agencyName, setAgencyName] = useState(state.settings.agencyName);
   const [workspaceRegion, setWorkspaceRegion] = useState(state.settings.workspaceRegion);
   const [expiringSoonWindowDays, setExpiringSoonWindowDays] = useState(
@@ -21,17 +21,49 @@ export const SettingsPage: React.FC = () => {
   );
   const [defaultTerritory, setDefaultTerritory] = useState(state.settings.defaultTerritory);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [noticeMessage, setNoticeMessage] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    setAgencyName(state.settings.agencyName);
+    setWorkspaceRegion(state.settings.workspaceRegion);
+    setExpiringSoonWindowDays(state.settings.expiringSoonWindowDays);
+    setDefaultTerritory(state.settings.defaultTerritory);
+  }, [state.settings]);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateSettings({
-      agencyName: agencyName.trim() || 'Northbridge Social',
-      workspaceRegion,
-      expiringSoonWindowDays: Number(expiringSoonWindowDays) || 30,
-      defaultTerritory,
-    });
-    setSavedNotice(true);
-    window.setTimeout(() => setSavedNotice(false), 3000);
+    setSavedNotice(false);
+    setSaveError('');
+
+    if (
+      !Number.isInteger(expiringSoonWindowDays) ||
+      expiringSoonWindowDays < 7 ||
+      expiringSoonWindowDays > 90
+    ) {
+      setSaveError('Expiring Soon Threshold must be a whole number from 7 to 90.');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await updateSettings({
+        agencyName: agencyName.trim() || 'Northbridge Social',
+        workspaceRegion,
+        expiringSoonWindowDays,
+        defaultTerritory,
+      });
+      setNoticeMessage('Settings saved.');
+      setSavedNotice(true);
+      window.setTimeout(() => setSavedNotice(false), 3000);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : 'Unable to save workspace settings.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -41,7 +73,7 @@ export const SettingsPage: React.FC = () => {
           Workspace Settings
         </h1>
         <p className="mt-0.5 text-xs text-slate-500">
-          Configure agency defaults, expiry alert thresholds, and prototype storage controls.
+          Configure organization defaults and expiry alert thresholds.
         </p>
       </div>
 
@@ -109,50 +141,25 @@ export const SettingsPage: React.FC = () => {
             {savedNotice && (
               <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Settings saved to browser workspace
+                {noticeMessage}
+              </span>
+            )}
+            {saveError && (
+              <span role="alert" className="font-medium text-red-600">
+                {saveError}
               </span>
             )}
           </div>
           <button
             type="submit"
-            className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+            disabled={isSaving}
+            className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Save Settings
+            {isSaving ? 'Saving...' : 'Save Settings'}
           </button>
         </div>
       </form>
 
-      {/* Architecture & Private Workspace Separation Note */}
-      <div className="rounded-lg border border-slate-200 bg-white p-6 space-y-3 text-xs">
-        <div className="flex items-center gap-2 font-semibold text-slate-900">
-          <Lock className="h-4 w-4 text-indigo-600" />
-          <span>Prototype Persistence &amp; Future Backend Architecture</span>
-        </div>
-        <p className="leading-relaxed text-slate-600">
-          This frontend prototype persists all clients, creators, content assets, usage rights, and
-          campaigns locally in browser <code className="font-mono text-slate-800">localStorage</code>{' '}
-          via <code className="font-mono text-slate-800">storageService</code>. Email alerts, live
-          authentication, binary contract uploads, and multi-tenant private agency workspaces are
-          intentionally separated so a backend API can be connected without rewriting UI components.
-        </p>
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={() => {
-              resetWorkspaceData();
-              setAgencyName('Northbridge Social');
-              setWorkspaceRegion('United States');
-              setExpiringSoonWindowDays(30);
-              setDefaultTerritory('US, UK & Australia');
-              setSavedNotice(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Sample Workspace Data</span>
-          </button>
-        </div>
-      </div>
     </div>
   );
 };

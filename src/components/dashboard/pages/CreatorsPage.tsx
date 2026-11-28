@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Edit2, Mail, Plus, Search, Users } from 'lucide-react';
+import { ArrowLeft, Edit2, Mail, Plus, Search, Trash2, Users } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { Country, Creator, Platform } from '../../../types/domain';
 import {
@@ -46,8 +46,21 @@ const EMPTY_FORM: CreatorFormState = {
   notes: '',
 };
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error) return error.message;
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return error.message;
+  }
+  return fallback;
+}
+
 export const CreatorsPage: React.FC = () => {
-  const { state, addCreator, updateCreator } = useWorkspace();
+  const { state, addCreator, updateCreator, deleteCreator } = useWorkspace();
   const [search, setSearch] = useState('');
   const [countryFilter, setCountryFilter] = useState<string>('ALL');
   const [platformFilter, setPlatformFilter] = useState<string>('ALL');
@@ -56,6 +69,10 @@ export const CreatorsPage: React.FC = () => {
   const [editingCreator, setEditingCreator] = useState<Creator | null>(null);
   const [form, setForm] = useState<CreatorFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Creator | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const filteredCreators = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -113,7 +130,7 @@ export const CreatorsPage: React.FC = () => {
     }));
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.fullName.trim() || !form.email.trim()) {
       setFormError('Full name and email address are required.');
@@ -134,12 +151,40 @@ export const CreatorsPage: React.FC = () => {
       notes: form.notes.trim(),
     };
 
-    if (editingCreator) {
-      updateCreator(editingCreator.id, payload);
-    } else {
-      addCreator(payload);
+    setIsSaving(true);
+    setFormError('');
+    try {
+      if (editingCreator) {
+        await updateCreator(editingCreator.id, payload);
+      } else {
+        await addCreator(payload);
+      }
+      setModalOpen(false);
+    } catch (error) {
+      console.error('Error saving creator:', error);
+      setFormError(getErrorMessage(error, 'Unable to save creator. Please try again.'));
+    } finally {
+      setIsSaving(false);
     }
-    setModalOpen(false);
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+
+    setIsDeleting(true);
+    setDeleteError('');
+    try {
+      await deleteCreator(deleteTarget.id);
+      if (selectedCreatorId === deleteTarget.id) {
+        setSelectedCreatorId(null);
+      }
+      setDeleteTarget(null);
+    } catch (error) {
+      console.error('Error deleting creator:', error);
+      setDeleteError(getErrorMessage(error, 'Unable to delete creator. Please try again.'));
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   // Creator Profile View
@@ -491,6 +536,17 @@ export const CreatorsPage: React.FC = () => {
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError('');
+                            setDeleteTarget(creator);
+                          }}
+                          aria-label={`Delete ${creator.fullName}`}
+                          className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -504,7 +560,9 @@ export const CreatorsPage: React.FC = () => {
       {/* Add / Edit Creator Modal */}
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          if (!isSaving) setModalOpen(false);
+        }}
         title={editingCreator ? `Edit ${editingCreator.fullName}` : 'Add Creator'}
         subtitle="Store creator contact details, handles, and client collaborations"
       >
@@ -641,18 +699,70 @@ export const CreatorsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
+              disabled={isSaving}
               className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+              disabled={isSaving}
+              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {editingCreator ? 'Save Creator' : 'Add Creator'}
+              {isSaving
+                ? 'Saving...'
+                : editingCreator
+                  ? 'Save Creator'
+                  : 'Add Creator'}
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => {
+          if (isDeleting) return;
+          setDeleteTarget(null);
+          setDeleteError('');
+        }}
+        title="Delete Creator"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4 text-xs text-slate-600">
+          <p>
+            Are you sure you want to remove{' '}
+            <strong className="text-slate-900">{deleteTarget?.fullName}</strong> from your
+            creator directory?
+          </p>
+          {deleteError && (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+              {deleteError}
+            </div>
+          )}
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (isDeleting) return;
+                setDeleteTarget(null);
+                setDeleteError('');
+              }}
+              disabled={isDeleting}
+              className="rounded-md border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isDeleting ? 'Deleting...' : 'Delete Creator'}
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

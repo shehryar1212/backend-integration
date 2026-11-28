@@ -27,12 +27,16 @@ import { StatusTag } from '../ui/StatusTag';
 
 interface MarketingPageProps {
   onEnterDashboard: (page?: DashboardPage) => void;
+  onOpenAuth: (mode: 'signup' | 'signin') => void;
 }
 
 type InfoModalType = 'signin' | 'resources' | 'privacy' | 'terms' | 'contact' | 'pricing' | null;
 
-export const MarketingPage: React.FC<MarketingPageProps> = ({ onEnterDashboard }) => {
-  const { state } = useWorkspace();
+export const MarketingPage: React.FC<MarketingPageProps> = ({
+  onEnterDashboard,
+  onOpenAuth,
+}) => {
+    const { state } = useWorkspace();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [infoModal, setInfoModal] = useState<InfoModalType>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
@@ -160,7 +164,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onEnterDashboard }
             </button>
             <button
               type="button"
-              onClick={() => setInfoModal('signin')}
+              onClick={() => onOpenAuth('signin')}
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Sign in
@@ -171,7 +175,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onEnterDashboard }
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => onEnterDashboard('overview')}
+              onClick={() => onOpenAuth('signup')}
               className="hidden sm:inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
             >
               Start free
@@ -226,7 +230,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onEnterDashboard }
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  setInfoModal('signin');
+                  onOpenAuth('signin');
                 }}
                 className="text-left py-1.5 hover:text-slate-900"
               >
@@ -264,7 +268,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onEnterDashboard }
                 <div className="mt-8 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => onEnterDashboard('overview')}
+                    onClick={() => onOpenAuth('signup')}
                     className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
                   >
                     <span>Get started</span>

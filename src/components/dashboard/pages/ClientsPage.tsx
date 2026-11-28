@@ -49,6 +49,9 @@ export const ClientsPage: React.FC = () => {
   const [form, setForm] = useState<ClientFormState>(EMPTY_CLIENT_FORM);
   const [formError, setFormError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Client | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const clientMetrics = useMemo(() => {
     const map = new Map<
@@ -119,24 +122,47 @@ export const ClientsPage: React.FC = () => {
     setModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.brandName.trim() || !form.industry.trim()) {
-      setFormError('Brand name and industry are required.');
-      return;
-    }
-    const normalizedWebsite =
-      form.website.trim() && !/^https?:\/\//i.test(form.website.trim())
-        ? `https://${form.website.trim()}`
-        : form.website.trim();
+  
+const handleSave = async (e: React.FormEvent) => {
+  e.preventDefault();
 
+  if (!form.brandName.trim() || !form.industry.trim()) {
+    setFormError('Brand name and industry are required.');
+    return;
+  }
+
+  const normalizedWebsite =
+    form.website.trim() && !/^https?:\/\//i.test(form.website.trim())
+      ? `https://${form.website.trim()}`
+      : form.website.trim();
+
+  setIsSaving(true);
+  setFormError('');
+
+  try {
     if (editingClient) {
-      updateClient(editingClient.id, { ...form, website: normalizedWebsite });
+      await updateClient(editingClient.id, {
+        ...form,
+        website: normalizedWebsite,
+      });
     } else {
-      addClient({ ...form, website: normalizedWebsite });
+      await addClient({
+        ...form,
+        website: normalizedWebsite,
+      });
     }
+
     setModalOpen(false);
-  };
+  } catch (error) {
+    console.error('Error saving client:', error);
+    setFormError(
+      error instanceof Error ? error.message : 'Unable to save client. Please try again.'
+    );
+  } finally {
+    setIsSaving(false);
+  }
+};
+
 
   // Client Detail View
   if (selectedClient) {
@@ -499,7 +525,9 @@ export const ClientsPage: React.FC = () => {
       {/* Add / Edit Client Modal */}
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          if (!isSaving) setModalOpen(false);
+        }}
         title={editingClient ? `Edit ${editingClient.brandName}` : 'Add Brand Client'}
         subtitle="Create or update a brand account in your agency workspace"
       >
@@ -581,61 +609,105 @@ export const ClientsPage: React.FC = () => {
               className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
             />
           </div>
-          <div className="flex justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => setModalOpen(false)}
-              className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
-            >
-              {editingClient ? 'Save Changes' : 'Create Client'}
-            </button>
-          </div>
-        </form>
-      </Modal>
+<div className="flex justify-end gap-2.5 pt-2">
+  <button
+    type="button"
+    onClick={() => setModalOpen(false)}
+    disabled={isSaving}
+    className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
+  >
+    Cancel
+  </button>
 
-      {/* Delete Confirmation Modal */}
-      <Modal
-        isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        title="Delete Brand Client"
-        maxWidthClass="max-w-md"
+  <button
+    type="submit"
+    disabled={isSaving}
+    className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+  >
+    {isSaving
+      ? 'Saving...'
+      : editingClient
+        ? 'Save Changes'
+        : 'Create Client'}
+  </button>
+</div>
+</form>
+</Modal>
+
+{/* Delete Confirmation Modal */}
+<Modal
+  isOpen={Boolean(deleteTarget)}
+  onClose={() => {
+    if (isDeleting) return;
+    setDeleteTarget(null);
+    setDeleteError('');
+  }}
+  title="Delete Brand Client"
+  maxWidthClass="max-w-md"
+>
+  <div className="space-y-4 text-xs text-slate-600">
+    <p>
+      Are you sure you want to remove{' '}
+      <strong className="text-slate-900">{deleteTarget?.brandName}</strong> from your active
+      clients list?
+    </p>
+
+    {deleteError && (
+      <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+        {deleteError}
+      </div>
+    )}
+
+    <div className="flex justify-end gap-2.5">
+      <button
+        type="button"
+        onClick={() => {
+          if (isDeleting) return;
+          setDeleteTarget(null);
+          setDeleteError('');
+        }}
+        disabled={isDeleting}
+        className="rounded-md border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50"
       >
-        <div className="space-y-4 text-xs text-slate-600">
-          <p>
-            Are you sure you want to remove{' '}
-            <strong className="text-slate-900">{deleteTarget?.brandName}</strong> from your active
-            clients list?
-          </p>
-          <div className="flex justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={() => setDeleteTarget(null)}
-              className="rounded-md border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (deleteTarget) {
-                  deleteClient(deleteTarget.id);
-                  if (selectedClientId === deleteTarget.id) setSelectedClientId(null);
-                  setDeleteTarget(null);
-                }
-              }}
-              className="rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700"
-            >
-              Delete Client
-            </button>
-          </div>
-        </div>
-      </Modal>
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        disabled={isDeleting}
+        onClick={async () => {
+          if (!deleteTarget) return;
+
+          setIsDeleting(true);
+          setDeleteError('');
+
+          try {
+            await deleteClient(deleteTarget.id);
+
+            if (selectedClientId === deleteTarget.id) {
+              setSelectedClientId(null);
+            }
+
+            setDeleteTarget(null);
+          } catch (error) {
+            console.error('Error deleting client:', error);
+            setDeleteError(
+              error instanceof Error
+                ? error.message
+                : 'Unable to delete client. Please try again.'
+            );
+          } finally {
+            setIsDeleting(false);
+          }
+        }}
+        className="rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {isDeleting ? 'Deleting...' : 'Delete Client'}
+      </button>
+    </div>
+  </div>
+</Modal>
+
     </div>
   );
 };

@@ -69,11 +69,23 @@ const STATUS_CONFIG: Record<
     text: 'text-indigo-800',
     icon: Clock,
   },
+  Upcoming: {
+    bg: 'bg-sky-50',
+    border: 'border-sky-200',
+    text: 'text-sky-800',
+    icon: Clock,
+  },
   Restricted: {
     bg: 'bg-orange-50',
     border: 'border-orange-200',
     text: 'text-orange-800',
     icon: Lock,
+  },
+  Incomplete: {
+    bg: 'bg-slate-100',
+    border: 'border-slate-300',
+    text: 'text-slate-700',
+    icon: AlertTriangle,
   },
   'No Rights Recorded': {
     bg: 'bg-slate-100',

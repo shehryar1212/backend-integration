@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FileText, Info, Plus, Search } from 'lucide-react';
+import { Download, Eye, FileText, Plus, Search, Trash2 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { DocumentRecord } from '../../../types/domain';
 import { formatDisplayDate } from '../../../utils/rightsEngine';
@@ -15,21 +15,24 @@ const DOC_TYPES: DocumentRecord['documentType'][] = [
 ];
 
 export const DocumentsPage: React.FC = () => {
-  const { state, addDocument } = useWorkspace();
+  const { state, addDocument, getDocumentSignedUrl, deleteDocument } = useWorkspace();
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
-
   const [form, setForm] = useState({
     title: '',
     documentType: 'Creator Agreement' as DocumentRecord['documentType'],
     clientId: state.clients[0]?.id ?? '',
     creatorId: state.creators[0]?.id ?? '',
-    fileName: '',
-    fileSizeLabel: '1.2 MB',
     notes: '',
   });
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [formError, setFormError] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [documentToDelete, setDocumentToDelete] = useState<DocumentRecord | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [fileActionId, setFileActionId] = useState<string | null>(null);
 
   const filteredDocs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -47,25 +50,88 @@ export const DocumentsPage: React.FC = () => {
     });
   }, [state.documents, state.clients, state.creators, search, clientFilter]);
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.title.trim() || !form.fileName.trim()) {
-      setFormError('Document title and file name reference are required.');
-      return;
-    }
-    addDocument({
-      ...form,
-      title: form.title.trim(),
-      fileName: form.fileName.trim(),
-      notes: form.notes.trim(),
-    });
-    setModalOpen(false);
+  const openRegisterModal = () => {
+    setFormError('');
     setForm({
-      ...form,
       title: '',
-      fileName: '',
+      documentType: 'Creator Agreement',
+      clientId: state.clients[0]?.id ?? '',
+      creatorId: state.creators[0]?.id ?? '',
       notes: '',
     });
+    setSelectedFile(null);
+    setModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim()) {
+      setFormError('Document title is required.');
+      return;
+    }
+    if (!selectedFile) {
+      setFormError('Choose a document file to upload.');
+      return;
+    }
+
+    setIsSaving(true);
+    setFormError('');
+    try {
+      const fileSizeLabel =
+        selectedFile.size < 1024 * 1024
+          ? `${Math.max(1, Math.round(selectedFile.size / 1024))} KB`
+          : `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB`;
+      await addDocument(
+        {
+          ...form,
+          title: form.title.trim(),
+          fileName: selectedFile.name,
+          fileSizeLabel,
+          notes: form.notes.trim(),
+        },
+        selectedFile
+      );
+      setModalOpen(false);
+      setSelectedFile(null);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Unable to register this document.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleFileAction = async (doc: DocumentRecord, download: boolean) => {
+    setPageError('');
+    setFileActionId(doc.id);
+    try {
+      const signedUrl = await getDocumentSignedUrl(doc.id, download);
+      const link = document.createElement('a');
+      link.href = signedUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      if (download) link.download = doc.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : 'Unable to open this document.');
+    } finally {
+      setFileActionId(null);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!documentToDelete) return;
+    setIsDeleting(true);
+    setPageError('');
+    try {
+      await deleteDocument(documentToDelete.id);
+      setDocumentToDelete(null);
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : 'Unable to delete this document.');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -82,10 +148,7 @@ export const DocumentsPage: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => {
-            setFormError('');
-            setModalOpen(true);
-          }}
+          onClick={openRegisterModal}
           className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap w-fit"
         >
           <Plus className="h-3.5 w-3.5" />
@@ -93,15 +156,11 @@ export const DocumentsPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Prototype File Storage Notice */}
-      <div className="flex items-start gap-2.5 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-        <p>
-          <strong>Prototype storage note:</strong> Document entries below store metadata references
-          locally in your browser. Live binary file uploads and cloud bucket storage are reserved for
-          backend integration.
-        </p>
-      </div>
+      {pageError && (
+        <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+          {pageError}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -133,9 +192,9 @@ export const DocumentsPage: React.FC = () => {
         <EmptyState
           icon={FileText}
           title="No documents match your filter"
-          description="Register a contract or permission evidence reference to attach it to usage-rights records."
+          description="Upload a contract or permission evidence file to link it to usage-rights records."
           actionLabel="Register Document"
-          onAction={() => setModalOpen(true)}
+          onAction={openRegisterModal}
         />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -148,6 +207,7 @@ export const DocumentsPage: React.FC = () => {
                 <th className="px-4 py-3 font-medium">Creator</th>
                 <th className="px-4 py-3 font-medium">Linked Rights</th>
                 <th className="px-5 py-3 font-medium text-right">Logged Date</th>
+                <th className="px-5 py-3 font-medium text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -181,6 +241,53 @@ export const DocumentsPage: React.FC = () => {
                     <td className="px-5 py-3.5 text-right font-mono text-[11px] text-slate-600 tabular-nums whitespace-nowrap">
                       {formatDisplayDate(doc.uploadedAt)}
                     </td>
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {doc.storagePath ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void handleFileAction(doc, false)}
+                              disabled={fileActionId === doc.id}
+                              aria-label={`View ${doc.title}`}
+                              className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            >
+                              <Eye className="h-3 w-3" />
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleFileAction(doc, true)}
+                              disabled={fileActionId === doc.id}
+                              aria-label={`Download ${doc.title}`}
+                              className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            >
+                              <Download className="h-3 w-3" />
+                              Download
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-[11px] text-slate-400">Metadata only</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPageError('');
+                            setDocumentToDelete(doc);
+                          }}
+                          disabled={linkedCount > 0 || isDeleting}
+                          title={
+                            linkedCount > 0
+                              ? 'Unlink this document from usage rights before deleting.'
+                              : 'Delete document'
+                          }
+                          aria-label={`Delete ${doc.title}`}
+                          className="inline-flex items-center rounded border border-red-200 p-1.5 text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
@@ -191,9 +298,11 @@ export const DocumentsPage: React.FC = () => {
 
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          if (!isSaving) setModalOpen(false);
+        }}
         title="Register Contract or Evidence Record"
-        subtitle="Creates a local metadata reference for linking to usage-rights records"
+        subtitle="Upload a document and link it to workspace records"
       >
         <form onSubmit={handleSave} className="space-y-4 text-xs">
           {formError && (
@@ -205,6 +314,7 @@ export const DocumentsPage: React.FC = () => {
             <label className="block font-medium text-slate-700 mb-1">Document Title *</label>
             <input
               type="text"
+              required
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="e.g., Alder Botanicals — Maya Chen Q1 Renewal"
@@ -232,22 +342,13 @@ export const DocumentsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block font-medium text-slate-700 mb-1">File Name *</label>
-              <input
-                type="text"
-                value={form.fileName}
-                onChange={(e) => setForm({ ...form, fileName: e.target.value })}
-                placeholder="Alder_MayaChen_Q1Renewal.pdf"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none"
-              />
-            </div>
-            <div>
               <label className="block font-medium text-slate-700 mb-1">Client</label>
               <select
                 value={form.clientId}
                 onChange={(e) => setForm({ ...form, clientId: e.target.value })}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
               >
+                <option value="">No client</option>
                 {state.clients.map((cl) => (
                   <option key={cl.id} value={cl.id}>
                     {cl.brandName}
@@ -262,6 +363,7 @@ export const DocumentsPage: React.FC = () => {
                 onChange={(e) => setForm({ ...form, creatorId: e.target.value })}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
               >
+                <option value="">No creator</option>
                 {state.creators.map((cr) => (
                   <option key={cr.id} value={cr.id}>
                     {cr.fullName}
@@ -269,6 +371,27 @@ export const DocumentsPage: React.FC = () => {
                 ))}
               </select>
             </div>
+          </div>
+          <div>
+            <label className="block font-medium text-slate-700 mb-1">Document File *</label>
+            <input
+              type="file"
+              required
+              accept=".pdf,.doc,.docx,.odt,.rtf,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,text/rtf,text/plain"
+              onChange={(e) => {
+                setSelectedFile(e.target.files?.[0] ?? null);
+                setFormError('');
+              }}
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-700 file:mr-3 file:rounded file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-medium"
+            />
+            <p className="mt-1 text-[11px] text-slate-500">
+              PDF, Word, OpenDocument, RTF, or plain text · 25 MB maximum
+            </p>
+            {selectedFile && (
+              <p className="mt-1 font-mono text-[11px] text-slate-600">
+                {selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(1)} MB
+              </p>
+            )}
           </div>
           <div>
             <label className="block font-medium text-slate-700 mb-1">Notes</label>
@@ -283,18 +406,58 @@ export const DocumentsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
+              disabled={isSaving}
               className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+              disabled={isSaving}
+              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
             >
-              Register Document
+              {isSaving ? 'Uploading...' : 'Register Document'}
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={!!documentToDelete}
+        onClose={() => {
+          if (!isDeleting) setDocumentToDelete(null);
+        }}
+        title="Delete Document"
+        subtitle="The document file and metadata will be removed."
+      >
+        <div className="space-y-4 text-xs">
+          <p className="text-slate-700">
+            Delete <strong>{documentToDelete?.title}</strong>? This cannot be undone.
+          </p>
+          {pageError && (
+            <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+              {pageError}
+            </div>
+          )}
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setDocumentToDelete(null)}
+              disabled={isDeleting}
+              className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDelete()}
+              disabled={isDeleting}
+              className="rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
+            >
+              {isDeleting ? 'Deleting...' : 'Delete Document'}
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

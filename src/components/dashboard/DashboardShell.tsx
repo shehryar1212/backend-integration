@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Bell,
@@ -9,6 +9,7 @@ import {
   FolderOpen,
   Layers,
   LayoutDashboard,
+  LogOut,
   Menu,
   Search,
   Settings,
@@ -17,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { supabase } from '../../lib/supabaseClient';
 import { DashboardPage } from '../../types/domain';
 import { computeEffectiveStatus, REFERENCE_TODAY } from '../../utils/rightsEngine';
 import { CampaignsPage } from './pages/CampaignsPage';
@@ -33,6 +35,7 @@ interface DashboardShellProps {
   activePage: DashboardPage;
   onSelectPage: (page: DashboardPage) => void;
   onExitToMarketing: () => void;
+  onLogOut?: () => Promise<void>;
 }
 
 const NAV_ITEMS: Array<{
@@ -55,15 +58,88 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   activePage,
   onSelectPage,
   onExitToMarketing,
+  onLogOut,
 }) => {
-  const { state, notifications, unreadCount, markNotificationRead, markAllNotificationsRead } =
-    useWorkspace();
+  const {
+    state,
+    notifications,
+    unreadCount,
+    notificationsLoading,
+    notificationError,
+    markNotificationRead,
+    markAllNotificationsRead,
+  } = useWorkspace();
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [ownerName, setOwnerName] = useState('Workspace Owner');
+  const [signOutError, setSignOutError] = useState('');
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogOut = async () => {
+    if (!onLogOut || isLoggingOut) return;
+
+    setSignOutError('');
+    setIsLoggingOut(true);
+    try {
+      await onLogOut();
+    } catch (error) {
+      console.error('Sign out failed:', error);
+      setSignOutError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to sign out. Please try again.'
+      );
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
+  const handleReturnToMarketing = () => {
+    if (onLogOut) {
+      void handleLogOut();
+    } else {
+      onExitToMarketing();
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+
+    const loadOwnerName = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (error) throw error;
+
+      if (!data.user) {
+        if (active) setOwnerName('Claire Sutton');
+        return;
+      }
+
+      const name = [
+        data.user.user_metadata?.full_name,
+        data.user.user_metadata?.name,
+        data.user.user_metadata?.display_name,
+      ].find(
+        (value): value is string =>
+          typeof value === 'string' && value.trim().length > 0
+      );
+
+      if (active) setOwnerName(name?.trim() || 'Workspace Owner');
+    };
+
+    void loadOwnerName().catch((error: unknown) => {
+      if (!active) return;
+      console.error('Unable to load the workspace owner name:', error);
+      setOwnerName('Workspace Owner');
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const attentionCount = useMemo(() => {
     const windowDays = state.settings.expiringSoonWindowDays;
@@ -205,7 +281,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       <div className="border-t border-slate-200 p-3">
         <button
           type="button"
-          onClick={onExitToMarketing}
+          onClick={handleReturnToMarketing}
           className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
         >
           <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
@@ -328,7 +404,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     {unreadCount > 0 && (
                       <button
                         type="button"
-                        onClick={markAllNotificationsRead}
+                        onClick={() => void markAllNotificationsRead()}
+                        disabled={notificationsLoading}
                         className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700"
                       >
                         <Check className="h-3 w-3" />
@@ -337,17 +414,28 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     )}
                   </div>
                   <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-                    {notifications.length === 0 ? (
-                      <p className="px-4 py-6 text-center text-xs text-slate-500">
-                        No active rights alerts.
+                    {notificationError && (
+                      <p role="alert" className="px-4 py-3 text-xs text-red-700">
+                        {notificationError}
                       </p>
+                    )}
+                    {notificationsLoading ? (
+                      <p className="px-4 py-6 text-center text-xs text-slate-500">
+                        Loading rights alerts...
+                      </p>
+                    ) : notifications.length === 0 ? (
+                      notificationError ? null : (
+                        <p className="px-4 py-6 text-center text-xs text-slate-500">
+                          No active rights alerts.
+                        </p>
+                      )
                     ) : (
                       notifications.map((n) => (
                         <button
                           key={n.id}
                           type="button"
                           onClick={() => {
-                            markNotificationRead(n.id);
+                            void markNotificationRead(n.id);
                             setNotificationsOpen(false);
                             onSelectPage(n.targetPage);
                           }}
@@ -358,9 +446,9 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className={`text-[11px] font-semibold ${
-                                n.severity === 'expired'
+                                n.category === 'expired'
                                   ? 'text-red-700'
-                                  : n.severity === 'expiring'
+                                  : n.category === 'expiring_soon'
                                   ? 'text-amber-700'
                                   : 'text-indigo-700'
                               }`}
@@ -394,23 +482,28 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               >
                 <img
                   src="/src/assets/images/avatar_agency_lead_1795638330834.jpg"
-                  alt="Claire Sutton"
+                  alt={ownerName}
                   referrerPolicy="no-referrer"
                   className="h-6 w-6 rounded object-cover"
                 />
                 <span className="hidden md:block text-xs font-medium text-slate-800 whitespace-nowrap">
-                  Claire Sutton
+                  {ownerName}
                 </span>
               </button>
 
               {profileOpen && (
                 <div className="absolute right-0 top-full z-40 mt-2 w-56 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg text-xs">
                   <div className="border-b border-slate-100 px-3 py-2">
-                    <p className="font-semibold text-slate-900">Claire Sutton</p>
+                    <p className="font-semibold text-slate-900">{ownerName}</p>
                     <p className="text-[11px] text-slate-500">
                       Agency Director · {state.settings.agencyName}
                     </p>
                   </div>
+                  {signOutError && (
+                    <p role="alert" className="px-3 py-2 text-red-600">
+                      {signOutError}
+                    </p>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -425,14 +518,24 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setProfileOpen(false);
-                      onExitToMarketing();
+                      handleReturnToMarketing();
                     }}
                     className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-slate-700 hover:bg-slate-100"
                   >
                     <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
                     <span>Return to Marketing Site</span>
                   </button>
+                  {onLogOut && (
+                    <button
+                      type="button"
+                      disabled={isLoggingOut}
+                      onClick={() => void handleLogOut()}
+                      className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <LogOut className="h-3.5 w-3.5 text-slate-400" />
+                      <span>{isLoggingOut ? 'Logging Out…' : 'Log Out'}</span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>

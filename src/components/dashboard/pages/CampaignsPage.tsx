@@ -6,6 +6,7 @@ import {
   Plus,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
@@ -19,6 +20,7 @@ import {
 import {
   evaluateCampaignClearance,
   formatDisplayDate,
+  isValidISODate,
   REFERENCE_TODAY,
 } from '../../../utils/rightsEngine';
 import { EmptyState } from '../../ui/EmptyState';
@@ -51,13 +53,18 @@ interface CampaignFormState {
 }
 
 export const CampaignsPage: React.FC = () => {
-  const { state, addCampaign, updateCampaign } = useWorkspace();
+  const { state, addCampaign, updateCampaign, deleteCampaign } = useWorkspace();
   const [selectedCampaignId, setSelectedCampaignId] = useState<string>(
     state.campaigns[0]?.id ?? ''
   );
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
   const [formError, setFormError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [campaignToDelete, setCampaignToDelete] = useState<Campaign | null>(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const buildDefaultForm = (): CampaignFormState => ({
     name: '',
@@ -112,6 +119,7 @@ export const CampaignsPage: React.FC = () => {
     setEditingCampaign(null);
     setForm(buildDefaultForm());
     setFormError('');
+    setSuccessMessage('');
     setModalOpen(true);
   };
 
@@ -130,6 +138,7 @@ export const CampaignsPage: React.FC = () => {
       notes: camp.notes,
     });
     setFormError('');
+    setSuccessMessage('');
     setModalOpen(true);
   };
 
@@ -160,13 +169,23 @@ export const CampaignsPage: React.FC = () => {
     }));
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
+
     if (!form.name.trim()) {
       setFormError('Campaign name is required.');
       return;
     }
-    if (!form.startDate || !form.endDate || form.endDate < form.startDate) {
+    if (!state.clients.some((client) => client.id === form.clientId)) {
+      setFormError('Select a client from this organization.');
+      return;
+    }
+    if (
+      !isValidISODate(form.startDate) ||
+      !isValidISODate(form.endDate) ||
+      form.endDate < form.startDate
+    ) {
       setFormError('Valid campaign start and end dates are required.');
       return;
     }
@@ -175,14 +194,57 @@ export const CampaignsPage: React.FC = () => {
       return;
     }
 
-    if (editingCampaign) {
-      updateCampaign(editingCampaign.id, { ...form, name: form.name.trim() });
-      setSelectedCampaignId(editingCampaign.id);
-    } else {
-      const created = addCampaign({ ...form, name: form.name.trim() });
-      setSelectedCampaignId(created.id);
+    const invalidAsset = form.selectedAssetIds.find((assetId) => {
+      const asset = state.contentAssets.find((item) => item.id === assetId);
+      return !asset || (asset.clientId !== '' && asset.clientId !== form.clientId);
+    });
+    if (invalidAsset) {
+      setFormError('Selected assets must be unassigned or assigned to the campaign client.');
+      return;
     }
-    setModalOpen(false);
+
+    setIsSaving(true);
+    setFormError('');
+    try {
+      if (editingCampaign) {
+        await updateCampaign(editingCampaign.id, { ...form, name: form.name.trim() });
+        setSelectedCampaignId(editingCampaign.id);
+        setSuccessMessage('Campaign updated successfully.');
+      } else {
+        const created = await addCampaign({ ...form, name: form.name.trim() });
+        setSelectedCampaignId(created.id);
+        setSuccessMessage('Campaign created successfully.');
+      }
+      setModalOpen(false);
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : 'Unable to save the campaign.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!campaignToDelete || isDeleting) return;
+
+    setIsDeleting(true);
+    setDeleteError('');
+    try {
+      await deleteCampaign(campaignToDelete.id);
+      const nextCampaign = state.campaigns.find(
+        (campaign) => campaign.id !== campaignToDelete.id
+      );
+      setSelectedCampaignId(nextCampaign?.id ?? '');
+      setSuccessMessage('Campaign deleted successfully.');
+      setCampaignToDelete(null);
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error ? error.message : 'Unable to delete the campaign.'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -206,6 +268,15 @@ export const CampaignsPage: React.FC = () => {
           <span>New Campaign</span>
         </button>
       </div>
+
+      {successMessage && (
+        <div
+          role="status"
+          className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800"
+        >
+          {successMessage}
+        </div>
+      )}
 
       {campaignReports.length === 0 ? (
         <EmptyState
@@ -295,6 +366,19 @@ export const CampaignsPage: React.FC = () => {
                 >
                   <Edit2 className="h-3.5 w-3.5" />
                   <span>Edit Campaign</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError('');
+                    setSuccessMessage('');
+                    setCampaignToDelete(activeCampaignReport.campaign);
+                  }}
+                  aria-label={`Delete ${activeCampaignReport.campaign.name}`}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Delete Campaign</span>
                 </button>
               </div>
 
@@ -403,7 +487,9 @@ export const CampaignsPage: React.FC = () => {
       {/* Create / Edit Campaign Modal */}
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          if (!isSaving) setModalOpen(false);
+        }}
         title={editingCampaign ? `Edit ${editingCampaign.name}` : 'Create Campaign'}
         subtitle="Clearance is calculated automatically against all selected content assets"
         maxWidthClass="max-w-2xl"
@@ -554,6 +640,8 @@ export const CampaignsPage: React.FC = () => {
                 const creator = state.creators.find((c) => c.id === asset.creatorId);
                 const client = state.clients.find((c) => c.id === asset.clientId);
                 const checked = form.selectedAssetIds.includes(asset.id);
+                const matchesCampaignClient =
+                  !asset.clientId || asset.clientId === form.clientId;
                 return (
                   <label
                     key={asset.id}
@@ -563,14 +651,20 @@ export const CampaignsPage: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={checked}
+                        disabled={!matchesCampaignClient && !checked}
                         onChange={() => toggleFormAsset(asset.id)}
                         className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
                       />
                       <div className="min-w-0">
                         <p className="font-medium text-slate-900 truncate">{asset.title}</p>
                         <p className="text-[11px] text-slate-500">
-                          {creator?.fullName} · {client?.brandName}
+                          {creator?.fullName} · {client?.brandName ?? 'Unassigned'}
                         </p>
+                        {!matchesCampaignClient && (
+                          <p className="text-[11px] text-red-600">
+                            Assigned to a different client; unselect it before saving.
+                          </p>
+                        )}
                       </div>
                     </div>
                     <span className="text-[11px] text-slate-400 whitespace-nowrap">
@@ -585,6 +679,7 @@ export const CampaignsPage: React.FC = () => {
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
+              disabled={isSaving}
               onClick={() => setModalOpen(false)}
               className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
             >
@@ -592,12 +687,62 @@ export const CampaignsPage: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+              disabled={isSaving}
+              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {editingCampaign ? 'Save Campaign' : 'Create Campaign'}
+              {isSaving
+                ? 'Saving...'
+                : editingCampaign
+                  ? 'Save Campaign'
+                  : 'Create Campaign'}
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={campaignToDelete !== null}
+        onClose={() => {
+          if (!isDeleting) setCampaignToDelete(null);
+        }}
+        title="Delete campaign?"
+        subtitle="This action cannot be undone"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4 text-xs">
+          <p className="text-slate-700">
+            Delete <span className="font-semibold">{campaignToDelete?.name}</span> and its{' '}
+            {campaignToDelete?.selectedAssetIds.length ?? 0} asset assignment(s)? The linked
+            content assets and usage-rights records will not be deleted. Other dependent records
+            may prevent deletion.
+          </p>
+          {deleteError && (
+            <div
+              role="alert"
+              className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800"
+            >
+              {deleteError}
+            </div>
+          )}
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => setCampaignToDelete(null)}
+              className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={handleDelete}
+              className="rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isDeleting ? 'Deleting...' : 'Delete Campaign'}
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

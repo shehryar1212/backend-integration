@@ -17,10 +17,26 @@ export type UsageType =
 
 export type PermissionStatus =
   | 'Active'
+  | 'Upcoming'
   | 'Expiring Soon'
   | 'Expired'
   | 'Pending Approval'
-  | 'Restricted';
+  | 'Restricted'
+  | 'Incomplete';
+
+export type NotificationCategory =
+  | 'expired'
+  | 'expiring_soon'
+  | 'pending_approval';
+
+export interface WorkspaceNotification {
+  id: string;
+  category: NotificationCategory;
+  title: string;
+  description: string;
+  targetPage: 'expiring' | 'rights';
+  isRead: boolean;
+}
 
 export type CampaignStatus =
   | 'Draft'
@@ -90,7 +106,7 @@ export interface UsageRight {
   permissionType: string;
   allowedPlatforms: Platform[];
   usageTypes: UsageType[];
-  territory: Territory;
+  territory: Territory | '';
   startDate: string;
   expirationDate: string;
   exclusivityTerms: string;
@@ -99,8 +115,16 @@ export interface UsageRight {
   documentName: string;
   permissionEvidence: string;
   internalNotes: string;
-  manualStatus: PermissionStatus;
+  manualStatus: PermissionStatus | '';
   updatedAt: string;
+}
+
+export interface UsageRightVersion {
+  id: string;
+  usageRightId: string;
+  snapshot: UsageRight;
+  createdAt: string;
+  createdBy: string;
 }
 
 export interface Campaign {
@@ -127,6 +151,7 @@ export interface DocumentRecord {
   fileSizeLabel: string;
   uploadedAt: string;
   notes: string;
+  storagePath?: string | null;
 }
 
 export interface ActivityLogItem {

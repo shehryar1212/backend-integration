@@ -1,12 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Edit2,
   Eye,
   FileText,
+  Loader2,
   Plus,
   Search,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import {
@@ -14,40 +16,34 @@ import {
   Platform,
   Territory,
   UsageRight,
+  UsageRightVersion,
   UsageType,
 } from '../../../types/domain';
 import {
+  addDaysToISODate,
   computeEffectiveStatus,
   daysUntil,
   formatDisplayDate,
-  REFERENCE_TODAY,
+  getUTCISODate,
+  isValidISODate,
+  MANUAL_PERMISSION_STATUSES,
+  RIGHTS_PLATFORMS,
+  RIGHTS_TERRITORIES,
+  RIGHTS_USAGE_TYPES,
+  validateUsageRight,
 } from '../../../utils/rightsEngine';
 import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
 import { StatusTag } from '../../ui/StatusTag';
 
-const PLATFORMS: Platform[] = ['Instagram', 'TikTok', 'YouTube', 'Meta Ads', 'Website', 'Email'];
-const USAGE_TYPES: UsageType[] = [
-  'organic',
-  'paid advertising',
-  'website',
-  'email',
-  'other',
-];
-const TERRITORIES: Territory[] = [
-  'United States',
-  'United Kingdom',
-  'Australia',
-  'US & UK',
-  'US, UK & Australia',
-  'Worldwide',
-];
-const MANUAL_STATUSES: PermissionStatus[] = [
-  'Active',
-  'Expiring Soon',
-  'Expired',
-  'Pending Approval',
-  'Restricted',
+const PLATFORMS: Platform[] = RIGHTS_PLATFORMS;
+const USAGE_TYPES: UsageType[] = RIGHTS_USAGE_TYPES;
+const TERRITORIES: Territory[] = RIGHTS_TERRITORIES;
+const MANUAL_STATUSES: PermissionStatus[] = MANUAL_PERMISSION_STATUSES;
+const DISPLAY_STATUSES: PermissionStatus[] = [
+  ...MANUAL_STATUSES,
+  'Upcoming',
+  'Incomplete',
 ];
 
 interface RightFormState {
@@ -57,7 +53,7 @@ interface RightFormState {
   permissionType: string;
   allowedPlatforms: Platform[];
   usageTypes: UsageType[];
-  territory: Territory;
+  territory: Territory | '';
   startDate: string;
   expirationDate: string;
   exclusivityTerms: string;
@@ -66,11 +62,17 @@ interface RightFormState {
   documentName: string;
   permissionEvidence: string;
   internalNotes: string;
-  manualStatus: PermissionStatus;
+  manualStatus: PermissionStatus | '';
 }
 
 export const UsageRightsPage: React.FC = () => {
-  const { state, addUsageRight, updateUsageRight } = useWorkspace();
+  const {
+    state,
+    addUsageRight,
+    updateUsageRight,
+    deleteUsageRight,
+    getUsageRightVersions,
+  } = useWorkspace();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [clientFilter, setClientFilter] = useState('ALL');
@@ -80,6 +82,26 @@ export const UsageRightsPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRight, setEditingRight] = useState<UsageRight | null>(null);
   const [formError, setFormError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<UsageRight | null>(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [history, setHistory] = useState<UsageRightVersion[]>([]);
+  const [historyError, setHistoryError] = useState('');
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [today, setToday] = useState(getUTCISODate);
+
+  useEffect(() => {
+    const nextUtcDay = addDaysToISODate(today, 1);
+    const timeUntilNextUtcDay =
+      Date.parse(`${nextUtcDay}T00:00:00.000Z`) - Date.now();
+    const timeout = window.setTimeout(
+      () => setToday(getUTCISODate()),
+      Math.max(0, timeUntilNextUtcDay)
+    );
+
+    return () => window.clearTimeout(timeout);
+  }, [today]);
 
   const buildDefaultForm = (): RightFormState => {
     const firstAsset = state.contentAssets[0];
@@ -91,15 +113,15 @@ export const UsageRightsPage: React.FC = () => {
       allowedPlatforms: ['Instagram', 'Meta Ads'],
       usageTypes: ['paid advertising', 'organic'],
       territory: state.settings.defaultTerritory,
-      startDate: REFERENCE_TODAY,
-      expirationDate: '2027-05-25',
+      startDate: today,
+      expirationDate: addDaysToISODate(today, 30),
       exclusivityTerms: 'None.',
       usageRestrictions: '',
       documentId: '',
       documentName: '',
       permissionEvidence: '',
       internalNotes: '',
-      manualStatus: 'Active',
+      manualStatus: 'Pending Approval',
     };
   };
 
@@ -108,14 +130,14 @@ export const UsageRightsPage: React.FC = () => {
   const enrichedRights = useMemo(() => {
     const windowDays = state.settings.expiringSoonWindowDays;
     return state.usageRights.map((right) => {
-      const effectiveStatus = computeEffectiveStatus(right, windowDays, REFERENCE_TODAY);
+      const effectiveStatus = computeEffectiveStatus(right, windowDays, today);
       const asset = state.contentAssets.find((a) => a.id === right.contentAssetId);
       const creator = state.creators.find((c) => c.id === right.creatorId);
       const client = state.clients.find((c) => c.id === right.clientId);
       return {
         right,
         effectiveStatus,
-        daysLeft: daysUntil(right.expirationDate, REFERENCE_TODAY),
+        daysLeft: daysUntil(right.expirationDate, today),
         assetTitle: asset?.title ?? 'Unknown Asset',
         creatorName: creator?.fullName ?? 'Unknown Creator',
         clientName: client?.brandName ?? 'Unknown Client',
@@ -127,6 +149,7 @@ export const UsageRightsPage: React.FC = () => {
     state.creators,
     state.clients,
     state.settings.expiringSoonWindowDays,
+    today,
   ]);
 
   const filteredRights = useMemo(() => {
@@ -212,47 +235,85 @@ export const UsageRightsPage: React.FC = () => {
     setForm((prev) => ({
       ...prev,
       documentId: docId,
-      documentName: doc ? doc.fileName : prev.documentName,
+      documentName: doc?.fileName ?? '',
     }));
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.contentAssetId || !form.creatorId || !form.clientId) {
-      setFormError('Creator, content asset, and brand client are all required.');
-      return;
+  const openInspectModal = async (right: UsageRight) => {
+    setInspectRight(right);
+    setHistory([]);
+    setHistoryError('');
+    setIsLoadingHistory(true);
+    try {
+      setHistory(await getUsageRightVersions(right.id));
+    } catch (error) {
+      setHistoryError(error instanceof Error ? error.message : 'Could not load rights history.');
+    } finally {
+      setIsLoadingHistory(false);
     }
-    if (!form.startDate || !form.expirationDate) {
-      setFormError('Start date and expiration date are required for every permission record.');
-      return;
-    }
-    if (form.expirationDate < form.startDate) {
-      setFormError('Expiration date must be on or after the start date.');
-      return;
-    }
-    if (form.allowedPlatforms.length === 0 || form.usageTypes.length === 0) {
-      setFormError('Select at least one allowed platform and one usage type.');
-      return;
-    }
+  };
 
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const asset = state.contentAssets.find((item) => item.id === form.contentAssetId);
+    if (!asset || asset.creatorId !== form.creatorId) {
+      setFormError('Choose the creator assigned to the selected content asset.');
+      return;
+    }
+    if (asset.clientId && asset.clientId !== form.clientId) {
+      setFormError('Choose the client assigned to the selected content asset.');
+      return;
+    }
+    if (form.documentId && !state.documents.some((document) => document.id === form.documentId)) {
+      setFormError('Choose a document reference from this workspace.');
+      return;
+    }
     const payload = {
       ...form,
-      permissionType: form.permissionType.trim() || 'Standard Digital License',
+      permissionType: form.permissionType.trim(),
       documentId: form.documentId || undefined,
-      documentName: form.documentName.trim() || 'No attachment linked',
-      permissionEvidence: form.permissionEvidence.trim() || 'Pending evidence documentation',
+      documentName: form.documentName.trim(),
+      permissionEvidence: form.permissionEvidence.trim(),
     };
-
-    if (editingRight) {
-      updateUsageRight(editingRight.id, payload);
-    } else {
-      addUsageRight(payload);
+    const validationErrors = validateUsageRight(payload);
+    if (validationErrors.length > 0) {
+      setFormError(validationErrors[0]);
+      return;
     }
-    setModalOpen(false);
+
+    setIsSaving(true);
+    setFormError('');
+    try {
+      if (editingRight) {
+        await updateUsageRight(editingRight.id, payload);
+      } else {
+        await addUsageRight(payload);
+      }
+      setModalOpen(false);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Could not save this permission.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    setDeleteError('');
+    try {
+      await deleteUsageRight(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Could not delete this permission.');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const dateWillForceExpired =
-    form.expirationDate && daysUntil(form.expirationDate, REFERENCE_TODAY) < 0;
+    isValidISODate(form.expirationDate) &&
+    daysUntil(form.expirationDate, today) < 0;
 
   return (
     <div className="space-y-6">
@@ -295,7 +356,7 @@ export const UsageRightsPage: React.FC = () => {
           className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 focus:border-indigo-600 focus:outline-none"
         >
           <option value="ALL">All Permission Statuses</option>
-          {MANUAL_STATUSES.map((st) => (
+          {DISPLAY_STATUSES.map((st) => (
             <option key={st} value={st}>
               {st}
             </option>
@@ -365,7 +426,7 @@ export const UsageRightsPage: React.FC = () => {
                     <td className="px-5 py-3.5">
                       <button
                         type="button"
-                        onClick={() => setInspectRight(right)}
+                        onClick={() => void openInspectModal(right)}
                         className="font-semibold text-slate-900 hover:text-indigo-600 text-left"
                       >
                         {assetTitle}
@@ -393,14 +454,18 @@ export const UsageRightsPage: React.FC = () => {
                       </div>
                       <div
                         className={
-                          daysLeft < 0
+                          Number.isNaN(daysLeft)
+                            ? 'text-slate-500'
+                            : daysLeft < 0
                             ? 'text-red-600'
                             : daysLeft <= state.settings.expiringSoonWindowDays
                             ? 'text-amber-700'
                             : 'text-slate-500'
                         }
                       >
-                        {daysLeft < 0
+                        {Number.isNaN(daysLeft)
+                          ? 'Dates incomplete'
+                          : daysLeft < 0
                           ? `Expired ${Math.abs(daysLeft)}d ago`
                           : `${daysLeft}d remaining`}
                       </div>
@@ -412,7 +477,7 @@ export const UsageRightsPage: React.FC = () => {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setInspectRight(right)}
+                          onClick={() => void openInspectModal(right)}
                           aria-label={`Inspect ${assetTitle}`}
                           className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                         >
@@ -425,6 +490,17 @@ export const UsageRightsPage: React.FC = () => {
                           className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError('');
+                            setDeleteTarget(right);
+                          }}
+                          aria-label={`Delete ${assetTitle} usage right`}
+                          className="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </td>
@@ -451,7 +527,7 @@ export const UsageRightsPage: React.FC = () => {
           const effectiveStatus = computeEffectiveStatus(
             inspectRight,
             state.settings.expiringSoonWindowDays,
-            REFERENCE_TODAY
+            today
           );
 
           return (
@@ -519,14 +595,19 @@ export const UsageRightsPage: React.FC = () => {
                     <p className="font-medium text-slate-700">Contract / Document Attachment</p>
                     <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-800">
                       <FileText className="h-3.5 w-3.5 text-indigo-600" />
-                      {inspectRight.documentName}
+                      {inspectRight.documentName || 'No document reference linked.'}
                     </p>
                   </div>
                   <div>
                     <p className="font-medium text-slate-700">Permission Evidence</p>
-                    <p className="mt-1 text-slate-600">{inspectRight.permissionEvidence}</p>
+                    <p className="mt-1 text-slate-600">
+                      {inspectRight.permissionEvidence || 'No permission evidence recorded.'}
+                    </p>
                   </div>
                 </div>
+                <p className="text-[11px] text-amber-800">
+                  Document entries are metadata references only; this app does not upload or verify files.
+                </p>
                 <div>
                   <p className="font-medium text-slate-700">Internal Notes</p>
                   <p className="mt-1 text-slate-600">
@@ -534,6 +615,93 @@ export const UsageRightsPage: React.FC = () => {
                   </p>
                 </div>
               </div>
+
+              <section className="space-y-2 border-t border-slate-200 pt-4">
+                <h3 className="font-semibold text-slate-900">Previous Versions</h3>
+                {isLoadingHistory ? (
+                  <p className="text-slate-500">Loading rights history…</p>
+                ) : historyError ? (
+                  <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+                    {historyError}
+                  </p>
+                ) : history.length === 0 ? (
+                  <p className="text-slate-500">No previous versions have been recorded.</p>
+                ) : (
+                  <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
+                    {history.map((version) => {
+                      const previousCreator = state.creators.find(
+                        (item) => item.id === version.snapshot.creatorId
+                      );
+                      const previousAsset = state.contentAssets.find(
+                        (item) => item.id === version.snapshot.contentAssetId
+                      );
+                      const previousClient = state.clients.find(
+                        (item) => item.id === version.snapshot.clientId
+                      );
+                      return (
+                        <article key={version.id} className="rounded-md border border-slate-200 p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="font-medium text-slate-900">
+                              {formatDisplayDate(version.createdAt.slice(0, 10))}
+                            </p>
+                            <StatusTag
+                              status={
+                                MANUAL_STATUSES.find(
+                                  (status) => status === version.snapshot.manualStatus
+                                ) ?? 'Incomplete'
+                              }
+                              compact
+                            />
+                          </div>
+                          <dl className="mt-2 grid grid-cols-1 gap-2 text-slate-600 sm:grid-cols-2">
+                            <div>
+                              <dt className="font-medium text-slate-700">Creator / Asset / Client</dt>
+                              <dd>
+                                {previousCreator?.fullName ?? 'Unknown creator'} /{' '}
+                                {previousAsset?.title ?? 'Unknown asset'} /{' '}
+                                {previousClient?.brandName ?? 'Unknown client'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="font-medium text-slate-700">Permission</dt>
+                              <dd>
+                                {version.snapshot.permissionType || 'Unspecified'} ·{' '}
+                                {version.snapshot.allowedPlatforms.join(', ') || 'No platforms'} ·{' '}
+                                {version.snapshot.usageTypes.join(', ') || 'No usage types'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="font-medium text-slate-700">Territory / Term</dt>
+                              <dd>
+                                {version.snapshot.territory || 'Unspecified'} ·{' '}
+                                {version.snapshot.startDate || 'No start'} to{' '}
+                                {version.snapshot.expirationDate || 'No expiry'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="font-medium text-slate-700">Evidence</dt>
+                              <dd>
+                                {version.snapshot.permissionEvidence ||
+                                  version.snapshot.documentName ||
+                                  'No evidence reference'}
+                              </dd>
+                            </div>
+                            <div className="sm:col-span-2">
+                              <dt className="font-medium text-slate-700">Restrictions</dt>
+                              <dd>
+                                {version.snapshot.usageRestrictions || 'None recorded'}
+                                {version.snapshot.exclusivityTerms
+                                  ? ` · Exclusivity: ${version.snapshot.exclusivityTerms}`
+                                  : ''}
+                              </dd>
+                            </div>
+                          </dl>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
 
               <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-4">
                 <button
@@ -563,12 +731,14 @@ export const UsageRightsPage: React.FC = () => {
       {/* Create / Edit Usage Right Modal */}
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          if (!isSaving) setModalOpen(false);
+        }}
         title={editingRight ? 'Edit Usage-Rights Record' : 'Create Usage-Rights Record'}
         subtitle="Permissions are recorded per content asset with mandatory validity dates"
         maxWidthClass="max-w-2xl"
       >
-        <form onSubmit={handleSave} className="space-y-4 text-xs">
+        <form onSubmit={handleSave} noValidate className="space-y-4 text-xs">
           {formError && (
             <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
               {formError}
@@ -579,7 +749,7 @@ export const UsageRightsPage: React.FC = () => {
             <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                Expiration date is prior to today ({formatDisplayDate(REFERENCE_TODAY)}). This
+                Expiration date is prior to today ({formatDisplayDate(today)}). This
                 permission will be displayed as <strong>Expired</strong> and blocked from campaign
                 clearance.
               </span>
@@ -590,10 +760,12 @@ export const UsageRightsPage: React.FC = () => {
             <div className="sm:col-span-2">
               <label className="block font-medium text-slate-700 mb-1">Content Asset *</label>
               <select
+                required
                 value={form.contentAssetId}
                 onChange={(e) => handleAssetChange(e.target.value)}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
               >
+                <option value="">Select a content asset</option>
                 {state.contentAssets.map((asset) => (
                   <option key={asset.id} value={asset.id}>
                     {asset.title}
@@ -606,10 +778,14 @@ export const UsageRightsPage: React.FC = () => {
               <select
                 value={form.manualStatus}
                 onChange={(e) =>
-                  setForm({ ...form, manualStatus: e.target.value as PermissionStatus })
+                  setForm({
+                    ...form,
+                    manualStatus: e.target.value as PermissionStatus | '',
+                  })
                 }
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
               >
+                <option value="">Select status</option>
                 {MANUAL_STATUSES.map((st) => (
                   <option key={st} value={st}>
                     {st}
@@ -623,10 +799,12 @@ export const UsageRightsPage: React.FC = () => {
             <div>
               <label className="block font-medium text-slate-700 mb-1">Creator *</label>
               <select
+                required
                 value={form.creatorId}
                 onChange={(e) => setForm({ ...form, creatorId: e.target.value })}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
               >
+                <option value="">Select a creator</option>
                 {state.creators.map((cr) => (
                   <option key={cr.id} value={cr.id}>
                     {cr.fullName}
@@ -637,10 +815,12 @@ export const UsageRightsPage: React.FC = () => {
             <div>
               <label className="block font-medium text-slate-700 mb-1">Brand / Client *</label>
               <select
+                required
                 value={form.clientId}
                 onChange={(e) => setForm({ ...form, clientId: e.target.value })}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
               >
+                <option value="">Select a client</option>
                 {state.clients.map((cl) => (
                   <option key={cl.id} value={cl.id}>
                     {cl.brandName}
@@ -655,6 +835,7 @@ export const UsageRightsPage: React.FC = () => {
               <label className="block font-medium text-slate-700 mb-1">Permission Type</label>
               <input
                 type="text"
+                required
                 value={form.permissionType}
                 onChange={(e) => setForm({ ...form, permissionType: e.target.value })}
                 placeholder="e.g., Paid Social & Whitelisting License"
@@ -666,10 +847,14 @@ export const UsageRightsPage: React.FC = () => {
                 Geographic Territory
               </label>
               <select
+                required
                 value={form.territory}
-                onChange={(e) => setForm({ ...form, territory: e.target.value as Territory })}
+                onChange={(e) =>
+                  setForm({ ...form, territory: e.target.value as Territory | '' })
+                }
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
               >
+                <option value="">Select a territory</option>
                 {TERRITORIES.map((t) => (
                   <option key={t} value={t}>
                     {t}
@@ -734,6 +919,7 @@ export const UsageRightsPage: React.FC = () => {
               <label className="block font-medium text-slate-700 mb-1">Start Date *</label>
               <input
                 type="date"
+                required
                 value={form.startDate}
                 onChange={(e) => setForm({ ...form, startDate: e.target.value })}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none"
@@ -743,6 +929,7 @@ export const UsageRightsPage: React.FC = () => {
               <label className="block font-medium text-slate-700 mb-1">Expiration Date *</label>
               <input
                 type="date"
+                required
                 value={form.expirationDate}
                 onChange={(e) => setForm({ ...form, expirationDate: e.target.value })}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none"
@@ -793,7 +980,7 @@ export const UsageRightsPage: React.FC = () => {
             </div>
             <div>
               <label className="block font-medium text-slate-700 mb-1">
-                Document Reference Name
+                Document Reference Name (metadata only)
               </label>
               <input
                 type="text"
@@ -805,8 +992,14 @@ export const UsageRightsPage: React.FC = () => {
             </div>
           </div>
 
+          <p className="text-[11px] text-amber-800">
+            Linked document entries are metadata references only. This app does not upload or verify files.
+          </p>
+
           <div>
-            <label className="block font-medium text-slate-700 mb-1">Permission Evidence</label>
+            <label className="block font-medium text-slate-700 mb-1">
+              Permission Evidence or Link a Document *
+            </label>
             <input
               type="text"
               value={form.permissionEvidence}
@@ -830,6 +1023,7 @@ export const UsageRightsPage: React.FC = () => {
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
+              disabled={isSaving}
               onClick={() => setModalOpen(false)}
               className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
             >
@@ -837,12 +1031,55 @@ export const UsageRightsPage: React.FC = () => {
             </button>
             <button
               type="submit"
+              disabled={isSaving}
               className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
             >
-              {editingRight ? 'Save Usage Right' : 'Create Usage Right'}
+              {isSaving && <Loader2 className="mr-1.5 inline h-3.5 w-3.5 animate-spin" />}
+              {isSaving ? 'Saving…' : editingRight ? 'Save Usage Right' : 'Create Usage Right'}
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!isDeleting) setDeleteTarget(null);
+        }}
+        title="Delete Usage-Rights Record?"
+        subtitle={deleteTarget?.permissionType}
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4 text-xs">
+          <p className="text-slate-600">
+            This removes the recorded permission. Campaigns that relied on it may no longer be
+            cleared. Database foreign-key rules may also prevent deletion when version history is
+            retained.
+          </p>
+          {deleteError && (
+            <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+              {deleteError}
+            </div>
+          )}
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => setDeleteTarget(null)}
+              className="rounded-md border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => void handleDelete()}
+              className="rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+            >
+              {isDeleting ? 'Deleting…' : 'Delete Permission'}
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

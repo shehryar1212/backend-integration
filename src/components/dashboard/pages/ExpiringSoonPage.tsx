@@ -3,6 +3,7 @@ import { CalendarClock, RefreshCw } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { UsageRight } from '../../../types/domain';
 import {
+  addDaysToISODate,
   computeEffectiveStatus,
   daysUntil,
   formatDisplayDate,
@@ -12,20 +13,22 @@ import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
 import { StatusTag } from '../../ui/StatusTag';
 
-type ExpiryFilter = '7days' | '30days' | 'expired';
+type ExpiryFilter = '7days' | 'threshold' | 'expired';
 
 export const ExpiringSoonPage: React.FC = () => {
   const { state, updateUsageRight } = useWorkspace();
-  const [filter, setFilter] = useState<ExpiryFilter>('30days');
+  const expiryWindowDays = state.settings.expiringSoonWindowDays;
+  const [filter, setFilter] = useState<ExpiryFilter>('threshold');
   const [renewTarget, setRenewTarget] = useState<UsageRight | null>(null);
   const [newExpirationDate, setNewExpirationDate] = useState('');
   const [newNotes, setNewNotes] = useState('');
+  const [renewError, setRenewError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   const items = useMemo(() => {
-    const windowDays = state.settings.expiringSoonWindowDays;
     return state.usageRights
       .map((right) => {
-        const status = computeEffectiveStatus(right, windowDays, REFERENCE_TODAY);
+        const status = computeEffectiveStatus(right, expiryWindowDays, REFERENCE_TODAY);
         const daysLeft = daysUntil(right.expirationDate, REFERENCE_TODAY);
         const asset = state.contentAssets.find((a) => a.id === right.contentAssetId);
         const creator = state.creators.find((c) => c.id === right.creatorId);
@@ -45,43 +48,60 @@ export const ExpiringSoonPage: React.FC = () => {
     state.contentAssets,
     state.creators,
     state.clients,
-    state.settings.expiringSoonWindowDays,
+    expiryWindowDays,
   ]);
 
   const counts = useMemo(
     () => ({
-      in7: items.filter((i) => i.daysLeft >= 0 && i.daysLeft <= 7).length,
-      in30: items.filter((i) => i.daysLeft >= 0 && i.daysLeft <= 30).length,
-      expired: items.filter((i) => i.daysLeft < 0 || i.status === 'Expired').length,
+      in7: items.filter((i) => i.status === 'Expiring Soon' && i.daysLeft <= 7).length,
+      inThreshold: items.filter((i) => i.status === 'Expiring Soon').length,
+      expired: items.filter((i) => i.status === 'Expired').length,
     }),
     [items]
   );
 
   const filteredItems = useMemo(() => {
     if (filter === '7days') {
-      return items.filter((i) => i.daysLeft >= 0 && i.daysLeft <= 7);
+      return items.filter((i) => i.status === 'Expiring Soon' && i.daysLeft <= 7);
     }
-    if (filter === '30days') {
-      return items.filter((i) => i.daysLeft >= 0 && i.daysLeft <= 30);
+    if (filter === 'threshold') {
+      return items.filter((i) => i.status === 'Expiring Soon');
     }
-    return items.filter((i) => i.daysLeft < 0 || i.status === 'Expired');
+    return items.filter((i) => i.status === 'Expired');
   }, [items, filter]);
 
   const openRenewModal = (right: UsageRight) => {
     setRenewTarget(right);
-    setNewExpirationDate('2027-05-25');
+    setNewExpirationDate(addDaysToISODate(REFERENCE_TODAY, 180));
     setNewNotes(right.internalNotes);
+    setRenewError('');
   };
 
-  const handleRenewSubmit = (e: React.FormEvent) => {
+  const handleRenewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!renewTarget || !newExpirationDate) return;
-    updateUsageRight(renewTarget.id, {
-      expirationDate: newExpirationDate,
-      manualStatus: 'Active',
-      internalNotes: newNotes.trim(),
-    });
-    setRenewTarget(null);
+    if (!renewTarget || !newExpirationDate) {
+      setRenewError('Enter an expiration date.');
+      return;
+    }
+    if (newExpirationDate < renewTarget.startDate) {
+      setRenewError('Expiration date must be on or after the permission start date.');
+      return;
+    }
+
+    setIsSaving(true);
+    setRenewError('');
+    try {
+      await updateUsageRight(renewTarget.id, {
+        expirationDate: newExpirationDate,
+        manualStatus: 'Active',
+        internalNotes: newNotes.trim(),
+      });
+      setRenewTarget(null);
+    } catch (error) {
+      setRenewError(error instanceof Error ? error.message : 'Could not renew this permission.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -110,14 +130,14 @@ export const ExpiringSoonPage: React.FC = () => {
         </button>
         <button
           type="button"
-          onClick={() => setFilter('30days')}
+          onClick={() => setFilter('threshold')}
           className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-            filter === '30days'
+            filter === 'threshold'
               ? 'bg-white text-slate-900 shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Expiring in 30 days ({counts.in30})
+          Expiring in {expiryWindowDays} days ({counts.inThreshold})
         </button>
         <button
           type="button"
@@ -136,7 +156,7 @@ export const ExpiringSoonPage: React.FC = () => {
         <EmptyState
           icon={CalendarClock}
           title="No permissions in this expiry window"
-          description="Switch filters to inspect 30-day renewals or already expired creator permissions."
+          description={`Switch filters to inspect ${expiryWindowDays}-day renewals or already expired creator permissions.`}
         />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -209,6 +229,11 @@ export const ExpiringSoonPage: React.FC = () => {
         maxWidthClass="max-w-md"
       >
         <form onSubmit={handleRenewSubmit} className="space-y-4 text-xs">
+          {renewError && (
+            <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+              {renewError}
+            </div>
+          )}
           <div>
             <label className="block font-medium text-slate-700 mb-1">
               New Expiration Date *
@@ -216,6 +241,7 @@ export const ExpiringSoonPage: React.FC = () => {
             <input
               type="date"
               required
+              min={renewTarget?.startDate}
               value={newExpirationDate}
               onChange={(e) => setNewExpirationDate(e.target.value)}
               className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none"
@@ -233,6 +259,7 @@ export const ExpiringSoonPage: React.FC = () => {
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
+              disabled={isSaving}
               onClick={() => setRenewTarget(null)}
               className="rounded-md border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50"
             >
@@ -240,9 +267,10 @@ export const ExpiringSoonPage: React.FC = () => {
             </button>
             <button
               type="submit"
+              disabled={isSaving}
               className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
             >
-              Update Expiration
+              {isSaving ? 'Saving…' : 'Update Expiration'}
             </button>
           </div>
         </form>

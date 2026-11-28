@@ -35,6 +35,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
       Expired: 0,
       'Pending Approval': 0,
       Restricted: 0,
+      Upcoming: 0,
+      Incomplete: 0,
     };
 
     const upcoming = state.usageRights
@@ -79,6 +81,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
     { label: 'Expired', count: metrics.counts.Expired, barClass: 'bg-red-600' },
     { label: 'Pending Approval', count: metrics.counts['Pending Approval'], barClass: 'bg-indigo-600' },
     { label: 'Restricted', count: metrics.counts.Restricted, barClass: 'bg-orange-500' },
+    { label: 'Upcoming', count: metrics.counts.Upcoming, barClass: 'bg-sky-600' },
+    { label: 'Incomplete', count: metrics.counts.Incomplete, barClass: 'bg-slate-500' },
   ];
 
   return (
@@ -396,16 +400,22 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
             <h2 className="text-sm font-semibold text-slate-900">Recent Activity</h2>
           </div>
           <div className="divide-y divide-slate-200">
-            {state.activityLog.slice(0, 6).map((item) => (
-              <div key={item.id} className="px-5 py-3">
-                <p className="text-xs font-medium text-slate-800">{item.action}</p>
-                <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
-                  <span>{item.actor}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono tabular-nums">{item.timestamp}</span>
+            {state.activityLog.length === 0 ? (
+              <p className="px-5 py-8 text-center text-slate-500">
+                No recent activity yet.
+              </p>
+            ) : (
+              state.activityLog.slice(0, 6).map((item) => (
+                <div key={item.id} className="px-5 py-3">
+                  <p className="text-xs font-medium text-slate-800">{item.action}</p>
+                  <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
+                    <span>{item.actor}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">{item.timestamp}</span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>

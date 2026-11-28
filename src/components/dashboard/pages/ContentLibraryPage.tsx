@@ -9,6 +9,7 @@ import {
   List,
   Plus,
   Search,
+  Trash2,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { ContentAsset, ContentType, Platform } from '../../../types/domain';
@@ -47,6 +48,28 @@ const THUMBNAIL_PRESETS = [
   },
 ];
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error) return error.message;
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return error.message;
+  }
+  return fallback;
+}
+
+function isValidContentUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 interface ContentFormState {
   title: string;
   creatorId: string;
@@ -59,7 +82,7 @@ interface ContentFormState {
 }
 
 export const ContentLibraryPage: React.FC = () => {
-  const { state, addContentAsset, updateContentAsset } = useWorkspace();
+  const { state, addContentAsset, updateContentAsset, deleteContentAsset } = useWorkspace();
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState('ALL');
   const [creatorFilter, setCreatorFilter] = useState('ALL');
@@ -72,7 +95,7 @@ export const ContentLibraryPage: React.FC = () => {
   const [form, setForm] = useState<ContentFormState>({
     title: '',
     creatorId: state.creators[0]?.id ?? '',
-    clientId: state.clients[0]?.id ?? '',
+    clientId: '',
     platform: 'TikTok',
     contentUrl: '',
     contentType: 'video',
@@ -80,6 +103,10 @@ export const ContentLibraryPage: React.FC = () => {
     durationOrFormat: '',
   });
   const [formError, setFormError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ContentAsset | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const enrichedAssets = useMemo(() => {
     const windowDays = state.settings.expiringSoonWindowDays;
@@ -122,7 +149,7 @@ export const ContentLibraryPage: React.FC = () => {
     setForm({
       title: '',
       creatorId: state.creators[0]?.id ?? '',
-      clientId: state.clients[0]?.id ?? '',
+      clientId: '',
       platform: 'TikTok',
       contentUrl: '',
       contentType: 'video',
@@ -149,7 +176,7 @@ export const ContentLibraryPage: React.FC = () => {
     setModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.title.trim()) {
       setFormError('Content title is required.');
@@ -160,23 +187,56 @@ export const ContentLibraryPage: React.FC = () => {
       return;
     }
 
+    const contentUrl = form.contentUrl.trim();
+    if (contentUrl && !isValidContentUrl(contentUrl)) {
+      setFormError('Enter a valid http or https content URL.');
+      return;
+    }
+
     const payload = {
       title: form.title.trim(),
       creatorId: form.creatorId,
       clientId: form.clientId,
       platform: form.platform,
-      contentUrl: form.contentUrl.trim() || 'https://example.com/post',
+      contentUrl,
       contentType: form.contentType,
       thumbnailUrl: form.thumbnailUrl || undefined,
       durationOrFormat: form.durationOrFormat.trim() || undefined,
     };
 
-    if (editingAsset) {
-      updateContentAsset(editingAsset.id, payload);
-    } else {
-      addContentAsset(payload);
+    setIsSaving(true);
+    setFormError('');
+    try {
+      if (editingAsset) {
+        await updateContentAsset(editingAsset.id, payload);
+      } else {
+        await addContentAsset(payload);
+      }
+      setModalOpen(false);
+    } catch (error) {
+      console.error('Error saving content asset:', error);
+      setFormError(getErrorMessage(error, 'Unable to save content asset. Please try again.'));
+    } finally {
+      setIsSaving(false);
     }
-    setModalOpen(false);
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+
+    setIsDeleting(true);
+    setDeleteError('');
+    try {
+      await deleteContentAsset(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (error) {
+      console.error('Error deleting content asset:', error);
+      setDeleteError(
+        getErrorMessage(error, 'Unable to delete content asset. Please try again.')
+      );
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -290,7 +350,9 @@ export const ContentLibraryPage: React.FC = () => {
           <option value="Expiring Soon">Expiring Soon</option>
           <option value="Expired">Expired</option>
           <option value="Pending Approval">Pending Approval</option>
+          <option value="Upcoming">Upcoming</option>
           <option value="Restricted">Restricted</option>
+          <option value="Incomplete">Incomplete</option>
           <option value="No Rights Recorded">No Rights Recorded</option>
         </select>
       </div>
@@ -353,23 +415,40 @@ export const ContentLibraryPage: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs">
-                <a
-                  href={asset.contentUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-indigo-600"
-                >
-                  <span>Source URL</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => openEditModal(asset)}
-                  className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:text-indigo-700"
-                >
-                  <Edit2 className="h-3 w-3" />
-                  <span>Edit</span>
-                </button>
+                {asset.contentUrl ? (
+                  <a
+                    href={asset.contentUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-indigo-600"
+                  >
+                    <span>Source URL</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                ) : (
+                  <span className="text-slate-400">No source URL</span>
+                )}
+                <div className="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(asset)}
+                    className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:text-indigo-700"
+                  >
+                    <Edit2 className="h-3 w-3" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError('');
+                      setDeleteTarget(asset);
+                    }}
+                    aria-label={`Delete ${asset.title}`}
+                    className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}
@@ -401,15 +480,19 @@ export const ContentLibraryPage: React.FC = () => {
                       />
                       <div>
                         <p className="font-semibold text-slate-900">{asset.title}</p>
-                        <a
-                          href={asset.contentUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-indigo-600"
-                        >
-                          <span className="truncate max-w-[200px]">{asset.contentUrl}</span>
-                          <ExternalLink className="h-2.5 w-2.5" />
-                        </a>
+                        {asset.contentUrl ? (
+                          <a
+                            href={asset.contentUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-indigo-600"
+                          >
+                            <span className="truncate max-w-[200px]">{asset.contentUrl}</span>
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        ) : (
+                          <span className="text-[11px] text-slate-400">No source URL</span>
+                        )}
                       </div>
                     </div>
                   </td>
@@ -425,13 +508,26 @@ export const ContentLibraryPage: React.FC = () => {
                     <StatusTag status={rightsStatus} compact />
                   </td>
                   <td className="px-5 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(asset)}
-                      className="rounded px-2 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
-                    >
-                      Edit
-                    </button>
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(asset)}
+                        className="rounded px-2 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteError('');
+                          setDeleteTarget(asset);
+                        }}
+                        aria-label={`Delete ${asset.title}`}
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -443,11 +539,13 @@ export const ContentLibraryPage: React.FC = () => {
       {/* Add / Edit Content Modal */}
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          if (!isSaving) setModalOpen(false);
+        }}
         title={editingAsset ? 'Edit Content Asset' : 'Register Content Asset'}
         subtitle="Every content asset must be linked to its creator"
       >
-        <form onSubmit={handleSave} className="space-y-4 text-xs">
+        <form onSubmit={handleSave} noValidate className="space-y-4 text-xs">
           {formError && (
             <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
               {formError}
@@ -473,6 +571,7 @@ export const ContentLibraryPage: React.FC = () => {
                 onChange={(e) => setForm({ ...form, creatorId: e.target.value })}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
               >
+                <option value="">Select a creator</option>
                 {state.creators.map((cr) => (
                   <option key={cr.id} value={cr.id}>
                     {cr.fullName}
@@ -487,6 +586,7 @@ export const ContentLibraryPage: React.FC = () => {
                 onChange={(e) => setForm({ ...form, clientId: e.target.value })}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
               >
+                <option value="">No client</option>
                 {state.clients.map((cl) => (
                   <option key={cl.id} value={cl.id}>
                     {cl.brandName}
@@ -566,19 +666,72 @@ export const ContentLibraryPage: React.FC = () => {
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
+              onClick={() => {
+                if (!isSaving) setModalOpen(false);
+              }}
+              disabled={isSaving}
               className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+              disabled={isSaving}
+              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {editingAsset ? 'Save Changes' : 'Register Content'}
+              {isSaving
+                ? 'Saving...'
+                : editingAsset
+                  ? 'Save Changes'
+                  : 'Register Content'}
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => {
+          if (isDeleting) return;
+          setDeleteTarget(null);
+          setDeleteError('');
+        }}
+        title="Delete Content Asset"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4 text-xs text-slate-600">
+          <p>
+            Are you sure you want to delete{' '}
+            <strong className="text-slate-900">{deleteTarget?.title}</strong>?
+          </p>
+          {deleteError && (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+              {deleteError}
+            </div>
+          )}
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (isDeleting) return;
+                setDeleteTarget(null);
+                setDeleteError('');
+              }}
+              disabled={isDeleting}
+              className="rounded-md border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isDeleting ? 'Deleting...' : 'Delete Asset'}
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
