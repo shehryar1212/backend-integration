@@ -15,12 +15,12 @@ export default defineConfig(() => {
       {
         name: 'prerender-features-page',
         apply: 'build',
-        closeBundle(): void {
+        generateBundle(_options, bundle): void {
           const distDir = path.resolve(__dirname, 'dist');
-          const indexPath = path.resolve(distDir, 'index.html');
-          if (!fs.existsSync(indexPath)) return;
+          const indexAsset = bundle['index.html'];
+          if (!indexAsset || indexAsset.type !== 'asset' || typeof indexAsset.source !== 'string') return;
 
-          let html = fs.readFileSync(indexPath, 'utf8');
+          let html = indexAsset.source;
           const title = 'Creator Rights Management Features | Creator Rights Manager';
           const description =
             'Explore creator rights management features for influencer and UGC agencies, including usage permissions, license dates, expiration monitoring and campaign clearance.';
@@ -120,9 +120,7 @@ export default defineConfig(() => {
             `<div id="root">${featuresHtml}</div>\n    `
           );
 
-          const featuresDir = path.resolve(distDir, 'features');
-          fs.mkdirSync(featuresDir, { recursive: true });
-          fs.writeFileSync(path.resolve(featuresDir, 'index.html'), html);
+          this.emitFile({ type: 'asset', fileName: 'features/index.html', source: html });
         },
       },
       {
