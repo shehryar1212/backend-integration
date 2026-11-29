@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -37,6 +37,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
   onOpenAuth,
 }) => {
     const { state } = useWorkspace();
+
+  useEffect(() => {
+    if (window.location.hash === '#pricing') {
+      document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [infoModal, setInfoModal] = useState<InfoModalType>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
