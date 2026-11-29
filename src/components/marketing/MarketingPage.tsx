@@ -181,6 +181,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             >
               Features
             </a>
+            <a
+              href="/creator-usage-rights-management"
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Rights Guide
+            </a>
             <button
               type="button"
               onClick={() => scrollToSection('pricing')}
@@ -241,6 +247,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             >
               Features
             </a>
+              <a
+                href="/creator-usage-rights-management"
+                className="text-left py-1.5 hover:text-slate-900"
+              >
+                Rights Guide
+              </a>
               <button
                 type="button"
                 onClick={() => scrollToSection('pricing')}
@@ -824,6 +836,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               className="hover:text-slate-900"
             >
               Features
+            </a>
+            <a
+              href="/creator-usage-rights-management"
+              className="hover:text-slate-900"
+            >
+              Rights Guide
             </a>
             <button
               type="button"
