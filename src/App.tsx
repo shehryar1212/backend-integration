@@ -124,7 +124,7 @@ export default function App() {
 
     const [view, setView] = useState<
   'marketing' | 'demo' | 'dashboard' | 'auth' | 'checking'
->(isPasswordReset ? 'auth' : 'checking');
+>(isPasswordReset ? 'auth' : 'marketing');
 
    const [authMode, setAuthMode] = useState<AuthMode>(
     isPasswordReset ? 'reset' : 'signup'
