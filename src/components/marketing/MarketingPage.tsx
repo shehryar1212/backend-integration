@@ -668,7 +668,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
                 <p className="text-xs font-medium text-indigo-700">
-                  Introductory pricing — placeholder plans (no live billing in prototype)
+                  Planned introductory pricing · Online subscriptions are not available yet
                 </p>
                 <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                   Transparent plans as your agency scales
@@ -866,13 +866,13 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         isOpen={infoModal === 'signin'}
         onClose={() => setInfoModal(null)}
         title="Sign in to Workspace"
-        subtitle="Frontend prototype workspace"
+        subtitle="Supabase-powered account access"
       >
         <div className="space-y-4">
           <div className="rounded-md border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs leading-relaxed text-indigo-900">
-            This interactive prototype runs locally in your browser with sample data for{' '}
-            <strong>Northbridge Social</strong>. Live user authentication and private multi-tenant
-            agency accounts are reserved for the connected backend phase.
+            This preview opens a sample workspace for{' '}
+            <strong>Northbridge Social</strong>. Your own agency workspace uses Supabase authentication and stored workspace data. This sample workspace is provided for evaluation.
+            
           </div>
           <div className="space-y-2 text-xs text-slate-600">
             <p>
@@ -899,7 +899,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               }}
               className="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
-              Continue to Demo Workspace
+              Open Sample Workspace
             </button>
           </div>
         </div>
@@ -909,13 +909,13 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         isOpen={infoModal === 'pricing'}
         onClose={() => setInfoModal(null)}
         title={`${selectedPlan} Plan — Introductory Pricing`}
-        subtitle="Payment processing is intentionally disabled in this prototype"
+        subtitle="Subscription checkout is not available yet"
       >
         <div className="space-y-4 text-xs leading-relaxed text-slate-600">
           <p>
             You selected the <strong className="text-slate-900">{selectedPlan}</strong> introductory
-            plan. No credit card or billing flow is connected yet while the application operates as
-            a frontend workflow prototype.
+            plan. These prices are planned introductory rates. Online subscription checkout is not available yet, so selecting a plan does not create a subscription or charge a payment method. The current application is connected to Supabase for account and workspace data. {/*
+            */}
           </p>
           <p>
             You can test every workflow—clients, creators, content assets, usage rights, campaign
@@ -983,19 +983,19 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
       <Modal
         isOpen={infoModal === 'privacy' || infoModal === 'terms'}
         onClose={() => setInfoModal(null)}
-        title={infoModal === 'privacy' ? 'Privacy Notice' : 'Terms of Prototype Use'}
+        title={infoModal === 'privacy' ? 'Privacy Notice' : 'Terms of Use'}
       >
         <div className="space-y-3 text-xs leading-relaxed text-slate-600">
           {infoModal === 'privacy' ? (
             <>
               <p>
-                In this frontend prototype, any changes you make to clients, creators, content
-                assets, usage rights, or campaigns are stored strictly inside your browser&apos;s
-                localStorage.
+                When you create an account or use an authenticated agency workspace, account authentication and workspace data are processed and stored through Supabase. Contact form submissions are also stored in the Creator Rights Manager contact inquiries database. {/*
+                */} assets, usage rights, or campaigns are stored in your agency workspace.
+                
               </p>
               <p>
-                No data is transmitted to external servers, third-party analytics trackers, or email
-                providers. In production, each agency operates within an isolated private workspace.
+                The sample workspace contains example records. Do not enter confidential or personal information into the sample workspace. For details about data handling, contact the Creator Rights Manager team. {/*
+                */}
               </p>
             </>
           ) : (
