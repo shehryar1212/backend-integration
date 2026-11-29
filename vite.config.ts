@@ -28,33 +28,33 @@ export default defineConfig(() => {
             html = html.replace(pattern, replacement);
           };
 
-          replaceMeta(/<title>[\\s\\S]*?<\\/title>/, `<title>${title}</title>`);
+          replaceMeta(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`);
           replaceMeta(
-            /<meta name="description" content="[^"]*"\\s*\\/>/,
+            /<meta name="description" content="[^"]*"\s*\/>/,
             `<meta name="description" content="${description}" />`
           );
           replaceMeta(
-            /<link rel="canonical" href="[^"]*"\\s*\\/>/,
+            /<link rel="canonical" href="[^"]*"\s*\/>/,
             '<link rel="canonical" href="https://backend-integration-five.vercel.app/features" />'
           );
           replaceMeta(
-            /<meta property="og:title" content="[^"]*"\\s*\\/>/,
+            /<meta property="og:title" content="[^"]*"\s*\/>/,
             `<meta property="og:title" content="${title}" />`
           );
           replaceMeta(
-            /<meta property="og:description" content="[^"]*"\\s*\\/>/,
+            /<meta property="og:description" content="[^"]*"\s*\/>/,
             `<meta property="og:description" content="${description}" />`
           );
           replaceMeta(
-            /<meta property="og:url" content="[^"]*"\\s*\\/>/,
+            /<meta property="og:url" content="[^"]*"\s*\/>/,
             '<meta property="og:url" content="https://backend-integration-five.vercel.app/features" />'
           );
           replaceMeta(
-            /<meta name="twitter:title" content="[^"]*"\\s*\\/>/,
+            /<meta name="twitter:title" content="[^"]*"\s*\/>/,
             `<meta name="twitter:title" content="${title}" />`
           );
           replaceMeta(
-            /<meta name="twitter:description" content="[^"]*"\\s*\\/>/,
+            /<meta name="twitter:description" content="[^"]*"\s*\/>/,
             `<meta name="twitter:description" content="${description}" />`
           );
 
@@ -116,8 +116,8 @@ export default defineConfig(() => {
           `;
 
           html = html.replace(
-            /<div id="root">[\\s\\S]*?(?=\\s*<script type="module")/,
-            `<div id="root">${featuresHtml}</div>\\n    `
+            /<div id="root">[\s\S]*?(?=\s*<script type="module")/,
+            `<div id="root">${featuresHtml}</div>\n    `
           );
 
           const featuresDir = path.resolve(distDir, 'features');
