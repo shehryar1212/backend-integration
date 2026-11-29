@@ -87,6 +87,11 @@
     .text-link{color:#4338ca;font-size:14px;font-weight:600}
     footer{border-top:1px solid #e2e8f0}
     .footer-inner{max-width:1280px;margin:auto;padding:24px;color:#64748b;font-size:13px}
+    .faq-section{padding-top:48px;padding-bottom:64px}
+    .faq-list{max-width:900px;border-top:1px solid #e2e8f0}
+    .faq-item{padding:20px 0;border-bottom:1px solid #e2e8f0}
+    .faq-item h3{margin:0 0 8px;font-size:16px;font-weight:600}
+    .faq-item p{margin:0;color:#64748b;font-size:14px;line-height:1.75}
     @media(max-width:760px){.nav-wrap{gap:16px;padding:13px 20px}nav{gap:16px}.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-inner{padding-top:56px;padding-bottom:48px}}
     @media(max-width:560px){.nav-wrap{flex-wrap:wrap}.brand{font-size:15px}nav{order:3;width:100%;justify-content:space-between;gap:10px;font-size:13px}.nav-cta{margin-left:auto}.container{padding-left:20px;padding-right:20px}.feature-grid{grid-template-columns:1fr}.feature-card{min-height:0}.section{padding-top:44px}.hero-inner{padding-top:48px}}
   </style>
@@ -137,7 +142,66 @@
         <li>Review rights against campaign requirements before launch.</li>
       </ol>
     </section>
+    <section class="container faq-section" aria-labelledby="faq-heading">
+      <h2 class="section-heading" id="faq-heading">Frequently asked questions</h2>
+      <div class="faq-list">
+        <article class="faq-item">
+          <h3>What does Creator Rights Manager help agencies track?</h3>
+          <p>It helps teams organize creator profiles and content assets, record usage permissions such as platforms, usage types, territories and license dates, and keep related permission documents with each content record.</p>
+        </article>
+        <article class="faq-item">
+          <h3>Can I check whether creator content is cleared for a campaign?</h3>
+          <p>You can review recorded permissions against a campaign's platforms, usage types, territories and dates. The result depends on the accuracy and completeness of the rights information your team has entered.</p>
+        </article>
+        <article class="faq-item">
+          <h3>Can I monitor creator content usage-right expiration dates?</h3>
+          <p>Yes. The workspace helps you review rights that are approaching their end date or have already expired, so your team can check permissions before continuing to use an asset.</p>
+        </article>
+        <article class="faq-item">
+          <h3>Can I keep contracts and permission evidence with content?</h3>
+          <p>Yes. Supporting agreements and permission evidence can be attached to content records so the relevant documentation stays connected to the asset.</p>
+        </article>
+        <article class="faq-item">
+          <h3>Does the software obtain usage rights or provide legal approval?</h3>
+          <p>No. Creator Rights Manager helps organize and review the rights information your team records. Your agency remains responsible for obtaining valid permissions and confirming that each use complies with the applicable agreements and legal requirements.</p>
+        </article>
+      </div>
+    </section>
   </main>
   <footer><div class="footer-inner"><a class="text-link" href="/">Back to Creator Rights Manager homepage</a></div></footer>
-</body>
+
+  <script type="application/ld+json">
+  {
+    "@context":"https://schema.org",
+    "@type":"FAQPage",
+    "mainEntity":[
+      {
+        "@type":"Question",
+        "name":"What does Creator Rights Manager help agencies track?",
+        "acceptedAnswer":{"@type":"Answer","text":"It helps teams organize creator profiles and content assets, record usage permissions such as platforms, usage types, territories and license dates, and keep related permission documents with each content record."}
+      },
+      {
+        "@type":"Question",
+        "name":"Can I check whether creator content is cleared for a campaign?",
+        "acceptedAnswer":{"@type":"Answer","text":"You can review recorded permissions against a campaign's platforms, usage types, territories and dates. The result depends on the accuracy and completeness of the rights information your team has entered."}
+      },
+      {
+        "@type":"Question",
+        "name":"Can I monitor creator content usage-right expiration dates?",
+        "acceptedAnswer":{"@type":"Answer","text":"Yes. The workspace helps you review rights that are approaching their end date or have already expired, so your team can check permissions before continuing to use an asset."}
+      },
+      {
+        "@type":"Question",
+        "name":"Can I keep contracts and permission evidence with content?",
+        "acceptedAnswer":{"@type":"Answer","text":"Yes. Supporting agreements and permission evidence can be attached to content records so the relevant documentation stays connected to the asset."}
+      },
+      {
+        "@type":"Question",
+        "name":"Does the software obtain usage rights or provide legal approval?",
+        "acceptedAnswer":{"@type":"Answer","text":"No. Creator Rights Manager helps organize and review the rights information your team records. Your agency remains responsible for obtaining valid permissions and confirming that each use complies with the applicable agreements and legal requirements."}
+      }
+    ]
+  }
+  </script>
+\n</body>
 </html>
