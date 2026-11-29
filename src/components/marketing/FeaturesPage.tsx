@@ -177,6 +177,36 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
         </div>
       </section>
 
+      <section aria-labelledby="faq-heading" className="border-t border-slate-200 bg-slate-50/60 py-16">
+        <div className="mx-auto max-w-4xl px-6">
+          <h2 id="faq-heading" className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Frequently asked questions
+          </h2>
+          <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
+            <article className="py-5">
+              <h3 className="text-base font-semibold text-slate-900">What does Creator Rights Manager help agencies track?</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">It helps teams organize creator profiles and content assets, record usage permissions such as platforms, usage types, territories and license dates, and keep related permission documents with each content record.</p>
+            </article>
+            <article className="py-5">
+              <h3 className="text-base font-semibold text-slate-900">Can I check whether creator content is cleared for a campaign?</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">You can review recorded permissions against a campaign's platforms, usage types, territories and dates. The result depends on the accuracy and completeness of the rights information your team has entered.</p>
+            </article>
+            <article className="py-5">
+              <h3 className="text-base font-semibold text-slate-900">Can I monitor creator content usage-right expiration dates?</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">Yes. The workspace helps you review rights that are approaching their end date or have already expired, so your team can check permissions before continuing to use an asset.</p>
+            </article>
+            <article className="py-5">
+              <h3 className="text-base font-semibold text-slate-900">Can I keep contracts and permission evidence with content?</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">Yes. Supporting agreements and permission evidence can be attached to content records so the relevant documentation stays connected to the asset.</p>
+            </article>
+            <article className="py-5">
+              <h3 className="text-base font-semibold text-slate-900">Does the software obtain usage rights or provide legal approval?</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">No. Creator Rights Manager helps organize and review the rights information your team records. Your agency remains responsible for obtaining valid permissions and confirming that each use complies with the applicable agreements and legal requirements.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <section className="py-16">
         <div className="mx-auto max-w-4xl px-6 text-center">
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
