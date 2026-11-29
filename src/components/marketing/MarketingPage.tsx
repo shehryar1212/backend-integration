@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { supabase } from '../../lib/supabaseClient';
 import { DashboardPage } from '../../types/domain';
 import {
   computeEffectiveStatus,
@@ -48,6 +49,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
   const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
   const [contactForm, setContactForm] = useState({ name: '', email: '', agency: '', message: '' });
   const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [contactSubmitting, setContactSubmitting] = useState(false);
   const [contactError, setContactError] = useState('');
 
   const previewStats = useMemo(() => {
@@ -115,14 +117,40 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
     }
   };
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contactForm.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactForm.email.trim())) {
+    const name = contactForm.name.trim();
+    const email = contactForm.email.trim();
+    const agency = contactForm.agency.trim();
+    const message = contactForm.message.trim();
+
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setContactError('Please enter your name and a valid work email address.');
       return;
     }
+
     setContactError('');
-    setContactSubmitted(true);
+    setContactSubmitting(true);
+
+    try {
+      const { error } = await supabase.from('contact_inquiries').insert({
+        name,
+        email,
+        agency: agency || null,
+        message: message || null,
+      });
+
+      if (error) throw error;
+
+      setContactSubmitted(true);
+    } catch (error) {
+      console.error('Contact inquiry submission failed:', error);
+      setContactError(
+        'We could not save your inquiry. Please try again in a moment.'
+      );
+    } finally {
+      setContactSubmitting(false);
+    }
   };
 
   return (
@@ -990,17 +1018,16 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         isOpen={infoModal === 'contact'}
         onClose={() => setInfoModal(null)}
         title="Contact Creator Rights Manager"
-        subtitle="Demo inquiry form (stored locally in prototype)"
+        subtitle="Send a message to the Creator Rights Manager team."
       >
         {contactSubmitted ? (
           <div className="space-y-4 text-xs">
             <div className="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-900">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 mt-0.5" />
               <div>
-                <p className="font-semibold">Inquiry recorded in prototype session</p>
+                <p className="font-semibold">Your inquiry has been submitted</p>
                 <p className="mt-1 text-emerald-800">
-                  Note: Because no email backend is connected in this frontend prototype, no external
-                  email was sent.
+                  Your inquiry has been saved. Our team can review it in the contact inquiries database.
                 </p>
               </div>
             </div>
@@ -1072,9 +1099,10 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               </button>
               <button
                 type="submit"
-                className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+                disabled={contactSubmitting}
+                className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Submit Inquiry
+                {contactSubmitting ? 'Submitting…' : 'Submit Inquiry'}
               </button>
             </div>
           </form>
