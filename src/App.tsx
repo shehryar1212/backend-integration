@@ -126,7 +126,7 @@ export default function App() {
   const publicView = isFeaturesPage ? 'features' : 'marketing';
 
     const [view, setView] = useState<
-  'marketing' | 'demo' | 'dashboard' | 'auth' | 'checking'
+  'marketing' | 'features' | 'demo' | 'dashboard' | 'auth' | 'checking'
 >(isPasswordReset ? 'auth' : publicView);
 
    const [authMode, setAuthMode] = useState<AuthMode>(
