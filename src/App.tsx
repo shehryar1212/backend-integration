@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { DashboardShell } from './components/dashboard/DashboardShell';
 import { MarketingPage } from './components/marketing/MarketingPage';
+import { FeaturesPage } from './components/marketing/FeaturesPage';
 import { AuthPage } from './components/auth/AuthPage';
 import { WorkspaceProvider } from './context/WorkspaceContext';
 import { DashboardPage } from './types/domain';
@@ -121,10 +122,12 @@ function AuthenticatedDashboard({
 
 export default function App() {
   const isPasswordReset = window.location.pathname === '/reset-password';
+  const isFeaturesPage = window.location.pathname === '/features';
+  const publicView = isFeaturesPage ? 'features' : 'marketing';
 
     const [view, setView] = useState<
   'marketing' | 'demo' | 'dashboard' | 'auth' | 'checking'
->(isPasswordReset ? 'auth' : 'marketing');
+>(isPasswordReset ? 'auth' : publicView);
 
    const [authMode, setAuthMode] = useState<AuthMode>(
     isPasswordReset ? 'reset' : 'signup'
@@ -163,7 +166,7 @@ const selectDashboardPage = (page: DashboardPage) => {
 
     if (event === 'SIGNED_OUT') {
       sessionStorage.removeItem('dashboardPage');
-      setView('marketing');
+      setView(publicView);
     } else if (session && !isPasswordReset) {
       setView('dashboard');
     }
@@ -176,17 +179,17 @@ const selectDashboardPage = (page: DashboardPage) => {
       console.error('Session check failed:', error.message);
     }
 
-    setView(session ? 'dashboard' : 'marketing');
+    setView(session ? 'dashboard' : publicView);
   });
 
   return () => {
     mounted = false;
     subscription.unsubscribe();
   };
-}, [isPasswordReset]);
+}, [isPasswordReset, publicView]);
 
   const exitToMarketing = () => {
-    setView('marketing');
+    setView(publicView);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -206,7 +209,7 @@ const selectDashboardPage = (page: DashboardPage) => {
     }
 
     sessionStorage.removeItem('dashboardPage');
-    setView('marketing');
+    setView(publicView);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 if (view === 'checking') {
@@ -218,6 +221,15 @@ if (view === 'checking') {
     </main>
   );
 }
+  if (view === 'features') {
+    return (
+      <FeaturesPage
+        onEnterDashboard={enterDashboard}
+        onOpenAuth={openAuth}
+      />
+    );
+  }
+
   if (view === 'marketing') {
   return (
     <WorkspaceProvider key="marketing-workspace">
