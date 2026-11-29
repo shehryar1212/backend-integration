@@ -16,11 +16,16 @@ export default defineConfig(() => {
         name: 'prerender-features-page',
         apply: 'build',
         generateBundle(_options, bundle): void {
-          const distDir = path.resolve(__dirname, 'dist');
-          const indexAsset = bundle['index.html'];
-          if (!indexAsset || indexAsset.type !== 'asset' || typeof indexAsset.source !== 'string') return;
+          const indexAsset = Object.values(bundle).find(
+            (asset) => asset.type === 'asset' && asset.fileName === 'index.html'
+          );
+          if (!indexAsset || indexAsset.type !== 'asset') {
+            throw new Error('Could not find the built index.html asset for the features page.');
+          }
 
-          let html = indexAsset.source;
+          let html = typeof indexAsset.source === 'string'
+            ? indexAsset.source
+            : new TextDecoder().decode(indexAsset.source);
           const title = 'Creator Rights Management Features | Creator Rights Manager';
           const description =
             'Explore creator rights management features for influencer and UGC agencies, including usage permissions, license dates, expiration monitoring and campaign clearance.';
