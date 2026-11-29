@@ -15,17 +15,13 @@ export default defineConfig(() => {
       {
         name: 'prerender-features-page',
         apply: 'build',
-        generateBundle(_options, bundle): void {
-          const indexAsset = Object.values(bundle).find(
-            (asset) => asset.type === 'asset' && asset.fileName === 'index.html'
-          );
-          if (!indexAsset || indexAsset.type !== 'asset') {
-            throw new Error('Could not find the built index.html asset for the features page.');
+        writeBundle(): void {
+          const distDir = path.resolve(__dirname, 'dist');
+          const indexPath = path.join(distDir, 'index.html');
+          if (!fs.existsSync(indexPath)) {
+            throw new Error('Could not find dist/index.html while generating the features page.');
           }
-
-          let html = typeof indexAsset.source === 'string'
-            ? indexAsset.source
-            : new TextDecoder().decode(indexAsset.source);
+          let html = fs.readFileSync(indexPath, 'utf8');
           const title = 'Creator Rights Management Features | Creator Rights Manager';
           const description =
             'Explore creator rights management features for influencer and UGC agencies, including usage permissions, license dates, expiration monitoring and campaign clearance.';
@@ -125,7 +121,9 @@ export default defineConfig(() => {
             `<div id="root">${featuresHtml}</div>\n    `
           );
 
-          this.emitFile({ type: 'asset', fileName: 'features/index.html', source: html });
+          const featuresDir = path.join(distDir, 'features');
+          fs.mkdirSync(featuresDir, {recursive: true});
+          fs.writeFileSync(path.join(featuresDir, 'index.html'), html, 'utf8');
         },
       },
       {
