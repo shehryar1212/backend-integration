@@ -40,8 +40,16 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
     const { state } = useWorkspace();
 
   useEffect(() => {
-    if (window.location.hash === '#pricing') {
+    const hash = window.location.hash;
+
+    if (hash === '#pricing') {
       document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (hash === '#resources') {
+      setInfoModal('resources');
+    } else if (hash === '#signin') {
+      onOpenAuth('signin');
+    } else if (hash === '#signup') {
+      onOpenAuth('signup');
     }
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
