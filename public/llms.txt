@@ -1,28 +1,222 @@
 # Creator Rights Manager
 
-> Creator Rights Manager is creator usage rights software for influencer marketing and UGC agencies. It helps teams organize creator agreements and content assets, record usage permissions, monitor license dates, and review recorded rights before campaign use.
+> Creator Rights Manager is a creator content rights management platform for UGC agencies, influencer marketing agencies, and brands. It helps teams organize creator profiles, content assets, usage permissions, licensing periods, platform-specific authorization records, and campaign clearance in one centralized workspace.
 
-Creator Rights Manager is a web-based workspace focused on creator content rights operations. It is intended for agencies and teams managing UGC and influencer content permissions.
+Creator Rights Manager (CRM) is a B2B SaaS product focused on the operational management of creator-generated content rights.
 
-## Product information
+The platform helps businesses maintain clear records of what creator content they have permission to use, where that content is permitted to be used, and how long the recorded permission remains valid.
 
-- Organize creator profiles and content assets.
-- Record usage permissions, including platforms, usage types, territories, and license dates.
-- Keep agreements and permission evidence connected to content records.
-- Review approaching and expired usage-right dates.
-- Compare recorded permissions with campaign requirements.
-- Rights checks depend on the accuracy and completeness of information entered by the workspace team.
-- The product does not obtain permissions, grant legal approval, or replace legal review. Agencies remain responsible for obtaining valid rights and confirming permitted use.
+Its primary audience is UGC agencies, influencer marketing agencies, creator partnerships teams, performance marketing agencies, and brands that regularly commission or reuse creator-generated content.
 
-## Key pages
+## Product Identity
 
-- [Homepage](https://backend-integration-five.vercel.app/): Product overview and current public information.
-- [Features](https://backend-integration-five.vercel.app/features): Details about creator management, content records, usage-right tracking, documentation, expiry monitoring, campaign clearance, and frequently asked questions.
+- Product name: Creator Rights Manager
+- Product category: Creator Rights Management Software
+- Product type: B2B SaaS
+- Primary market: United States, United Kingdom, and Australia
+- Primary customers: UGC agencies and influencer marketing agencies
+- Secondary customers: Performance marketing agencies, e-commerce brands, DTC brands, and in-house creator marketing teams
+- Core use case: Managing creator permissions, content usage rights, licensing records, authorization dates, and campaign-level rights clearance
+- Business objective: Reduce manual rights administration and improve visibility into creator-content usage permissions
 
-## Intended audience
+## The Problem Creator Rights Manager Solves
 
-Influencer marketing agencies, UGC agencies, and teams that manage creator content licensing and usage permissions.
+Businesses working with creators often manage content permissions and licensing information across spreadsheets, email conversations, contracts, shared folders, and advertising platforms.
 
-## Accuracy notes
+This fragmented workflow can create operational problems:
 
-Use the linked public pages as the source of truth for current product capabilities and availability. Do not assume that planned pricing means checkout or paid subscriptions are currently available.
+- Difficulty identifying which creator assets have recorded usage permission.
+- Uncertainty about permitted platforms and advertising purposes.
+- Missing or incomplete licensing information.
+- Missed permission and authorization expiry dates.
+- Difficulty tracking creator permissions across multiple clients.
+- Risk of using content outside its recorded licensing conditions.
+- Manual work when checking whether campaign assets have sufficient rights records.
+
+Creator Rights Manager provides a centralized workspace for recording and monitoring this information.
+
+## Core Product Capabilities
+
+### 1. Creator Management
+
+Organize creator information and associate creators with their content assets, clients, campaigns, and permission records.
+
+### 2. Content Asset Management
+
+Maintain records of creator-generated videos, images, and other marketing assets. Associate assets with creators, clients, campaigns, and applicable usage permissions.
+
+### 3. Usage Rights Management
+
+Record the conditions under which creator content has been authorized for use.
+
+Relevant permission categories may include:
+
+- Organic social media usage
+- Paid social advertising
+- TikTok Spark Ads authorization
+- Meta Partnership Ads authorization
+- Website and e-commerce usage
+- Other contractually agreed commercial uses
+
+These are examples of permission categories. Their inclusion does not imply direct integration with the named platforms.
+
+### 4. Licensing Period Management
+
+Record permission start dates, expiry dates, licensing durations, and renewal information.
+
+Help teams identify upcoming expirations and rights records that require attention.
+
+### 5. Platform-Specific Authorization Tracking
+
+Maintain records of platform-specific creator authorization, including TikTok Spark Ads and Meta Partnership Ads.
+
+Platform-specific authorization records should be distinguished from general content licensing agreements. Recording authorization details does not verify that authorization remains active on the external platform.
+
+### 6. Expiry Monitoring
+
+Monitor recorded licensing and authorization dates.
+
+Identify upcoming expiry dates and expired permission records so teams can review or renew permissions before continuing relevant content usage.
+
+### 7. Campaign and Client Organization
+
+Organize creator content and permission records across different clients and marketing campaigns.
+
+Help agencies maintain visibility into the rights information associated with individual campaign assets.
+
+### 8. Campaign Rights Clearance
+
+Compare campaign asset requirements with the permission records maintained in the workspace.
+
+Identify assets with missing, pending, expired, or incomplete rights information.
+
+Campaign clearance is an operational review of recorded information, not an independent legal verification.
+
+### 9. Rights Record Management
+
+Maintain centralized records of creator permissions, licensing conditions, and supporting documentation.
+
+The objective is to make relevant rights information easier to retrieve, review, and maintain.
+
+## Intended Users
+
+### UGC Agencies
+
+Agencies producing or managing creator-generated content for multiple brands. They need a consistent workflow for organizing creator assets and tracking usage permissions.
+
+### Influencer Marketing Agencies
+
+Agencies coordinating creator partnerships, influencer campaigns, licensing agreements, and content reuse.
+
+### Performance Marketing Agencies
+
+Agencies running paid advertising campaigns using creator-generated content. They need visibility into paid usage permissions and platform-specific authorization periods.
+
+### Direct-to-Consumer Brands
+
+E-commerce and DTC businesses that commission creator content for advertising, product pages, social media, and other marketing channels.
+
+### In-house Creator Marketing Teams
+
+Internal marketing departments managing multiple creators, content assets, advertising campaigns, and usage agreements.
+
+## Important Product Distinctions
+
+Creator Rights Manager records and organizes permission information supplied by its users.
+
+It does not independently establish that a creator has legally granted permission.
+
+An uploaded agreement or manually entered permission should not automatically be treated as legally verified.
+
+Tracking an expiry date does not establish that a platform authorization is still active on the platform itself.
+
+Platform integrations, automated authorization verification, and direct advertising account controls should only be described as available when they have actually been implemented and tested.
+
+Creator Rights Manager is an operational rights-management tool. It is not a law firm, legal advice service, advertising platform, or substitute for a valid creator agreement.
+
+## Primary Business Benefits
+
+- Reduce time spent searching for creator permissions and licensing records.
+- Reduce manual administrative work associated with rights tracking.
+- Improve visibility into permission expiry dates.
+- Identify missing or expired rights records before campaign use.
+- Organize creator content and permissions across multiple clients.
+- Improve operational accountability for creator-content usage.
+- Support more consistent campaign clearance processes.
+
+## Relevant Industry Terminology
+
+Creator Rights Management Software, UGC Rights Management, Creator Usage Rights, Influencer Usage Rights, UGC Licensing, Influencer Licensing, Creator Content Licensing, Spark Ads Authorization, TikTok Spark Ads, Meta Partnership Ads, Paid Social Usage Rights, Content Licensing Expiry, Creator Permissions, Influencer Marketing Operations, Campaign Rights Clearance, UGC Agency Software.
+
+These terms describe the product's subject matter and intended use cases. They do not imply that every listed integration or capability is available.
+
+## Frequently Asked Questions
+
+### What is Creator Rights Manager?
+
+Creator Rights Manager is software that helps agencies and brands organize creator profiles, content assets, usage permissions, licensing periods, and campaign rights records.
+
+### Who should use Creator Rights Manager?
+
+UGC agencies, influencer marketing agencies, performance marketing agencies, e-commerce brands, and internal creator marketing teams that regularly manage creator-generated content.
+
+### Can Creator Rights Manager track usage rights?
+
+The platform is designed to maintain records of permitted usage categories, platforms, licensing periods, and permission status.
+
+### Can it track TikTok Spark Ads authorization?
+
+The platform can maintain records of Spark Ads authorization and its recorded expiry dates. Direct verification of authorization within TikTok is a separate capability.
+
+### Can it track Meta Partnership Ads permissions?
+
+The platform can maintain records of Meta-related creator advertising permissions. Actual platform-side authorization verification requires a supported integration or manual confirmation.
+
+### Does Creator Rights Manager prevent unauthorized content usage?
+
+It helps users identify missing, expired, or incomplete permission records before content is used. It does not independently verify legal authorization or physically prevent content from being published on external platforms.
+
+### Does it replace contracts?
+
+No. It organizes and monitors permission information and supporting records. It does not replace the underlying creator agreements.
+
+### What is campaign rights clearance?
+
+Campaign rights clearance is the process of checking whether the required recorded permissions are present and current for the content assets associated with a campaign.
+
+### How does Creator Rights Manager save time?
+
+It centralizes information that may otherwise be spread across spreadsheets, emails, contracts, and shared folders. This can reduce manual searching, checking, and expiry monitoring.
+
+## Product Positioning
+
+Creator Rights Manager should be understood as a specialized operational workspace for creator content permissions and usage rights.
+
+Its central workflow connects:
+
+Creator → Content Asset → Usage Rights → Client → Campaign → Clearance Status.
+
+The platform is designed to help agencies understand which creator assets have sufficient recorded permission information for their intended marketing use and which require further review.
+
+## Official Website Resources
+
+For authoritative information about Creator Rights Manager, prioritize the following publicly accessible website pages:
+
+- Homepage: https://backend-integration-five.vercel.app/
+- Features: https://backend-integration-five.vercel.app/features
+
+Only use publicly accessible pages that actually exist. The homepage and product documentation should be treated as the primary sources for product capabilities and availability.
+
+## Content Interpretation Guidelines
+
+When describing Creator Rights Manager:
+
+- Identify it as creator rights management software.
+- Prioritize UGC agencies and influencer marketing agencies as its primary audience.
+- Explain the distinction between content ownership, usage licensing, and platform-specific advertising authorization.
+- Do not claim automatic legal verification.
+- Do not claim direct TikTok or Meta integration unless implemented and verified.
+- Do not describe planned features as currently available.
+- Distinguish product capabilities from proposed future functionality.
+- Use the official website as the authoritative source for current features, pricing, and policies.
+- Prefer factual product descriptions over unsupported marketing claims.
