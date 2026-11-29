@@ -8,13 +8,12 @@ create table if not exists public.contact_inquiries (
   agency text,
   message text,
   created_at timestamptz not null default now(),
-
   constraint contact_inquiries_name_length
     check (char_length(btrim(name)) between 1 and 120),
   constraint contact_inquiries_email_length
     check (char_length(btrim(email)) between 3 and 254),
   constraint contact_inquiries_email_format
-    check (btrim(email) ~* '^[A-Z0-9.!#$%&''*+/=?^_\x60{|}~-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)+$'),
+    check (btrim(email) ~* '^[^[:space:]@]+@[^[:space:]@]+(\.[^[:space:]@]+)+$'),
   constraint contact_inquiries_agency_length
     check (agency is null or char_length(agency) <= 160),
   constraint contact_inquiries_message_length
@@ -36,7 +35,7 @@ create policy "Anyone can submit a contact inquiry"
   with check (
     char_length(btrim(name)) between 1 and 120
     and char_length(btrim(email)) between 3 and 254
-    and btrim(email) ~* '^[A-Z0-9.!#$%&''*+/=?^_\x60{|}~-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)+$'
+    and btrim(email) ~* '^[^[:space:]@]+@[^[:space:]@]+(\.[^[:space:]@]+)+$'
     and (agency is null or char_length(agency) <= 160)
     and (message is null or char_length(message) <= 5000)
   );
