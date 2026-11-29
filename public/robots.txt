@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://backend-integration-five.vercel.app/sitemap.xml
