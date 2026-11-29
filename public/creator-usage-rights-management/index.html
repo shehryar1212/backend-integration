@@ -64,19 +64,50 @@
     .footer-inner{max-width:1280px;margin:auto;padding:24px;color:#64748b;font-size:13px}
     @media(max-width:760px){.nav-wrap{gap:14px;padding:13px 20px}nav{gap:14px}.hero-inner{padding-top:56px;padding-bottom:48px}}
     @media(max-width:560px){.nav-wrap{flex-wrap:wrap}.brand{font-size:15px}nav{order:3;width:100%;justify-content:space-between;gap:8px;font-size:12px}.nav-cta{margin-left:auto}.container{padding-left:20px;padding-right:20px}.hero-inner{padding-top:48px}}
+  
+    .mobile-menu-button{display:none}
+    .mobile-nav[hidden]{display:none}
+    .mobile-nav-cta{display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;padding:9px 16px;white-space:nowrap}
+    @media(max-width:900px){
+      .nav-wrap{gap:16px}
+      .desktop-nav{gap:14px;font-size:13px}
+    }
+    @media(max-width:760px){
+      .desktop-nav{display:none}
+      .nav-cta{display:none}
+      .mobile-menu-button{display:inline-flex;align-items:center;justify-content:center;border:1px solid #e2e8f0;border-radius:6px;background:#fff;color:#334155;padding:8px 10px;font-size:16px;cursor:pointer}
+      .mobile-nav:not([hidden]){display:flex;flex-direction:column;gap:12px;border-top:1px solid #e2e8f0;background:#fff;padding:16px 24px;font-size:14px;font-weight:500;color:#475569}
+      .mobile-nav a{padding:4px 0}
+      .mobile-nav .mobile-nav-cta{align-self:flex-start;padding:9px 16px;color:#fff}
+    }
   </style>
 </head>
 <body>
   <header class="site-header">
     <div class="nav-wrap">
       <a class="brand" href="/">Creator Rights Manager</a>
-      <nav aria-label="Main navigation">
-        <a href="/">Home</a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a href="/#product">Product</a>
         <a href="/features">Features</a>
+        <a href="/creator-usage-rights-management" aria-current="page">Rights Guide</a>
         <a href="/#pricing">Pricing</a>
+        <a href="/#resources">Resources</a>
+        <a href="/#signin">Sign in</a>
       </nav>
-      <a class="nav-cta" href="/#signup">Get started</a>
+      <a class="nav-cta" href="/#signup">Start free</a>
+      <button class="mobile-menu-button" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-navigation">
+        <span aria-hidden="true">☰</span>
+      </button>
     </div>
+    <nav class="mobile-nav" id="mobile-navigation" aria-label="Mobile navigation" hidden>
+      <a href="/#product">Product</a>
+        <a href="/features">Features</a>
+        <a href="/creator-usage-rights-management" aria-current="page">Rights Guide</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/#resources">Resources</a>
+        <a href="/#signin">Sign in</a>
+      <a class="mobile-nav-cta" href="/#signup">Start free</a>
+    </nav>
   </header>
   <main>
     <section class="hero">
@@ -140,5 +171,16 @@
     </section>
   </main>
   <footer><div class="footer-inner">Creator Rights Manager · Creator content permissions and usage-rights workspace.</div></footer>
+  <script>
+    const menuButton = document.querySelector('.mobile-menu-button');
+    const mobileNavigation = document.querySelector('#mobile-navigation');
+    menuButton?.addEventListener('click', () => {
+      const isOpen = menuButton.getAttribute('aria-expanded') === 'true';
+      menuButton.setAttribute('aria-expanded', String(!isOpen));
+      menuButton.setAttribute('aria-label', isOpen ? 'Open navigation menu' : 'Close navigation menu');
+      mobileNavigation.hidden = isOpen;
+      menuButton.querySelector('span').textContent = isOpen ? '☰' : '×';
+    });
+  </script>
 </body>
 </html>
