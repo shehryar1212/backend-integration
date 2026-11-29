@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { supabase } from '../../lib/supabaseClient';
 import { DashboardPage } from '../../types/domain';
 import {
   computeEffectiveStatus,
@@ -37,11 +38,18 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
   onOpenAuth,
 }) => {
     const { state } = useWorkspace();
+
+  useEffect(() => {
+    if (window.location.hash === '#pricing') {
+      document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [infoModal, setInfoModal] = useState<InfoModalType>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
   const [contactForm, setContactForm] = useState({ name: '', email: '', agency: '', message: '' });
   const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [contactSubmitting, setContactSubmitting] = useState(false);
   const [contactError, setContactError] = useState('');
 
   const previewStats = useMemo(() => {
@@ -109,14 +117,40 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
     }
   };
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contactForm.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactForm.email.trim())) {
+    const name = contactForm.name.trim();
+    const email = contactForm.email.trim();
+    const agency = contactForm.agency.trim();
+    const message = contactForm.message.trim();
+
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setContactError('Please enter your name and a valid work email address.');
       return;
     }
+
     setContactError('');
-    setContactSubmitted(true);
+    setContactSubmitting(true);
+
+    try {
+      const { error } = await supabase.from('contact_inquiries').insert({
+        name,
+        email,
+        agency: agency || null,
+        message: message || null,
+      });
+
+      if (error) throw error;
+
+      setContactSubmitted(true);
+    } catch (error) {
+      console.error('Contact inquiry submission failed:', error);
+      setContactError(
+        'We could not save your inquiry. Please try again in a moment.'
+      );
+    } finally {
+      setContactSubmitting(false);
+    }
   };
 
   return (
@@ -141,13 +175,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             >
               Product
             </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('features')}
+            <a
+              href="/features"
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Features
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => scrollToSection('pricing')}
@@ -202,13 +235,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               >
                 Product
               </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('features')}
-                className="text-left py-1.5 hover:text-slate-900"
-              >
-                Features
-              </button>
+              <a
+              href="/features"
+              className="text-left py-1.5 hover:text-slate-900"
+            >
+              Features
+            </a>
               <button
                 type="button"
                 onClick={() => scrollToSection('pricing')}
@@ -255,14 +287,13 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
               <div className="lg:col-span-5">
                 <p className="text-xs font-medium text-indigo-700">
-                  Built for US, UK &amp; Australian influencer and UGC agencies
+                  Creator usage rights software for influencer and UGC agencies
                 </p>
                 <h1 className="mt-3 font-display text-[clamp(2.15rem,3.6vw,3.15rem)] font-bold leading-[1.12] tracking-tight text-slate-900 [text-wrap:balance]">
                   Know exactly where your creator content can be used.
                 </h1>
                 <p className="mt-5 text-base leading-relaxed text-slate-600">
-                  Manage creator contracts, usage permissions and content expiration dates from one
-                  workspace. Keep every campaign organized and every usage right visible.
+                  Creator Rights Manager is creator usage rights software for influencer and UGC agencies. Organize creator agreements, UGC content, usage permissions and license expiration dates in one workspace, then review recorded rights before content is used in a campaign.
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -568,6 +599,15 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                 );
               })}
             </div>
+            <div className="mt-8">
+              <a
+                href="/features"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+              >
+                Explore all creator rights management features
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </div>
           </div>
         </section>
 
@@ -628,7 +668,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
                 <p className="text-xs font-medium text-indigo-700">
-                  Introductory pricing — placeholder plans (no live billing in prototype)
+                  Planned introductory pricing · Online subscriptions are not available yet
                 </p>
                 <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                   Transparent plans as your agency scales
@@ -779,13 +819,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             >
               Product
             </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('features')}
+            <a
+              href="/features"
               className="hover:text-slate-900"
             >
               Features
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => scrollToSection('pricing')}
@@ -827,13 +866,13 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         isOpen={infoModal === 'signin'}
         onClose={() => setInfoModal(null)}
         title="Sign in to Workspace"
-        subtitle="Frontend prototype workspace"
+        subtitle="Supabase-powered account access"
       >
         <div className="space-y-4">
           <div className="rounded-md border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs leading-relaxed text-indigo-900">
-            This interactive prototype runs locally in your browser with sample data for{' '}
-            <strong>Northbridge Social</strong>. Live user authentication and private multi-tenant
-            agency accounts are reserved for the connected backend phase.
+            This preview opens a sample workspace for{' '}
+            <strong>Northbridge Social</strong>. Your own agency workspace uses Supabase authentication and stored workspace data. This sample workspace is provided for evaluation.
+            
           </div>
           <div className="space-y-2 text-xs text-slate-600">
             <p>
@@ -860,7 +899,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               }}
               className="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
-              Continue to Demo Workspace
+              Open Sample Workspace
             </button>
           </div>
         </div>
@@ -870,13 +909,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         isOpen={infoModal === 'pricing'}
         onClose={() => setInfoModal(null)}
         title={`${selectedPlan} Plan — Introductory Pricing`}
-        subtitle="Payment processing is intentionally disabled in this prototype"
+        subtitle="Subscription checkout is not available yet"
       >
         <div className="space-y-4 text-xs leading-relaxed text-slate-600">
           <p>
             You selected the <strong className="text-slate-900">{selectedPlan}</strong> introductory
-            plan. No credit card or billing flow is connected yet while the application operates as
-            a frontend workflow prototype.
+            plan. These prices are planned introductory rates. Online subscription checkout is not available yet, so selecting a plan does not create a subscription or charge a payment method. The application uses Supabase for account and workspace data.
           </p>
           <p>
             You can test every workflow—clients, creators, content assets, usage rights, campaign
@@ -944,19 +982,17 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
       <Modal
         isOpen={infoModal === 'privacy' || infoModal === 'terms'}
         onClose={() => setInfoModal(null)}
-        title={infoModal === 'privacy' ? 'Privacy Notice' : 'Terms of Prototype Use'}
+        title={infoModal === 'privacy' ? 'Privacy Notice' : 'Terms of Use'}
       >
         <div className="space-y-3 text-xs leading-relaxed text-slate-600">
           {infoModal === 'privacy' ? (
             <>
               <p>
-                In this frontend prototype, any changes you make to clients, creators, content
-                assets, usage rights, or campaigns are stored strictly inside your browser&apos;s
-                localStorage.
+                When you create an account or use an authenticated agency workspace, account authentication and workspace data are processed and stored through Supabase. Contact form submissions are also stored in the Creator Rights Manager contact inquiries database.
+                
               </p>
               <p>
-                No data is transmitted to external servers, third-party analytics trackers, or email
-                providers. In production, each agency operates within an isolated private workspace.
+                The sample workspace contains example records. Do not enter confidential or personal information into the sample workspace. For details about data handling, contact the Creator Rights Manager team.
               </p>
             </>
           ) : (
@@ -979,17 +1015,16 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         isOpen={infoModal === 'contact'}
         onClose={() => setInfoModal(null)}
         title="Contact Creator Rights Manager"
-        subtitle="Demo inquiry form (stored locally in prototype)"
+        subtitle="Send a message to the Creator Rights Manager team."
       >
         {contactSubmitted ? (
           <div className="space-y-4 text-xs">
             <div className="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-900">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 mt-0.5" />
               <div>
-                <p className="font-semibold">Inquiry recorded in prototype session</p>
+                <p className="font-semibold">Your inquiry has been submitted</p>
                 <p className="mt-1 text-emerald-800">
-                  Note: Because no email backend is connected in this frontend prototype, no external
-                  email was sent.
+                  Your inquiry has been saved. Our team can review it in the contact inquiries database.
                 </p>
               </div>
             </div>
@@ -1061,9 +1096,10 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               </button>
               <button
                 type="submit"
-                className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+                disabled={contactSubmitting}
+                className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Submit Inquiry
+                {contactSubmitting ? 'Submitting…' : 'Submit Inquiry'}
               </button>
             </div>
           </form>

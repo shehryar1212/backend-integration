@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { DashboardShell } from './components/dashboard/DashboardShell';
 import { MarketingPage } from './components/marketing/MarketingPage';
+import { FeaturesPage } from './components/marketing/FeaturesPage';
 import { AuthPage } from './components/auth/AuthPage';
 import { WorkspaceProvider } from './context/WorkspaceContext';
 import { DashboardPage } from './types/domain';
@@ -121,10 +122,47 @@ function AuthenticatedDashboard({
 
 export default function App() {
   const isPasswordReset = window.location.pathname === '/reset-password';
+  const isFeaturesPage = window.location.pathname === '/features';
+  const publicView = isFeaturesPage ? 'features' : 'marketing';
+
+  useEffect(() => {
+    const title = isFeaturesPage
+      ? 'Creator Rights Management Features | Creator Rights Manager'
+      : 'Creator Rights Manager | Creator Content Usage Rights & Licensing';
+    const description = isFeaturesPage
+      ? 'Explore creator rights management features for influencer and UGC agencies, including usage permissions, license dates, expiration monitoring and campaign clearance.'
+      : 'Track creator content licenses, usage permissions, expiration dates and campaign clearance in one workspace built for influencer and UGC agencies.';
+    const canonicalUrl = isFeaturesPage
+      ? 'https://backend-integration-five.vercel.app/features'
+      : 'https://backend-integration-five.vercel.app/';
+
+    document.title = title;
+
+    const descriptionTag = document.querySelector<HTMLMetaElement>(
+      'meta[name="description"]'
+    );
+    if (descriptionTag) descriptionTag.content = description;
+
+    const canonicalTag = document.querySelector<HTMLLinkElement>(
+      'link[rel="canonical"]'
+    );
+    if (canonicalTag) canonicalTag.href = canonicalUrl;
+
+    const updateMeta = (selector: string, content: string) => {
+      const tag = document.querySelector<HTMLMetaElement>(selector);
+      if (tag) tag.content = content;
+    };
+
+    updateMeta('meta[property="og:title"]', title);
+    updateMeta('meta[property="og:description"]', description);
+    updateMeta('meta[property="og:url"]', canonicalUrl);
+    updateMeta('meta[name="twitter:title"]', title);
+    updateMeta('meta[name="twitter:description"]', description);
+  }, [isFeaturesPage]);
 
     const [view, setView] = useState<
-  'marketing' | 'demo' | 'dashboard' | 'auth' | 'checking'
->(isPasswordReset ? 'auth' : 'checking');
+  'marketing' | 'features' | 'demo' | 'dashboard' | 'auth' | 'checking'
+>(isPasswordReset ? 'auth' : publicView);
 
    const [authMode, setAuthMode] = useState<AuthMode>(
     isPasswordReset ? 'reset' : 'signup'
@@ -163,7 +201,7 @@ const selectDashboardPage = (page: DashboardPage) => {
 
     if (event === 'SIGNED_OUT') {
       sessionStorage.removeItem('dashboardPage');
-      setView('marketing');
+      setView(publicView);
     } else if (session && !isPasswordReset) {
       setView('dashboard');
     }
@@ -176,17 +214,17 @@ const selectDashboardPage = (page: DashboardPage) => {
       console.error('Session check failed:', error.message);
     }
 
-    setView(session ? 'dashboard' : 'marketing');
+    setView(session ? 'dashboard' : publicView);
   });
 
   return () => {
     mounted = false;
     subscription.unsubscribe();
   };
-}, [isPasswordReset]);
+}, [isPasswordReset, publicView]);
 
   const exitToMarketing = () => {
-    setView('marketing');
+    setView(publicView);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -206,7 +244,7 @@ const selectDashboardPage = (page: DashboardPage) => {
     }
 
     sessionStorage.removeItem('dashboardPage');
-    setView('marketing');
+    setView(publicView);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 if (view === 'checking') {
@@ -218,6 +256,15 @@ if (view === 'checking') {
     </main>
   );
 }
+  if (view === 'features') {
+    return (
+      <FeaturesPage
+        onEnterDashboard={enterDashboard}
+        onOpenAuth={openAuth}
+      />
+    );
+  }
+
   if (view === 'marketing') {
   return (
     <WorkspaceProvider key="marketing-workspace">
