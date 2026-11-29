@@ -1,0 +1,28 @@
+# Creator Rights Manager
+
+> Creator Rights Manager is creator usage rights software for influencer marketing and UGC agencies. It helps teams organize creator agreements and content assets, record usage permissions, monitor license dates, and review recorded rights before campaign use.
+
+Creator Rights Manager is a web-based workspace focused on creator content rights operations. It is intended for agencies and teams managing UGC and influencer content permissions.
+
+## Product information
+
+- Organize creator profiles and content assets.
+- Record usage permissions, including platforms, usage types, territories, and license dates.
+- Keep agreements and permission evidence connected to content records.
+- Review approaching and expired usage-right dates.
+- Compare recorded permissions with campaign requirements.
+- Rights checks depend on the accuracy and completeness of information entered by the workspace team.
+- The product does not obtain permissions, grant legal approval, or replace legal review. Agencies remain responsible for obtaining valid rights and confirming permitted use.
+
+## Key pages
+
+- [Homepage](https://backend-integration-five.vercel.app/): Product overview and current public information.
+- [Features](https://backend-integration-five.vercel.app/features): Details about creator management, content records, usage-right tracking, documentation, expiry monitoring, campaign clearance, and frequently asked questions.
+
+## Intended audience
+
+Influencer marketing agencies, UGC agencies, and teams that manage creator content licensing and usage permissions.
+
+## Accuracy notes
+
+Use the linked public pages as the source of truth for current product capabilities and availability. Do not assume that planned pricing means checkout or paid subscriptions are currently available.
