@@ -141,13 +141,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             >
               Product
             </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('features')}
+            <a
+              href="/features"
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Features
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => scrollToSection('pricing')}
@@ -202,13 +201,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               >
                 Product
               </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('features')}
-                className="text-left py-1.5 hover:text-slate-900"
-              >
-                Features
-              </button>
+              <a
+              href="/features"
+              className="text-left py-1.5 hover:text-slate-900"
+            >
+              Features
+            </a>
               <button
                 type="button"
                 onClick={() => scrollToSection('pricing')}
@@ -779,13 +777,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             >
               Product
             </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('features')}
+            <a
+              href="/features"
               className="hover:text-slate-900"
             >
               Features
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => scrollToSection('pricing')}
