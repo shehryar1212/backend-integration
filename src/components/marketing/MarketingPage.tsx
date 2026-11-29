@@ -914,8 +914,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         <div className="space-y-4 text-xs leading-relaxed text-slate-600">
           <p>
             You selected the <strong className="text-slate-900">{selectedPlan}</strong> introductory
-            plan. These prices are planned introductory rates. Online subscription checkout is not available yet, so selecting a plan does not create a subscription or charge a payment method. The current application is connected to Supabase for account and workspace data. {/*
-            */}
+            plan. These prices are planned introductory rates. Online subscription checkout is not available yet, so selecting a plan does not create a subscription or charge a payment method. The application uses Supabase for account and workspace data.
           </p>
           <p>
             You can test every workflow—clients, creators, content assets, usage rights, campaign
@@ -989,13 +988,11 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
           {infoModal === 'privacy' ? (
             <>
               <p>
-                When you create an account or use an authenticated agency workspace, account authentication and workspace data are processed and stored through Supabase. Contact form submissions are also stored in the Creator Rights Manager contact inquiries database. {/*
-                */} assets, usage rights, or campaigns are stored in your agency workspace.
+                When you create an account or use an authenticated agency workspace, account authentication and workspace data are processed and stored through Supabase. Contact form submissions are also stored in the Creator Rights Manager contact inquiries database.
                 
               </p>
               <p>
-                The sample workspace contains example records. Do not enter confidential or personal information into the sample workspace. For details about data handling, contact the Creator Rights Manager team. {/*
-                */}
+                The sample workspace contains example records. Do not enter confidential or personal information into the sample workspace. For details about data handling, contact the Creator Rights Manager team.
               </p>
             </>
           ) : (
