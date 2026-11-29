@@ -566,6 +566,15 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                 );
               })}
             </div>
+            <div className="mt-8">
+              <a
+                href="/features"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+              >
+                Explore all creator rights management features
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </div>
           </div>
         </section>
 
