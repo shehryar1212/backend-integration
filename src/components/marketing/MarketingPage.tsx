@@ -40,8 +40,16 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
     const { state } = useWorkspace();
 
   useEffect(() => {
-    if (window.location.hash === '#pricing') {
+    const hash = window.location.hash;
+
+    if (hash === '#pricing') {
       document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (hash === '#resources') {
+      setInfoModal('resources');
+    } else if (hash === '#signin') {
+      onOpenAuth('signin');
+    } else if (hash === '#signup') {
+      onOpenAuth('signup');
     }
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -181,6 +189,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             >
               Features
             </a>
+            <a
+              href="/creator-usage-rights-management"
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Rights Guide
+            </a>
             <button
               type="button"
               onClick={() => scrollToSection('pricing')}
@@ -241,6 +255,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             >
               Features
             </a>
+              <a
+                href="/creator-usage-rights-management"
+                className="text-left py-1.5 hover:text-slate-900"
+              >
+                Rights Guide
+              </a>
               <button
                 type="button"
                 onClick={() => scrollToSection('pricing')}
@@ -270,7 +290,10 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => onEnterDashboard('overview')}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAuth('signup');
+                }}
                 className="mt-2 inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
               >
                 Start free
@@ -824,6 +847,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               className="hover:text-slate-900"
             >
               Features
+            </a>
+            <a
+              href="/creator-usage-rights-management"
+              className="hover:text-slate-900"
+            >
+              Rights Guide
             </a>
             <button
               type="button"
