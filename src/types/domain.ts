@@ -195,6 +195,7 @@ export type DashboardPage =
   | 'creators'
   | 'content'
   | 'rights'
+  | 'spark-codes'
   | 'campaigns'
   | 'expiring'
   | 'documents'
