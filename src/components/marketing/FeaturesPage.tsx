@@ -107,7 +107,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
             <a href="/#pricing" onClick={() => setMobileMenuOpen(false)} className="py-1.5">Pricing</a>
             <a href="/#resources" onClick={() => setMobileMenuOpen(false)} className="py-1.5">Resources</a>
             <a href="/#signin" onClick={() => setMobileMenuOpen(false)} className="py-1.5">Sign in</a>
-            <button type="button" onClick={() => { setMobileMenuOpen(false); onOpenAuth('signup'); }} className="mt-2 inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700">
+            <button type="button" onClick={() => { setMobileMenuOpen(false); onOpenAuth('signup'); }} className="mt-2 self-center inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700">
               Start free
             </button>
           </nav>
