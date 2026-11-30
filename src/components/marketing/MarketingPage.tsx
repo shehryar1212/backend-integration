@@ -290,7 +290,10 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => onEnterDashboard('overview')}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAuth('signup');
+                }}
                 className="mt-2 inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
               >
                 Start free
