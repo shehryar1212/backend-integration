@@ -121,8 +121,12 @@ function AuthenticatedDashboard({
 }
 
 export default function App() {
-  const isPasswordReset = window.location.pathname === '/reset-password';
-  const isFeaturesPage = window.location.pathname === '/features';
+  const currentPath = window.location.pathname;
+  const isPasswordReset = currentPath === '/reset-password';
+  const isSignupPage = currentPath === '/signup';
+  const isSigninPage = currentPath === '/signin';
+  const isAuthRoute = isPasswordReset || isSignupPage || isSigninPage;
+  const isFeaturesPage = currentPath === '/features';
   const publicView = isFeaturesPage ? 'features' : 'marketing';
 
   useEffect(() => {
@@ -162,10 +166,10 @@ export default function App() {
 
     const [view, setView] = useState<
   'marketing' | 'features' | 'dashboard' | 'auth' | 'checking'
->(isPasswordReset ? 'auth' : publicView);
+>(isAuthRoute ? 'auth' : publicView);
 
    const [authMode, setAuthMode] = useState<AuthMode>(
-    isPasswordReset ? 'reset' : 'signup'
+    isPasswordReset ? 'reset' : isSigninPage ? 'signin' : 'signup'
     );
   const [dashboardPage, setDashboardPage] =
   useState<DashboardPage>(() => {
@@ -182,6 +186,7 @@ const selectDashboardPage = (page: DashboardPage) => {
 
   const openAuth = (mode: AuthMode) => {
     setAuthMode(mode);
+    window.history.pushState({}, '', mode === 'signin' ? '/signin' : '/signup');
     setView('auth');
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
@@ -202,7 +207,7 @@ const selectDashboardPage = (page: DashboardPage) => {
   });
 
   supabase.auth.getSession().then(({ data: { session }, error }) => {
-    if (!mounted || isPasswordReset) return;
+    if (!mounted || isAuthRoute) return;
 
     if (error) {
       console.error('Session check failed:', error.message);
@@ -215,9 +220,10 @@ const selectDashboardPage = (page: DashboardPage) => {
     mounted = false;
     subscription.unsubscribe();
   };
-}, [isPasswordReset, publicView]);
+}, [isAuthRoute, isPasswordReset, publicView]);
 
   const exitToMarketing = () => {
+    window.history.pushState({}, '', isFeaturesPage ? '/features' : '/');
     setView(publicView);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
