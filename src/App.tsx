@@ -211,7 +211,12 @@ const selectDashboardPage = (page: DashboardPage) => {
   });
 
   supabase.auth.getSession().then(({ data: { session }, error }) => {
-    if (!mounted || isAuthRoute) return;
+    if (!mounted) return;
+
+    const currentAuthRoute = ['/signup', '/signin', '/reset-password'].includes(
+      window.location.pathname
+    );
+    if (currentAuthRoute) return;
 
     if (error) {
       console.error('Session check failed:', error.message);
