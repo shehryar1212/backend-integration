@@ -13,7 +13,6 @@ import {
 import { DashboardPage } from '../../types/domain';
 
 interface FeaturesPageProps {
-  onEnterDashboard: (page?: DashboardPage) => void;
   onOpenAuth: (mode: 'signup' | 'signin') => void;
 }
 
@@ -69,7 +68,6 @@ const features: {
 ];
 
 export const FeaturesPage: React.FC<FeaturesPageProps> = ({
-  onEnterDashboard,
   onOpenAuth,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -129,22 +127,13 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
             usage permissions, license dates and supporting documents in one workspace. Review
             recorded rights before content is used in a campaign.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => onOpenAuth('signup')}
-              className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              Get started <ArrowRight className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onEnterDashboard('overview')}
-              className="rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Explore dashboard
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onOpenAuth('signup')}
+            className="mt-8 inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            Get started <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
       </section>
 
@@ -173,10 +162,10 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
                   <p className="mt-2 text-sm leading-relaxed text-slate-600">{feature.detail}</p>
                   <button
                     type="button"
-                    onClick={() => onEnterDashboard(feature.target)}
+                    onClick={() => onOpenAuth('signup')}
                     className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700"
                   >
-                    View in dashboard <ArrowRight className="h-3.5 w-3.5" />
+                    Get started <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </article>
               );

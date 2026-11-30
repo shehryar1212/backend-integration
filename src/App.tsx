@@ -121,8 +121,12 @@ function AuthenticatedDashboard({
 }
 
 export default function App() {
-  const isPasswordReset = window.location.pathname === '/reset-password';
-  const isFeaturesPage = window.location.pathname === '/features';
+  const currentPath = window.location.pathname;
+  const isPasswordReset = currentPath === '/reset-password';
+  const isSignupPage = currentPath === '/signup';
+  const isSigninPage = currentPath === '/signin';
+  const isAuthRoute = isPasswordReset || isSignupPage || isSigninPage;
+  const isFeaturesPage = currentPath === '/features';
   const publicView = isFeaturesPage ? 'features' : 'marketing';
 
   useEffect(() => {
@@ -161,11 +165,11 @@ export default function App() {
   }, [isFeaturesPage]);
 
     const [view, setView] = useState<
-  'marketing' | 'features' | 'demo' | 'dashboard' | 'auth' | 'checking'
->(isPasswordReset ? 'auth' : publicView);
+  'marketing' | 'features' | 'dashboard' | 'auth' | 'checking'
+>(isAuthRoute ? 'auth' : publicView);
 
    const [authMode, setAuthMode] = useState<AuthMode>(
-    isPasswordReset ? 'reset' : 'signup'
+    isPasswordReset ? 'reset' : isSigninPage ? 'signin' : 'signup'
     );
   const [dashboardPage, setDashboardPage] =
   useState<DashboardPage>(() => {
@@ -180,14 +184,9 @@ const selectDashboardPage = (page: DashboardPage) => {
   setDashboardPage(page);
 };
 
-  const enterDashboard = (page: DashboardPage = 'overview') => {
-    setDashboardPage(page);
-    setView('demo');
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
-
   const openAuth = (mode: AuthMode) => {
     setAuthMode(mode);
+    window.history.pushState({}, '', mode === 'signin' ? '/signin' : '/signup');
     setView('auth');
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
@@ -199,16 +198,25 @@ const selectDashboardPage = (page: DashboardPage) => {
   } = supabase.auth.onAuthStateChange((event, session) => {
     if (!mounted) return;
 
+    const currentAuthRoute = ['/signup', '/signin', '/reset-password'].includes(
+      window.location.pathname
+    );
+
     if (event === 'SIGNED_OUT') {
       sessionStorage.removeItem('dashboardPage');
-      setView(publicView);
-    } else if (session && !isPasswordReset) {
+      if (!currentAuthRoute) setView(publicView);
+    } else if (session && !currentAuthRoute) {
       setView('dashboard');
     }
   });
 
   supabase.auth.getSession().then(({ data: { session }, error }) => {
-    if (!mounted || isPasswordReset) return;
+    if (!mounted) return;
+
+    const currentAuthRoute = ['/signup', '/signin', '/reset-password'].includes(
+      window.location.pathname
+    );
+    if (currentAuthRoute) return;
 
     if (error) {
       console.error('Session check failed:', error.message);
@@ -221,9 +229,10 @@ const selectDashboardPage = (page: DashboardPage) => {
     mounted = false;
     subscription.unsubscribe();
   };
-}, [isPasswordReset, publicView]);
+}, [isAuthRoute, isPasswordReset, publicView]);
 
   const exitToMarketing = () => {
+    window.history.pushState({}, '', isFeaturesPage ? '/features' : '/');
     setView(publicView);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
@@ -258,20 +267,14 @@ if (view === 'checking') {
 }
   if (view === 'features') {
     return (
-      <FeaturesPage
-        onEnterDashboard={enterDashboard}
-        onOpenAuth={openAuth}
-      />
+      <FeaturesPage onOpenAuth={openAuth} />
     );
   }
 
   if (view === 'marketing') {
   return (
     <WorkspaceProvider key="marketing-workspace">
-      <MarketingPage
-        onEnterDashboard={enterDashboard}
-        onOpenAuth={openAuth}
-      />
+      <MarketingPage onOpenAuth={openAuth} />
     </WorkspaceProvider>
   );
 }
@@ -283,18 +286,6 @@ if (view === 'checking') {
         onBack={exitToMarketing}
         onAuthenticated={handleAuthenticated}
       />
-    );
-  }
-
-  if (view === 'demo') {
-    return (
-      <WorkspaceProvider key="demo-workspace">
-        <DashboardShell
-          activePage={dashboardPage}
-          onSelectPage={selectDashboardPage}
-          onExitToMarketing={exitToMarketing}
-        />
-      </WorkspaceProvider>
     );
   }
 
