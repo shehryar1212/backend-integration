@@ -71,7 +71,10 @@ const features: {
 export const FeaturesPage: React.FC<FeaturesPageProps> = ({
   onEnterDashboard,
   onOpenAuth,
-}) => (
+}) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  return (
   <div className="min-h-screen bg-white text-slate-900">
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-3.5">
@@ -159,9 +162,8 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
           <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {features.map((feature) => {
               const Icon = feature.icon;
-              const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  return (
+              return (
                 <article key={feature.title} className="rounded-lg border border-slate-200 bg-white p-6">
                   <div className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-indigo-600">
                     <Icon className="h-4 w-4" aria-hidden="true" />
@@ -253,4 +255,5 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
       </div>
     </footer>
   </div>
-);
+  );
+};
