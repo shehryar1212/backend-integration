@@ -328,7 +328,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onOpenAuth('signup')'overview')}
+                    onClick={() => onOpenAuth('signup')}
                     className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
                   >
                     <span>Create your workspace</span>
@@ -356,7 +356,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={() => onOpenAuth('signup')'overview')}
+                      onClick={() => onOpenAuth('signup')}
                       className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
                     >
                       Create your workspace
@@ -447,7 +447,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                           <button
                             key={item.id}
                             type="button"
-                            onClick={() => onOpenAuth('signup')'campaigns')}
+                            onClick={() => onOpenAuth('signup')}
                             className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100/70"
                           >
                             <div className="min-w-0">
@@ -610,7 +610,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={() => onOpenAuth('signup')feature.target)}
+                      onClick={() => onOpenAuth('signup')}
                       className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 w-fit"
                     >
                       <span>Get started</span>
@@ -810,7 +810,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             <div className="mt-7 flex justify-center">
               <button
                 type="button"
-                onClick={() => onOpenAuth('signup')'overview')}
+                onClick={() => onOpenAuth('signup')}
                 className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap"
               >
                 <span>Start managing your content rights</span>
@@ -921,7 +921,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               type="button"
               onClick={() => {
                 setInfoModal(null);
-                onOpenAuth('signup')'overview');
+                onOpenAuth('signup');
               }}
               className="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
@@ -958,7 +958,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               type="button"
               onClick={() => {
                 setInfoModal(null);
-                onOpenAuth('signup')'overview');
+                onOpenAuth('signup');
               }}
               className="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
