@@ -135,13 +135,6 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
             >
               Get started <ArrowRight className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => onOpenAuth('signup')}
-              className="rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Create your workspace
-            </button>
           </div>
         </div>
       </section>
