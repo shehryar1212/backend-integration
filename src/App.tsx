@@ -201,7 +201,7 @@ const selectDashboardPage = (page: DashboardPage) => {
     if (event === 'SIGNED_OUT') {
       sessionStorage.removeItem('dashboardPage');
       setView(publicView);
-    } else if (session && !isPasswordReset) {
+    } else if (session && !isAuthRoute) {
       setView('dashboard');
     }
   });
