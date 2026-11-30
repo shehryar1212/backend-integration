@@ -161,7 +161,7 @@ export default function App() {
   }, [isFeaturesPage]);
 
     const [view, setView] = useState<
-  'marketing' | 'features' | 'demo' | 'dashboard' | 'auth' | 'checking'
+  'marketing' | 'features' | 'dashboard' | 'auth' | 'checking'
 >(isPasswordReset ? 'auth' : publicView);
 
    const [authMode, setAuthMode] = useState<AuthMode>(
@@ -179,12 +179,6 @@ const selectDashboardPage = (page: DashboardPage) => {
   sessionStorage.setItem('dashboardPage', page);
   setDashboardPage(page);
 };
-
-  const enterDashboard = (page: DashboardPage = 'overview') => {
-    setDashboardPage(page);
-    setView('demo');
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
 
   const openAuth = (mode: AuthMode) => {
     setAuthMode(mode);
@@ -258,20 +252,14 @@ if (view === 'checking') {
 }
   if (view === 'features') {
     return (
-      <FeaturesPage
-        onEnterDashboard={enterDashboard}
-        onOpenAuth={openAuth}
-      />
+      <FeaturesPage onOpenAuth={openAuth} />
     );
   }
 
   if (view === 'marketing') {
   return (
     <WorkspaceProvider key="marketing-workspace">
-      <MarketingPage
-        onEnterDashboard={enterDashboard}
-        onOpenAuth={openAuth}
-      />
+      <MarketingPage onOpenAuth={openAuth} />
     </WorkspaceProvider>
   );
 }
@@ -283,18 +271,6 @@ if (view === 'checking') {
         onBack={exitToMarketing}
         onAuthenticated={handleAuthenticated}
       />
-    );
-  }
-
-  if (view === 'demo') {
-    return (
-      <WorkspaceProvider key="demo-workspace">
-        <DashboardShell
-          activePage={dashboardPage}
-          onSelectPage={selectDashboardPage}
-          onExitToMarketing={exitToMarketing}
-        />
-      </WorkspaceProvider>
     );
   }
 
