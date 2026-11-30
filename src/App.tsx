@@ -198,10 +198,14 @@ const selectDashboardPage = (page: DashboardPage) => {
   } = supabase.auth.onAuthStateChange((event, session) => {
     if (!mounted) return;
 
+    const currentAuthRoute = ['/signup', '/signin', '/reset-password'].includes(
+      window.location.pathname
+    );
+
     if (event === 'SIGNED_OUT') {
       sessionStorage.removeItem('dashboardPage');
-      setView(publicView);
-    } else if (session && !isAuthRoute) {
+      if (!currentAuthRoute) setView(publicView);
+    } else if (session && !currentAuthRoute) {
       setView('dashboard');
     }
   });
