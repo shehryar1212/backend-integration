@@ -127,15 +127,13 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
             usage permissions, license dates and supporting documents in one workspace. Review
             recorded rights before content is used in a campaign.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => onOpenAuth('signup')}
-              className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              Get started <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onOpenAuth('signup')}
+            className="mt-8 inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            Get started <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
       </section>
 
