@@ -199,3 +199,20 @@ export type DashboardPage =
   | 'expiring'
   | 'documents'
   | 'settings';
+
+
+export type SparkCodeStatus = 'Active' | 'Expired' | 'Revoked';
+
+export interface SparkCode {
+  id: string;
+  contentAssetId: string;
+  usageRightId: string;
+  code: string;
+  startDate: string;
+  expirationDate: string;
+  durationDays: number;
+  status: SparkCodeStatus;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
