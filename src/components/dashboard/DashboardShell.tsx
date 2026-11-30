@@ -9,6 +9,7 @@ import {
   FolderOpen,
   Layers,
   LayoutDashboard,
+  KeyRound,
   LogOut,
   Menu,
   Search,
@@ -29,6 +30,7 @@ import { DocumentsPage } from './pages/DocumentsPage';
 import { ExpiringSoonPage } from './pages/ExpiringSoonPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SparkCodesPage } from './pages/SparkCodesPage';
 import { UsageRightsPage } from './pages/UsageRightsPage';
 
 interface DashboardShellProps {
@@ -48,6 +50,7 @@ const NAV_ITEMS: Array<{
   { id: 'creators', label: 'Creators', icon: Users },
   { id: 'content', label: 'Content Library', icon: FolderOpen },
   { id: 'rights', label: 'Usage Rights', icon: ShieldCheck },
+  { id: 'spark-codes', label: 'Spark Codes', icon: KeyRound },
   { id: 'campaigns', label: 'Campaigns', icon: Layers },
   { id: 'expiring', label: 'Expiring Soon', icon: CalendarClock },
   { id: 'documents', label: 'Documents', icon: FileText },
@@ -201,6 +204,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         return <ContentLibraryPage />;
       case 'rights':
         return <UsageRightsPage />;
+      case 'spark-codes':
+        return <SparkCodesPage />;
       case 'campaigns':
         return <CampaignsPage />;
       case 'expiring':
