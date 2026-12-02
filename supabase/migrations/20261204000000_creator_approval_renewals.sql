@@ -131,6 +131,7 @@ declare
   v_request public.creator_approval_requests%rowtype;
   v_proposed_expiration date;
   v_updated_count integer;
+  v_previous_right public.usage_rights%rowtype;
 begin
   if p_token is null or length(p_token) < 64 or length(p_token) > 128 then
     raise exception 'This approval link is invalid or has expired.';
@@ -159,12 +160,33 @@ begin
       raise exception 'The proposed renewal date is missing. Contact the agency.';
     end if;
 
-    update public.usage_rights
-       set expiration_date = v_proposed_expiration,
-           manual_status = 'Active'
+    select *
+      into v_previous_right
+      from public.usage_rights
      where id = v_request.usage_right_id
        and organization_id = v_request.organization_id
-       and expiration_date = (v_request.terms_snapshot->>'expirationDate')::date;
+       and expiration_date = (v_request.terms_snapshot->>'expirationDate')::date
+     for update;
+
+    if not found then
+      raise exception 'The usage right changed after this renewal request was sent. Ask the agency to send an updated request.';
+    end if;
+
+    insert into public.rights_versions (
+      organization_id, usage_right_id, snapshot, created_by
+    ) values (
+      v_previous_right.organization_id,
+      v_previous_right.id,
+      to_jsonb(v_previous_right),
+      v_request.created_by
+    );
+
+    update public.usage_rights
+       set expiration_date = v_proposed_expiration,
+           manual_status = 'Active',
+           updated_at = now()
+     where id = v_request.usage_right_id
+       and organization_id = v_request.organization_id;
 
     get diagnostics v_updated_count = row_count;
     if v_updated_count <> 1 then
