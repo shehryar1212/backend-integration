@@ -178,6 +178,8 @@ export interface WorkspaceSettings {
   expiringSoonWindowDays: number;
   defaultTerritory: Territory;
   clearanceStrictMode: boolean;
+  emailRemindersEnabled: boolean;
+  emailReminderRecipients: string[];
 }
 
 export interface AssetClearanceCheck {
