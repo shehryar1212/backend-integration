@@ -154,6 +154,15 @@ export interface DocumentRecord {
   storagePath?: string | null;
 }
 
+export interface DocumentAuditEntry {
+  id: string;
+  action: 'CREATE' | 'UPDATE' | 'DELETE';
+  entityLabel: string;
+  actorId: string | null;
+  createdAt: string;
+  details: Record<string, unknown>;
+}
+
 export interface ActivityLogItem {
   id: string;
   action: string;
