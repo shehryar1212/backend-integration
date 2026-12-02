@@ -1645,11 +1645,13 @@ export async function getDocumentAuditHistoryRecord(
   if (error) throw error;
   return (data ?? []).map((row): DocumentAuditEntry => ({
     id: row.id,
-    action: row.action,
+    action: row.action as DocumentAuditEntry['action'],
     entityLabel: row.entity_label ?? 'Document',
     actorId: row.actor_id ?? null,
     createdAt: row.created_at,
-    details: row.details ?? {},
+    details: (row.details && typeof row.details === 'object' && !Array.isArray(row.details)
+      ? row.details
+      : {}) as Record<string, unknown>,
   }));
 }
 
