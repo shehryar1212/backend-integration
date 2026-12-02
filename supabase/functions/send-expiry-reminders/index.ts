@@ -110,28 +110,43 @@ Deno.serve(async (request) => {
     );
     const sparks = sparkResult.data ?? [];
 
-    const creatorIds = [...new Set(rights.map((row) => row.creator_id).filter(Boolean))];
-    const clientIds = [...new Set(rights.map((row) => row.client_id).filter(Boolean))];
     const assetIds = [...new Set([
       ...rights.map((row) => row.content_asset_id),
       ...sparks.map((row) => row.content_asset_id),
     ].filter(Boolean))];
+    const assetsResult = assetIds.length
+      ? await supabase.from('content_assets').select('id, title, client_id, creator_id').eq('organization_id', workspace.organization_id).in('id', assetIds)
+      : { data: [], error: null };
 
-    const [creatorsResult, clientsResult, assetsResult] = await Promise.all([
+    if (assetsResult.error) {
+      console.error('Unable to load reminder assets for workspace:', workspace.organization_id, assetsResult.error.message);
+      failed++;
+      continue;
+    }
+
+    const assets = new Map((assetsResult.data ?? []).map((row: any) => [row.id, row]));
+    const creatorIds = [...new Set([
+      ...rights.map((row) => row.creator_id),
+      ...(assetsResult.data ?? []).map((row: any) => row.creator_id),
+    ].filter(Boolean))];
+    const clientIds = [...new Set([
+      ...rights.map((row) => row.client_id),
+      ...(assetsResult.data ?? []).map((row: any) => row.client_id),
+    ].filter(Boolean))];
+
+    const [creatorsResult, clientsResult] = await Promise.all([
       creatorIds.length ? supabase.from('creators').select('id, full_name').eq('organization_id', workspace.organization_id).in('id', creatorIds) : Promise.resolve({ data: [], error: null }),
       clientIds.length ? supabase.from('clients').select('id, brand_name').eq('organization_id', workspace.organization_id).in('id', clientIds) : Promise.resolve({ data: [], error: null }),
-      assetIds.length ? supabase.from('content_assets').select('id, title, client_id, creator_id').eq('organization_id', workspace.organization_id).in('id', assetIds) : Promise.resolve({ data: [], error: null }),
     ]);
 
-    if (creatorsResult.error || clientsResult.error || assetsResult.error) {
-      console.error('Unable to load reminder details for workspace:', workspace.organization_id);
+    if (creatorsResult.error || clientsResult.error) {
+      console.error('Unable to load reminder people for workspace:', workspace.organization_id);
       failed++;
       continue;
     }
 
     const creators = new Map((creatorsResult.data ?? []).map((row: any) => [row.id, row.full_name]));
     const clients = new Map((clientsResult.data ?? []).map((row: any) => [row.id, row.brand_name]));
-    const assets = new Map((assetsResult.data ?? []).map((row: any) => [row.id, row]));
 
     const items: ReminderItem[] = [];
     for (const right of rights) {
@@ -156,8 +171,8 @@ Deno.serve(async (request) => {
       items.push({
         kind: 'Spark Code',
         title: asset?.title ?? 'Spark Code authorization',
-        creator: 'Creator',
-        client: 'Agency workspace',
+        creator: String(creators.get((asset as any)?.creator_id) ?? 'Creator'),
+        client: String(clients.get((asset as any)?.client_id) ?? 'Client'),
         expirationDate: spark.expiration_date,
         daysLeft,
         detail: spark.code ? `Code: ${spark.code}` : 'TikTok Spark Ads authorization',
