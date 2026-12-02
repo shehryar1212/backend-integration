@@ -978,7 +978,7 @@ export const UsageRightsPage: React.FC = () => {
                 <option value="">Custom / Manual Reference</option>
                 {state.documents.map((doc) => (
                   <option key={doc.id} value={doc.id}>
-                    {doc.fileName}
+                    {doc.title} · {doc.fileName}
                   </option>
                 ))}
               </select>
