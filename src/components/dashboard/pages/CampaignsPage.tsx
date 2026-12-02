@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Edit2,
+  FileText,
   Layers,
   Plus,
   ShieldAlert,
@@ -197,6 +198,101 @@ export const CampaignsPage: React.FC = () => {
       null,
     [campaignReports, selectedCampaignId]
   );
+
+  const handleGenerateReport = () => {
+    if (!activeCampaignReport) return;
+    if (activeCampaignReport.requiresSparkCode && (sparkCodesLoading || sparkCodesError)) return;
+
+    const { campaign, clientName, clearance, requiresSparkCode, sparkCodeChecks } = activeCampaignReport;
+    const escapeHtml = (value: string) =>
+      value.replace(/[&<>"']/g, (character) => {
+        const entities: Record<string, string> = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        };
+        return entities[character];
+      });
+    const generatedAt = new Date().toLocaleString();
+    const assetRows = clearance.assetChecks.length
+      ? clearance.assetChecks.map((check) => {
+          const sparkCheck = sparkCodeChecks.find((item) => item.assetId === check.assetId);
+          const sparkCodeText = requiresSparkCode
+            ? sparkCheck?.validCode
+              ? `Authorized · code ending ${sparkCheck.validCode.code.slice(-4)} · through ${formatDisplayDate(sparkCheck.validCode.expirationDate)}`
+              : sparkCheck?.reason || 'Authorization not confirmed'
+            : 'Not required for this campaign';
+          const reasons = check.reasons.length
+            ? `<ul>${check.reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join('')}</ul>`
+            : '<span class="ok">No clearance issues found</span>';
+          return `<tr>
+            <td><strong>${escapeHtml(check.assetTitle)}</strong><br><span class="muted">Creator: ${escapeHtml(check.creatorName)}</span></td>
+            <td><span class="status ${check.isCleared ? 'good' : 'bad'}">${check.isCleared ? 'Cleared' : 'Action Required'}</span></td>
+            <td>${escapeHtml(check.effectiveStatus)}</td>
+            <td>${escapeHtml(sparkCodeText)}</td>
+            <td>${reasons}</td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="5">No content assets are assigned to this campaign.</td></tr>';
+
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clearance Report - ${escapeHtml(campaign.name)}</title>
+<style>
+  body{font:14px/1.5 Arial,sans-serif;color:#172033;margin:36px auto;max-width:1100px;padding:0 24px}
+  h1{font-size:25px;margin:0 0 5px}h2{font-size:16px;margin:26px 0 10px}
+  .muted{color:#64748b;font-size:12px}.meta{color:#475569;margin:0 0 22px}
+  .summary{padding:14px 16px;border:1px solid ${clearance.isCleared ? '#86efac' : '#fca5a5'};background:${clearance.isCleared ? '#f0fdf4' : '#fef2f2'};border-radius:8px}
+  .status{display:inline-block;border-radius:20px;padding:3px 9px;font-size:11px;font-weight:700}
+  .good{background:#dcfce7;color:#166534}.bad{background:#fee2e2;color:#991b1b}
+  .details{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+  .detail{border:1px solid #e2e8f0;border-radius:7px;padding:10px}.detail small{display:block;color:#64748b}
+  table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;vertical-align:top;padding:10px;border:1px solid #e2e8f0}
+  th{background:#f8fafc}td ul{margin:0;padding-left:17px;color:#991b1b}td li{margin:0 0 4px}.ok{color:#166534}
+  .notice{margin-top:24px;padding-top:12px;border-top:1px solid #e2e8f0;color:#64748b;font-size:11px}
+  .print{margin:0 0 20px;padding:9px 14px;border:0;border-radius:6px;background:#4f46e5;color:#fff;font-weight:600;cursor:pointer}
+  @media print{body{margin:0;max-width:none;padding:0}.print{display:none}h2{break-after:avoid}tr{break-inside:avoid}}
+  @media(max-width:650px){.details{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<button class="print" onclick="window.print()">Print / Save as PDF</button>
+<h1>Campaign Clearance Report</h1>
+<p class="meta">${escapeHtml(campaign.name)} · ${escapeHtml(clientName)}<br>Generated ${escapeHtml(generatedAt)}</p>
+<div class="summary">
+  <strong>${clearance.isCleared ? 'CLEARED' : 'ACTION REQUIRED'}</strong>
+  <div>${escapeHtml(clearance.summaryReason)}</div>
+  <div class="muted">${clearance.clearedCount} of ${clearance.totalAssets} selected assets cleared</div>
+</div>
+<div class="details">
+  <div class="detail"><small>Campaign dates</small>${escapeHtml(formatDisplayDate(campaign.startDate))} – ${escapeHtml(formatDisplayDate(campaign.endDate))}</div>
+  <div class="detail"><small>Platforms</small>${escapeHtml(campaign.intendedPlatforms.join(', '))}</div>
+  <div class="detail"><small>Usage and territory</small>${escapeHtml(campaign.intendedUsageTypes.join(', '))} · ${escapeHtml(campaign.targetTerritory)}</div>
+</div>
+<h2>Asset clearance details</h2>
+<table>
+<thead><tr><th>Content / Creator</th><th>Result</th><th>Permission status</th><th>TikTok Spark Code</th><th>Issues / Notes</th></tr></thead>
+<tbody>${assetRows}</tbody>
+</table>
+<p class="notice">This report reflects the campaign and rights records available in Creator Rights Manager at the time it was generated. It is an operational summary, not a legal opinion or independent verification of creator consent, contract validity, or platform authorization.</p>
+</body>
+</html>`;
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      setSuccessMessage('Allow pop-ups for this site to generate the clearance report.');
+      return;
+    }
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+  };
 
   const openAddModal = () => {
     setEditingCampaign(null);
@@ -442,6 +538,15 @@ export const CampaignsPage: React.FC = () => {
                   </p>
                 </div>
 
+                <button
+                  type="button"
+                  onClick={handleGenerateReport}
+                  disabled={activeCampaignReport.requiresSparkCode && (sparkCodesLoading || !!sparkCodesError)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Generate Report</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => openEditModal(activeCampaignReport.campaign)}
