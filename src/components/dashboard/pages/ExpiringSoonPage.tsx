@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarClock, RefreshCw } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
-import { UsageRight } from '../../../types/domain';
+import { SparkCode, UsageRight } from '../../../types/domain';
+import { listSparkCodesRecord } from '../../../services/supabase/sparkCodeService';
 import {
   addDaysToISODate,
   computeEffectiveStatus,
@@ -24,6 +25,20 @@ export const ExpiringSoonPage: React.FC = () => {
   const [newNotes, setNewNotes] = useState('');
   const [renewError, setRenewError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [sparkCodes, setSparkCodes] = useState<SparkCode[]>([]);
+  const [sparkCodesLoading, setSparkCodesLoading] = useState(true);
+  const [sparkCodesError, setSparkCodesError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    listSparkCodesRecord()
+      .then((records) => { if (active) setSparkCodes(records); })
+      .catch((error: unknown) => {
+        if (active) setSparkCodesError(error instanceof Error ? error.message : 'Unable to load Spark Codes.');
+      })
+      .finally(() => { if (active) setSparkCodesLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const items = useMemo(() => {
     return state.usageRights
@@ -69,6 +84,34 @@ export const ExpiringSoonPage: React.FC = () => {
     }
     return items.filter((i) => i.status === 'Expired');
   }, [items, filter]);
+
+  const sparkCodeItems = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return sparkCodes
+      .map((code) => {
+        const asset = state.contentAssets.find((item) => item.id === code.contentAssetId);
+        const creator = state.creators.find((item) => item.id === asset?.creatorId);
+        const client = state.clients.find((item) => item.id === asset?.clientId);
+        const daysLeft = daysUntil(code.expirationDate, today);
+        const status = code.status === 'Revoked' ? 'Revoked' : daysLeft < 0 ? 'Expired' : code.status;
+        return {
+          code,
+          assetTitle: asset?.title ?? 'Unknown Asset',
+          creatorName: creator?.fullName ?? 'Unknown Creator',
+          clientName: client?.brandName ?? 'Unknown Client',
+          daysLeft,
+          status,
+        };
+      })
+      .filter((item) => item.status !== 'Revoked')
+      .sort((a, b) => a.daysLeft - b.daysLeft);
+  }, [sparkCodes, state.contentAssets, state.creators, state.clients]);
+
+  const filteredSparkCodes = useMemo(() => {
+    if (filter === '7days') return sparkCodeItems.filter((item) => item.status !== 'Expired' && item.daysLeft <= 7);
+    if (filter === 'threshold') return sparkCodeItems.filter((item) => item.status !== 'Expired' && item.daysLeft <= expiryWindowDays);
+    return sparkCodeItems.filter((item) => item.status === 'Expired');
+  }, [sparkCodeItems, filter, expiryWindowDays]);
 
   const openRenewModal = (right: UsageRight) => {
     setRenewTarget(right);
@@ -220,6 +263,57 @@ export const ExpiringSoonPage: React.FC = () => {
           </table>
         </div>
       )}
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="font-display text-base font-semibold text-slate-900">Spark Code Authorizations</h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Separate TikTok Spark Ads authorization dates, shown alongside usage-right expirations.
+          </p>
+        </div>
+        {sparkCodesLoading ? (
+          <p className="rounded-lg border border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">Loading Spark Code expirations…</p>
+        ) : sparkCodesError ? (
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">{sparkCodesError}</p>
+        ) : filteredSparkCodes.length === 0 ? (
+          <EmptyState
+            icon={CalendarClock}
+            title="No Spark Codes in this expiry window"
+            description="Spark Code authorizations with matching expiration dates will appear here."
+          />
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Creator</th>
+                  <th className="px-4 py-3 font-medium">Content Asset</th>
+                  <th className="px-4 py-3 font-medium">Client</th>
+                  <th className="px-4 py-3 font-medium">Code</th>
+                  <th className="px-4 py-3 font-medium">Expiration Date</th>
+                  <th className="px-4 py-3 text-right font-medium">Time Window</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {filteredSparkCodes.map(({ code, assetTitle, creatorName, clientName, daysLeft, status }) => (
+                  <tr key={code.id} className="hover:bg-slate-50/80">
+                    <td className="px-5 py-3.5 font-medium text-slate-900 whitespace-nowrap">{creatorName}</td>
+                    <td className="px-4 py-3.5 text-slate-900">{assetTitle}</td>
+                    <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">{clientName}</td>
+                    <td className="px-4 py-3.5 font-mono text-[11px] text-slate-700">{code.code}</td>
+                    <td className="px-4 py-3.5 font-mono text-[11px] text-slate-800 whitespace-nowrap">{formatDisplayDate(code.expirationDate)}</td>
+                    <td className="px-4 py-3.5 text-right font-mono text-[11px] whitespace-nowrap">
+                      {daysLeft < 0 ? <span className="font-semibold text-red-700">{Math.abs(daysLeft)} days overdue</span> : <span className="font-semibold text-amber-700">{daysLeft} days left</span>}
+                    </td>
+                    <td className="px-5 py-3.5 text-slate-700">{status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <Modal
         isOpen={Boolean(renewTarget)}
