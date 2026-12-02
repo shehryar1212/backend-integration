@@ -9,6 +9,7 @@ import { DashboardPage } from './types/domain';
 import { loadWorkspace } from './services/supabase/workspaceService';
 import { supabase } from './lib/supabaseClient';
 import { WorkspaceState } from './data/seedData';
+import { CreatorApprovalPage } from './components/public/CreatorApprovalPage';
 
 type AuthMode = 'signup' | 'signin' | 'reset';
 interface AuthenticatedDashboardProps {
@@ -121,6 +122,7 @@ function AuthenticatedDashboard({
 }
 
 export default function App() {
+  const isCreatorApprovalPage = window.location.pathname === '/creator-approval';
   const isPasswordReset = window.location.pathname === '/reset-password';
   const isFeaturesPage = window.location.pathname === '/features';
   const publicView = isFeaturesPage ? 'features' : 'marketing';
@@ -208,7 +210,7 @@ const selectDashboardPage = (page: DashboardPage) => {
   });
 
   supabase.auth.getSession().then(({ data: { session }, error }) => {
-    if (!mounted || isPasswordReset) return;
+    if (!mounted || isPasswordReset || isCreatorApprovalPage) return;
 
     if (error) {
       console.error('Session check failed:', error.message);
@@ -221,7 +223,7 @@ const selectDashboardPage = (page: DashboardPage) => {
     mounted = false;
     subscription.unsubscribe();
   };
-}, [isPasswordReset, publicView]);
+}, [isPasswordReset, isCreatorApprovalPage, publicView]);
 
   const exitToMarketing = () => {
     setView(publicView);
@@ -247,6 +249,9 @@ const selectDashboardPage = (page: DashboardPage) => {
     setView(publicView);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
+if (isCreatorApprovalPage) {
+  return <CreatorApprovalPage />;
+}
 if (view === 'checking') {
   return (
     <main className="min-h-screen flex items-center justify-center bg-slate-50">
