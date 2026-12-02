@@ -8,6 +8,7 @@ import {
   ContentAsset,
   Creator,
   DocumentRecord,
+  DocumentAuditEntry,
   NotificationCategory,
   UsageRight,
   UsageRightVersion,
@@ -1626,6 +1627,30 @@ export async function getDocumentSignedUrlRecord(
 
   if (error) throw error;
   return data.signedUrl;
+}
+
+export async function getDocumentAuditHistoryRecord(
+  documentId: string
+): Promise<DocumentAuditEntry[]> {
+  const { organizationId } = await getCurrentOrganization();
+  const { data, error } = await supabase
+    .from('audit_logs')
+    .select('id, action, entity_label, actor_id, created_at, details')
+    .eq('organization_id', organizationId)
+    .eq('entity_type', 'document')
+    .eq('entity_id', documentId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) throw error;
+  return (data ?? []).map((row): DocumentAuditEntry => ({
+    id: row.id,
+    action: row.action,
+    entityLabel: row.entity_label ?? 'Document',
+    actorId: row.actor_id ?? null,
+    createdAt: row.created_at,
+    details: row.details ?? {},
+  }));
 }
 
 export async function deleteDocumentRecord(id: string): Promise<void> {
