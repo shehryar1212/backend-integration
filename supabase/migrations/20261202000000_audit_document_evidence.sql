@@ -105,7 +105,7 @@ begin
       union
       select key from jsonb_object_keys(v_after) as after_keys(key)
     loop
-      if v_before -> v_key is distinct from v_after -> v_key then
+      if (v_before -> v_key) is distinct from (v_after -> v_key) then
         v_changed_fields := array_append(v_changed_fields, v_key);
       end if;
     end loop;
