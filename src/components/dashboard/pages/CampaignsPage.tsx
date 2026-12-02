@@ -199,11 +199,13 @@ export const CampaignsPage: React.FC = () => {
     [campaignReports, selectedCampaignId]
   );
 
-  const handleGenerateReport = () => {
-    if (!activeCampaignReport) return;
-    if (activeCampaignReport.requiresSparkCode && (sparkCodesLoading || sparkCodesError)) return;
+  const handleGenerateReport = (
+    report: (typeof campaignReports)[number] | null = activeCampaignReport
+  ) => {
+    if (!report) return;
+    if (report.requiresSparkCode && (sparkCodesLoading || sparkCodesError)) return;
 
-    const { campaign, clientName, clearance, requiresSparkCode, sparkCodeChecks } = activeCampaignReport;
+    const { campaign, clientName, clearance, requiresSparkCode, sparkCodeChecks } = report;
     const escapeHtml = (value: string) =>
       value.replace(/[&<>"']/g, (character) => {
         const entities: Record<string, string> = {
@@ -469,26 +471,27 @@ export const CampaignsPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Campaign List */}
           <div className="lg:col-span-5 space-y-3">
-            {campaignReports.map(({ campaign, clientName, clearance }) => {
+            {campaignReports.map((report) => {
+              const { campaign, clientName, clearance } = report;
               const isSelected = activeCampaignReport?.campaign.id === campaign.id;
               return (
-                <div
-                  key={campaign.id}
-                  onClick={() => setSelectedCampaignId(campaign.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedCampaignId(campaign.id);
-                    }
-                  }}
-                  className={`cursor-pointer rounded-lg border p-4 transition-colors ${
-                    isSelected
-                      ? 'border-indigo-600 bg-indigo-50/30 ring-1 ring-indigo-600'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                  }`}
-                >
+                <div key={campaign.id} className="flex items-stretch gap-2">
+                  <div
+                    onClick={() => setSelectedCampaignId(campaign.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedCampaignId(campaign.id);
+                      }
+                    }}
+                    className={`min-w-0 flex-1 cursor-pointer rounded-lg border p-4 transition-colors ${
+                      isSelected
+                        ? 'border-indigo-600 bg-indigo-50/30 ring-1 ring-indigo-600'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold text-slate-900 truncate">
@@ -513,6 +516,17 @@ export const CampaignsPage: React.FC = () => {
                       {clearance.clearedCount}/{clearance.totalAssets} assets cleared
                     </span>
                   </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateReport(report)}
+                    disabled={report.requiresSparkCode && (sparkCodesLoading || !!sparkCodesError)}
+                    aria-label={`Generate clearance report for ${campaign.name}`}
+                    title="Generate clearance report"
+                    className="self-start inline-flex shrink-0 items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 p-2 text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <FileText className="h-4 w-4" />
+                  </button>
                 </div>
               );
             })}
