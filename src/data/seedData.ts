@@ -28,6 +28,8 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
     expiringSoonWindowDays: 30,
     defaultTerritory: 'US, UK & Australia',
     clearanceStrictMode: true,
+    emailRemindersEnabled: true,
+    emailReminderRecipients: [],
   },
   clients: [
     {
