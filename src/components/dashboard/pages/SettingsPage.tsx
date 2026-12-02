@@ -21,8 +21,8 @@ export const SettingsPage: React.FC = () => {
     state.settings.expiringSoonWindowDays
   );
   const [defaultTerritory, setDefaultTerritory] = useState(state.settings.defaultTerritory);
-  const [emailRemindersEnabled, setEmailRemindersEnabled] = useState(state.settings.emailRemindersEnabled);
-  const [emailReminderRecipients, setEmailReminderRecipients] = useState(state.settings.emailReminderRecipients.join('\n'));
+  const [emailRemindersEnabled, setEmailRemindersEnabled] = useState(state.settings.emailRemindersEnabled ?? true);
+  const [emailReminderRecipients, setEmailReminderRecipients] = useState((state.settings.emailReminderRecipients ?? []).join('\n'));
   const [accountEmail, setAccountEmail] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState('');
@@ -35,7 +35,7 @@ export const SettingsPage: React.FC = () => {
     setExpiringSoonWindowDays(state.settings.expiringSoonWindowDays);
     setDefaultTerritory(state.settings.defaultTerritory);
     setEmailRemindersEnabled(state.settings.emailRemindersEnabled);
-    setEmailReminderRecipients(state.settings.emailReminderRecipients.length ? state.settings.emailReminderRecipients.join('\n') : accountEmail);
+    setEmailReminderRecipients((state.settings.emailReminderRecipients ?? []).length ? state.settings.emailReminderRecipients.join('\n') : accountEmail);
   }, [state.settings, accountEmail]);
 
   useEffect(() => {
