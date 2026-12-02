@@ -277,7 +277,7 @@ export const ExpiringSoonPage: React.FC = () => {
                         className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600"
                       >
                         <RefreshCw className="h-3 w-3" />
-                        <span>Renew Term</span>
+                        <span>Request Renewal</span>
                       </button>
                     </td>
                   </tr>
@@ -342,7 +342,7 @@ export const ExpiringSoonPage: React.FC = () => {
       <Modal
         isOpen={Boolean(renewTarget)}
         onClose={() => setRenewTarget(null)}
-        title="Renew Usage-Rights Term"
+        title="Request Usage-Rights Renewal"
         subtitle={renewTarget?.permissionType}
         maxWidthClass="max-w-md"
       >
