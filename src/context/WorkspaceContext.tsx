@@ -31,6 +31,7 @@ import {
   createDocumentRecord,
   getDocumentSignedUrlRecord,
   deleteDocumentRecord,
+  getDocumentAuditHistoryRecord,
   saveWorkspaceSettingsRecord,
 } from '../services/supabase/workspaceService';
 import {
@@ -40,6 +41,7 @@ import {
   ContentAsset,
   Creator,
   DocumentRecord,
+  DocumentAuditEntry,
   WorkspaceNotification,
   UsageRight,
   UsageRightVersion,
@@ -87,6 +89,7 @@ deleteClient: (id: string) => Promise<void>;
     file: File
   ) => Promise<DocumentRecord>;
   getDocumentSignedUrl: (id: string, download: boolean) => Promise<string>;
+  getDocumentAuditHistory: (id: string) => Promise<DocumentAuditEntry[]>;
   deleteDocument: (id: string) => Promise<void>;
   // Settings & Reset
   updateSettings: (patch: Partial<WorkspaceSettings>) => Promise<void>;
@@ -645,6 +648,9 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
     return getDocumentSignedUrlRecord(id, download);
   };
 
+  const getDocumentAuditHistory: WorkspaceContextValue['getDocumentAuditHistory'] = (id) =>
+    persistToSupabase ? getDocumentAuditHistoryRecord(id) : Promise.resolve([]);
+
   const deleteDocument: WorkspaceContextValue['deleteDocument'] = async (id) => {
     const target = state.documents.find((document) => document.id === id);
     if (!target) throw new Error('Document could not be found in this workspace.');
@@ -830,6 +836,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
     deleteCampaign,
     addDocument,
     getDocumentSignedUrl,
+    getDocumentAuditHistory,
     deleteDocument,
     updateSettings,
     canResetSampleWorkspace: !persistToSupabase,
