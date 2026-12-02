@@ -641,9 +641,14 @@ export const UsageRightsPage: React.FC = () => {
                       return (
                         <article key={version.id} className="rounded-md border border-slate-200 p-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="font-medium text-slate-900">
-                              {formatDisplayDate(version.createdAt.slice(0, 10))}
-                            </p>
+                            <div>
+                              <p className="font-medium text-slate-900">
+                                {new Date(version.createdAt).toLocaleString()}
+                              </p>
+                              <p className="mt-0.5 text-[10px] text-slate-500">
+                                {version.createdBy ? `Member ID: ${version.createdBy}` : 'Actor not available'}
+                              </p>
+                            </div>
                             <StatusTag
                               status={
                                 MANUAL_STATUSES.find(
