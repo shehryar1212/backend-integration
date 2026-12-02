@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Mail } from 'lucide-react';
+import { supabase } from '../../../lib/supabaseClient';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { Territory } from '../../../types/domain';
 
@@ -20,6 +21,9 @@ export const SettingsPage: React.FC = () => {
     state.settings.expiringSoonWindowDays
   );
   const [defaultTerritory, setDefaultTerritory] = useState(state.settings.defaultTerritory);
+  const [emailRemindersEnabled, setEmailRemindersEnabled] = useState(state.settings.emailRemindersEnabled);
+  const [emailReminderRecipients, setEmailReminderRecipients] = useState(state.settings.emailReminderRecipients.join('\n'));
+  const [accountEmail, setAccountEmail] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -30,7 +34,17 @@ export const SettingsPage: React.FC = () => {
     setWorkspaceRegion(state.settings.workspaceRegion);
     setExpiringSoonWindowDays(state.settings.expiringSoonWindowDays);
     setDefaultTerritory(state.settings.defaultTerritory);
-  }, [state.settings]);
+    setEmailRemindersEnabled(state.settings.emailRemindersEnabled);
+    setEmailReminderRecipients(state.settings.emailReminderRecipients.length ? state.settings.emailReminderRecipients.join('\n') : accountEmail);
+  }, [state.settings, accountEmail]);
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active) setAccountEmail(data.user?.email ?? '');
+    });
+    return () => { active = false; };
+  }, []);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +60,17 @@ export const SettingsPage: React.FC = () => {
       return;
     }
 
+    const recipients = [...new Set(emailReminderRecipients.split(/[\n,;]+/).map((email) => email.trim().toLowerCase()).filter(Boolean))];
+    const invalidEmail = recipients.find((email) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+    if (emailRemindersEnabled && recipients.length === 0) {
+      setSaveError('Add at least one email address for expiry reminders.');
+      return;
+    }
+    if (invalidEmail) {
+      setSaveError('Enter valid email addresses, one per line.');
+      return;
+    }
+
     setIsSaving(true);
     try {
       await updateSettings({
@@ -53,6 +78,8 @@ export const SettingsPage: React.FC = () => {
         workspaceRegion,
         expiringSoonWindowDays,
         defaultTerritory,
+        emailRemindersEnabled,
+        emailReminderRecipients: recipients,
       });
       setNoticeMessage('Settings saved.');
       setSavedNotice(true);
@@ -135,6 +162,25 @@ export const SettingsPage: React.FC = () => {
             </select>
           </div>
         </div>
+
+        <section className="border-t border-slate-200 pt-5 space-y-4">
+          <div className="flex items-start gap-2.5">
+            <Mail className="mt-0.5 h-4 w-4 text-indigo-600" />
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Email expiry reminders</h2>
+              <p className="mt-1 text-xs text-slate-500">A daily digest for usage rights and active Spark Code authorizations expiring in 7 days, 1 day, or today.</p>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+            <input type="checkbox" checked={emailRemindersEnabled} onChange={(e) => setEmailRemindersEnabled(e.target.checked)} className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-600" />
+            Send email expiry reminders
+          </label>
+          <div>
+            <label className="mb-1 block font-medium text-slate-700">Notification email addresses</label>
+            <textarea rows={3} value={emailReminderRecipients} onChange={(e) => setEmailReminderRecipients(e.target.value)} placeholder={accountEmail || 'agency@example.com'} disabled={!emailRemindersEnabled} className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none disabled:bg-slate-50" />
+            <p className="mt-1 text-[11px] text-slate-500">Your signed-in account email is prefilled by default. Add other recipients on separate lines. Each address receives the same daily digest.</p>
+          </div>
+        </section>
 
         <div className="flex items-center justify-between border-t border-slate-200 pt-4">
           <div>
