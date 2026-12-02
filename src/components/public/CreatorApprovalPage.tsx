@@ -15,6 +15,9 @@ interface ApprovalRequest {
     expirationDate?: string;
     exclusivityTerms?: string;
     usageRestrictions?: string;
+    approvalType?: 'standard' | 'renewal';
+    proposedExpirationDate?: string | null;
+    renewalNotes?: string | null;
   };
   status: 'pending' | 'approved' | 'rejected' | 'expired' | 'revoked';
   expires_at: string;
@@ -106,9 +109,9 @@ export const CreatorApprovalPage: React.FC = () => {
           ) : request ? (
             <>
               <div className="text-center">
-                <h1 className="text-2xl font-semibold text-slate-900">Review usage permission</h1>
+                <h1 className="text-2xl font-semibold text-slate-900">{request.terms.approvalType === 'renewal' ? 'Review permission renewal' : 'Review usage permission'}</h1>
                 <p className="mt-2 text-sm text-slate-600">
-                  Hello {request.creator_name}, please review the terms below for your content.
+                  Hello {request.creator_name}, please review {request.terms.approvalType === 'renewal' ? 'the proposed renewal terms' : 'the terms'} below for your content.
                 </p>
               </div>
 
@@ -128,7 +131,9 @@ export const CreatorApprovalPage: React.FC = () => {
                     ['Usage', request.terms.usageTypes?.join(', ') || 'Not specified'],
                     ['Territory', request.terms.territory || 'Not specified'],
                     ['Start date', displayDate(request.terms.startDate)],
-                    ['End date', displayDate(request.terms.expirationDate)],
+                    ['Current end date', displayDate(request.terms.expirationDate)],
+                    ...(request.terms.approvalType === 'renewal' ? [['Proposed new end date', displayDate(request.terms.proposedExpirationDate ?? undefined)]] : []),
+                    ...(request.terms.renewalNotes ? [['Agency renewal note', request.terms.renewalNotes]] : []),
                     ['Exclusivity', request.terms.exclusivityTerms || 'Not specified'],
                     ['Restrictions', request.terms.usageRestrictions || 'None specified'],
                   ].map(([label, value]) => (
@@ -146,7 +151,7 @@ export const CreatorApprovalPage: React.FC = () => {
                     ? <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" />
                     : <XCircle className="mx-auto h-8 w-8 text-red-600" />}
                   <p className="mt-2 text-sm font-semibold text-slate-900">
-                    You {status} this request.
+                    You {status} this {request.terms.approvalType === 'renewal' ? 'renewal request' : 'request'}.
                   </p>
                   <p className="mt-1 text-xs text-slate-600">Your response has been recorded.</p>
                 </div>
@@ -160,7 +165,7 @@ export const CreatorApprovalPage: React.FC = () => {
               ) : (
                 <div className="mt-6 space-y-3">
                   <p className="text-xs text-slate-500">
-                    Please approve or reject the terms. You can add an optional note for the agency.
+                    {request.terms.approvalType === 'renewal' ? 'Approve or reject the proposed new end date. The agency workspace will update the usage-right expiration only if you approve.' : 'Please approve or reject the terms.'} You can add an optional note for the agency.
                     This records your response and is not an electronic signature or identity verification.
                   </p>
                   <p className="text-xs text-slate-500">Link expires {new Date(request.expires_at).toLocaleString()}.</p>
