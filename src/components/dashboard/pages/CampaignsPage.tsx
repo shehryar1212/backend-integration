@@ -122,6 +122,13 @@ export const CampaignsPage: React.FC = () => {
       const requiresSparkCode =
         camp.intendedPlatforms.includes('TikTok') &&
         camp.intendedUsageTypes.includes('paid advertising');
+      const evidenceAssetChecks = baseClearance.assetChecks.map((check) => {
+        const matchedRight = state.usageRights.find((right) => right.id === check.matchedRightId);
+        const evidenceDocument = matchedRight?.documentId
+          ? state.documents.find((document) => document.id === matchedRight.documentId)
+          : undefined;
+        return { ...check, evidenceDocument };
+      });
       const sparkCodeChecks = requiresSparkCode
         ? baseClearance.assetChecks.map((check) => {
             const linkedCodes = sparkCodes.filter(
@@ -154,25 +161,23 @@ export const CampaignsPage: React.FC = () => {
         : [];
       const failedSparkCodeChecks = sparkCodeChecks.filter((check) => !check.validCode);
       const assetChecks = requiresSparkCode
-        ? baseClearance.assetChecks.map((check) => {
+        ? evidenceAssetChecks.map((check) => {
             const sparkCheck = sparkCodeChecks.find((item) => item.assetId === check.assetId);
             return sparkCheck?.reason
               ? { ...check, isCleared: false, reasons: [...check.reasons, sparkCheck.reason] }
               : check;
           })
-        : baseClearance.assetChecks;
-      const clearance = requiresSparkCode
-        ? {
-            ...baseClearance,
-            assetChecks,
-            clearedCount: assetChecks.filter((check) => check.isCleared).length,
-            isCleared: baseClearance.isCleared && failedSparkCodeChecks.length === 0,
-            summaryReason:
-              failedSparkCodeChecks.length > 0
-                ? `${failedSparkCodeChecks.length} selected asset(s) need a valid TikTok Spark Code covering the campaign dates.`
-                : baseClearance.summaryReason,
-          }
-        : baseClearance;
+        : evidenceAssetChecks;
+      const clearance = {
+        ...baseClearance,
+        assetChecks,
+        clearedCount: assetChecks.filter((check) => check.isCleared).length,
+        isCleared: baseClearance.isCleared && failedSparkCodeChecks.length === 0,
+        summaryReason:
+          failedSparkCodeChecks.length > 0
+            ? `${failedSparkCodeChecks.length} selected asset(s) need a valid TikTok Spark Code covering the campaign dates.`
+            : baseClearance.summaryReason,
+      };
       return {
         campaign: camp,
         clientName: client?.brandName ?? 'Unknown Client',
@@ -187,6 +192,7 @@ export const CampaignsPage: React.FC = () => {
     state.contentAssets,
     state.creators,
     state.usageRights,
+    state.documents,
     state.settings.expiringSoonWindowDays,
     sparkCodes,
   ]);
@@ -229,15 +235,19 @@ export const CampaignsPage: React.FC = () => {
           const reasons = check.reasons.length
             ? `<ul>${check.reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join('')}</ul>`
             : '<span class="ok">No clearance issues found</span>';
+          const evidenceText = check.evidenceDocument
+            ? `${check.evidenceDocument.title} (${check.evidenceDocument.fileName})`
+            : 'No uploaded evidence document linked';
           return `<tr>
             <td><strong>${escapeHtml(check.assetTitle)}</strong><br><span class="muted">Creator: ${escapeHtml(check.creatorName)}</span></td>
             <td><span class="status ${check.isCleared ? 'good' : 'bad'}">${check.isCleared ? 'Cleared' : 'Action Required'}</span></td>
             <td>${escapeHtml(check.effectiveStatus)}</td>
             <td>${escapeHtml(sparkCodeText)}</td>
+            <td>${escapeHtml(evidenceText)}</td>
             <td>${reasons}</td>
           </tr>`;
         }).join('')
-      : '<tr><td colspan="5">No content assets are assigned to this campaign.</td></tr>';
+      : '<tr><td colspan="6">No content assets are assigned to this campaign.</td></tr>';
 
     const html = `<!doctype html>
 <html lang="en">
@@ -278,7 +288,7 @@ export const CampaignsPage: React.FC = () => {
 </div>
 <h2>Asset clearance details</h2>
 <table>
-<thead><tr><th>Content / Creator</th><th>Result</th><th>Permission status</th><th>TikTok Spark Code</th><th>Issues / Notes</th></tr></thead>
+<thead><tr><th>Content / Creator</th><th>Result</th><th>Permission status</th><th>TikTok Spark Code</th><th>Supporting evidence</th><th>Issues / Notes</th></tr></thead>
 <tbody>${assetRows}</tbody>
 </table>
 <p class="notice">This report reflects the campaign and rights records available in Creator Rights Manager at the time it was generated. It is an operational summary, not a legal opinion or independent verification of creator consent, contract validity, or platform authorization.</p>
@@ -697,6 +707,11 @@ export const CampaignsPage: React.FC = () => {
                                 </p>
                                 <p className="mt-0.5 text-[11px] text-slate-500">
                                   Creator: {check.creatorName}
+                                </p>
+                                <p className="mt-1 text-[11px] text-slate-600">
+                                  Evidence: {check.evidenceDocument
+                                    ? `${check.evidenceDocument.title} · ${check.evidenceDocument.fileName}`
+                                    : 'No uploaded document linked'}
                                 </p>
                               </div>
                             </div>
