@@ -34,7 +34,7 @@ export const SettingsPage: React.FC = () => {
     setWorkspaceRegion(state.settings.workspaceRegion);
     setExpiringSoonWindowDays(state.settings.expiringSoonWindowDays);
     setDefaultTerritory(state.settings.defaultTerritory);
-    setEmailRemindersEnabled(state.settings.emailRemindersEnabled);
+    setEmailRemindersEnabled(state.settings.emailRemindersEnabled ?? true);
     setEmailReminderRecipients((state.settings.emailReminderRecipients ?? []).length ? state.settings.emailReminderRecipients.join('\n') : accountEmail);
   }, [state.settings, accountEmail]);
 
