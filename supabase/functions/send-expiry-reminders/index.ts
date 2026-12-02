@@ -48,7 +48,24 @@ Deno.serve(async (request) => {
     return Response.json({ error: 'Email reminder service is not fully configured.' }, { status: 500 });
   }
 
-  if (request.headers.get('authorization') !== `Bearer ${serviceRoleKey}`) {
+  // Supabase's Edge Function gateway verifies the JWT signature when
+  // "Verify JWT" is enabled. Here, additionally restrict access to this
+  // project's service_role JWT rather than comparing against a secret value.
+  const authorization = request.headers.get('authorization') ?? '';
+  const token = authorization.replace(/^Bearer\\s+/i, '');
+  let claims: { role?: string; ref?: string } | null = null;
+  try {
+    const payload = token.split('.')[1];
+    if (payload) {
+      const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+      claims = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=')));
+    }
+  } catch {
+    claims = null;
+  }
+
+  const projectRef = new URL(supabaseUrl).hostname.split('.')[0];
+  if (claims?.role !== 'service_role' || claims?.ref !== projectRef) {
     return Response.json({ error: 'Unauthorized.' }, { status: 401 });
   }
 
