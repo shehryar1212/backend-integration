@@ -1,5 +1,8 @@
 begin;
 
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+
 create table public.creator_approval_requests (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
@@ -129,7 +132,7 @@ begin
   values (
     v_org_id, p_usage_right_id, v_creator_id, v_creator_name,
     v_creator_email, v_client_name, v_asset_title, v_terms,
-    encode(sha256(convert_to(v_token, 'UTF8')), 'hex'),
+    encode(extensions.digest(convert_to(v_token, 'UTF8'), 'sha256'), 'hex'),
     v_expires_at, v_user_id
   )
   returning id into v_request_id;
@@ -169,14 +172,14 @@ begin
   )
   into v_result
   from public.creator_approval_requests r
-  where r.token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex')
+  where r.token_hash = encode(extensions.digest(convert_to(p_token, 'UTF8'), 'sha256'), 'hex')
   limit 1;
 
   if v_result is null then return null; end if;
   if v_result->>'status' = 'expired' then
     update public.creator_approval_requests
        set status = 'expired'
-     where token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex')
+     where token_hash = encode(extensions.digest(convert_to(p_token, 'UTF8'), 'sha256'), 'hex')
        and status = 'pending';
   end if;
 
@@ -212,7 +215,7 @@ begin
      set status = p_decision,
          response_note = nullif(btrim(p_note), ''),
          responded_at = now()
-   where token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex')
+   where token_hash = encode(extensions.digest(convert_to(p_token, 'UTF8'), 'sha256'), 'hex')
      and status = 'pending'
      and expires_at > now()
   returning id, status into v_id, v_status;
