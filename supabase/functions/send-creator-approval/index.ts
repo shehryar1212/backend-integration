@@ -102,7 +102,9 @@ Deno.serve(async (request) => {
     ['Usage', Array.isArray(terms.usageTypes) ? terms.usageTypes.join(', ') : ''],
     ['Territory', terms.territory],
     ['Start date', terms.startDate],
-    ['End date', terms.expirationDate],
+    ['Current end date', terms.expirationDate],
+    ...(terms.approvalType === 'renewal' ? [['Proposed new end date', terms.proposedExpirationDate]] : []),
+    ...(terms.renewalNotes ? [['Renewal note', terms.renewalNotes]] : []),
   ].filter((entry) => entry[1]);
 
   const termsHtml = termsRows.map(([label, value]) =>
@@ -113,7 +115,7 @@ Deno.serve(async (request) => {
     <div style="font-family:Arial,sans-serif;color:#0f172a;max-width:600px;margin:0 auto;line-height:1.5">
       <h2 style="font-size:22px">Usage permission review</h2>
       <p>Hello ${escapeHtml(row.creator_name)},</p>
-      <p>${escapeHtml(row.client_name)} has requested your approval for the following content:</p>
+      <p>${escapeHtml(row.client_name)} has requested your ${terms.approvalType === 'renewal' ? 'approval of a permission renewal for' : 'approval for'} the following content:</p>
       <p style="font-weight:600">${escapeHtml(row.asset_title)}</p>
       <table style="width:100%;border-collapse:collapse;margin:20px 0">${termsHtml}</table>
       <p>Please review the full terms and submit your response using the secure link below.</p>
@@ -132,7 +134,7 @@ Deno.serve(async (request) => {
     body: JSON.stringify({
       sender: { name: senderName, email: senderEmail },
       to: [{ email: row.creator_email, name: row.creator_name }],
-      subject: `Approval requested: ${row.asset_title}`,
+      subject: `${terms.approvalType === 'renewal' ? 'Renewal approval requested' : 'Approval requested'}: ${row.asset_title}`,
       htmlContent,
     }),
   });
