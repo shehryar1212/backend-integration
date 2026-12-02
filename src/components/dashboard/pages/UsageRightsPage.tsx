@@ -605,8 +605,8 @@ export const UsageRightsPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <p className="text-[11px] text-amber-800">
-                  Document entries are metadata references only; this app does not upload or verify files.
+                <p className="text-[11px] text-slate-500">
+                  Linked documents are stored privately in this workspace. Their presence does not independently verify consent or legal validity.
                 </p>
                 <div>
                   <p className="font-medium text-slate-700">Internal Notes</p>
