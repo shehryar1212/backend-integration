@@ -125,9 +125,12 @@ export const CampaignsPage: React.FC = () => {
       const evidenceAssetChecks = baseClearance.assetChecks.map((check) => {
         const matchedRight = state.usageRights.find((right) => right.id === check.matchedRightId);
         const evidenceDocument = matchedRight?.documentId
-          ? state.documents.find((document) => document.id === matchedRight.documentId)
+          ? state.documents.find(
+              (document) => document.id === matchedRight.documentId && !!document.storagePath
+            )
           : undefined;
-        return { ...check, evidenceDocument };
+        const evidenceReference = matchedRight?.documentName || matchedRight?.permissionEvidence || '';
+        return { ...check, evidenceDocument, evidenceReference };
       });
       const sparkCodeChecks = requiresSparkCode
         ? baseClearance.assetChecks.map((check) => {
@@ -237,7 +240,9 @@ export const CampaignsPage: React.FC = () => {
             : '<span class="ok">No clearance issues found</span>';
           const evidenceText = check.evidenceDocument
             ? `${check.evidenceDocument.title} (${check.evidenceDocument.fileName})`
-            : 'No uploaded evidence document linked';
+            : check.evidenceReference
+              ? `Manual reference: ${check.evidenceReference}`
+              : 'No evidence reference linked';
           return `<tr>
             <td><strong>${escapeHtml(check.assetTitle)}</strong><br><span class="muted">Creator: ${escapeHtml(check.creatorName)}</span></td>
             <td><span class="status ${check.isCleared ? 'good' : 'bad'}">${check.isCleared ? 'Cleared' : 'Action Required'}</span></td>
@@ -711,7 +716,9 @@ export const CampaignsPage: React.FC = () => {
                                 <p className="mt-1 text-[11px] text-slate-600">
                                   Evidence: {check.evidenceDocument
                                     ? `${check.evidenceDocument.title} · ${check.evidenceDocument.fileName}`
-                                    : 'No uploaded document linked'}
+                                    : check.evidenceReference
+                                      ? `Manual reference: ${check.evidenceReference}`
+                                      : 'No evidence reference linked'}
                                 </p>
                               </div>
                             </div>
