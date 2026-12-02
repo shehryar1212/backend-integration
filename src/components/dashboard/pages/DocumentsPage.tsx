@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Eye, FileText, Plus, Search, Trash2 } from 'lucide-react';
+import { Download, Eye, FileText, History, Plus, Search, Trash2 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
-import { DocumentRecord } from '../../../types/domain';
+import { DocumentAuditEntry, DocumentRecord } from '../../../types/domain';
 import { formatDisplayDate } from '../../../utils/rightsEngine';
 import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
@@ -15,7 +15,7 @@ const DOC_TYPES: DocumentRecord['documentType'][] = [
 ];
 
 export const DocumentsPage: React.FC = () => {
-  const { state, addDocument, getDocumentSignedUrl, deleteDocument } = useWorkspace();
+  const { state, addDocument, getDocumentSignedUrl, getDocumentAuditHistory, deleteDocument } = useWorkspace();
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
@@ -33,6 +33,10 @@ export const DocumentsPage: React.FC = () => {
   const [documentToDelete, setDocumentToDelete] = useState<DocumentRecord | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [fileActionId, setFileActionId] = useState<string | null>(null);
+  const [historyDocument, setHistoryDocument] = useState<DocumentRecord | null>(null);
+  const [documentHistory, setDocumentHistory] = useState<DocumentAuditEntry[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
 
   const filteredDocs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -117,6 +121,20 @@ export const DocumentsPage: React.FC = () => {
       setPageError(error instanceof Error ? error.message : 'Unable to open this document.');
     } finally {
       setFileActionId(null);
+    }
+  };
+
+  const openDocumentHistory = async (doc: DocumentRecord) => {
+    setHistoryDocument(doc);
+    setDocumentHistory([]);
+    setHistoryError('');
+    setHistoryLoading(true);
+    try {
+      setDocumentHistory(await getDocumentAuditHistory(doc.id));
+    } catch (error) {
+      setHistoryError(error instanceof Error ? error.message : 'Unable to load document history.');
+    } finally {
+      setHistoryLoading(false);
     }
   };
 
@@ -271,6 +289,15 @@ export const DocumentsPage: React.FC = () => {
                         )}
                         <button
                           type="button"
+                          onClick={() => void openDocumentHistory(doc)}
+                          aria-label={`View history for ${doc.title}`}
+                          title="View document history"
+                          className="inline-flex items-center rounded border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50"
+                        >
+                          <History className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => {
                             setPageError('');
                             setDocumentToDelete(doc);
@@ -420,6 +447,53 @@ export const DocumentsPage: React.FC = () => {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={historyDocument !== null}
+        onClose={() => {
+          if (!historyLoading) setHistoryDocument(null);
+        }}
+        title="Document Activity"
+        subtitle={historyDocument?.title}
+        maxWidthClass="max-w-xl"
+      >
+        <div className="space-y-3 text-xs">
+          {historyLoading ? (
+            <p className="text-slate-500">Loading document activity…</p>
+          ) : historyError ? (
+            <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+              {historyError}
+            </p>
+          ) : documentHistory.length === 0 ? (
+            <p className="rounded-md border border-dashed border-slate-300 p-4 text-slate-500">
+              No document activity has been recorded yet. Apply the document audit migration to record future uploads, edits, and deletions.
+            </p>
+          ) : (
+            <div className="max-h-80 space-y-2 overflow-y-auto">
+              {documentHistory.map((entry) => (
+                <article key={entry.id} className="rounded-md border border-slate-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {entry.action === 'CREATE' ? 'Document uploaded' : entry.action === 'DELETE' ? 'Document deleted' : 'Document updated'}
+                    </span>
+                    <span className="font-mono text-[11px] text-slate-500">
+                      {new Date(entry.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-600">
+                    {entry.actorId ? `Member ID: ${entry.actorId}` : 'Actor not available'}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-end border-t border-slate-200 pt-3">
+            <button type="button" onClick={() => setHistoryDocument(null)} className="rounded-md border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50">
+              Close
+            </button>
+          </div>
+        </div>
       </Modal>
 
       <Modal
