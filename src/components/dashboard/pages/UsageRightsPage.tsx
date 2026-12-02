@@ -5,12 +5,15 @@ import {
   Eye,
   FileText,
   Loader2,
+  Mail,
+  Copy,
   Plus,
   Search,
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { supabase } from '../../../lib/supabaseClient';
 import {
   PermissionStatus,
   Platform,
@@ -90,6 +93,75 @@ export const UsageRightsPage: React.FC = () => {
   const [historyError, setHistoryError] = useState('');
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [today, setToday] = useState(getUTCISODate);
+  const [approvalHistory, setApprovalHistory] = useState<Array<{
+    id: string;
+    usage_right_id: string;
+    creator_name: string;
+    status: string;
+    response_note: string | null;
+    created_at: string;
+    expires_at: string;
+    responded_at: string | null;
+  }>>([]);
+  const [approvalRight, setApprovalRight] = useState<UsageRight | null>(null);
+  const [approvalLink, setApprovalLink] = useState('');
+  const [approvalError, setApprovalError] = useState('');
+  const [approvalEmailSent, setApprovalEmailSent] = useState(false);
+  const [isCreatingApproval, setIsCreatingApproval] = useState(false);
+
+  const refreshApprovalHistory = async () => {
+    const { data, error } = await supabase
+      .from('creator_approval_requests')
+      .select('id, usage_right_id, creator_name, status, response_note, created_at, expires_at, responded_at')
+      .order('created_at', { ascending: false });
+    if (!error && data) setApprovalHistory(data);
+  };
+
+  useEffect(() => {
+    void refreshApprovalHistory();
+  }, []);
+
+  const latestApprovalByRight = useMemo(() => {
+    const latest = new Map<string, (typeof approvalHistory)[number]>();
+    approvalHistory.forEach((request) => {
+      if (!latest.has(request.usage_right_id)) latest.set(request.usage_right_id, request);
+    });
+    return latest;
+  }, [approvalHistory]);
+
+  const handleCreateApprovalRequest = async () => {
+    if (!approvalRight) return;
+    setIsCreatingApproval(true);
+    setApprovalError('');
+    setApprovalLink('');
+    setApprovalEmailSent(false);
+    try {
+      const { data, error } = await supabase.rpc('create_creator_approval_request', {
+        p_usage_right_id: approvalRight.id,
+        p_expires_in_days: 14,
+      });
+      if (error) throw error;
+      if (!data?.request_id || !data?.token) {
+        throw new Error('The approval request was created, but its secure link was not returned.');
+      }
+      const link = `${window.location.origin}/creator-approval?token=${encodeURIComponent(data.token)}`;
+      setApprovalLink(link);
+
+      const { error: emailError } = await supabase.functions.invoke('send-creator-approval', {
+        body: { requestId: data.request_id, token: data.token },
+      });
+      if (emailError) {
+        setApprovalError(`The request was created, but the email could not be sent: ${emailError.message}. Copy the link below and send it manually.`);
+      } else {
+        setApprovalEmailSent(true);
+      }
+      await refreshApprovalHistory();
+    } catch (error) {
+      setApprovalError(error instanceof Error ? error.message : 'Could not create the approval request.');
+    } finally {
+      setIsCreatingApproval(false);
+    }
+  };
 
   useEffect(() => {
     const nextUtcDay = addDaysToISODate(today, 1);
@@ -472,6 +544,16 @@ export const UsageRightsPage: React.FC = () => {
                     </td>
                     <td className="px-4 py-3.5">
                       <StatusTag status={effectiveStatus} compact />
+                      {latestApprovalByRight.get(right.id) && (() => {
+                        const approval = latestApprovalByRight.get(right.id)!;
+                        return (
+                          <div className="mt-1 max-w-[180px] text-[10px] text-slate-500">
+                            Creator: <span className="font-medium capitalize text-slate-700">{approval.status}</span>
+                            {approval.responded_at && <div>{new Date(approval.responded_at).toLocaleString()}</div>}
+                            {approval.response_note && <div className="mt-0.5 truncate" title={approval.response_note}>Note: {approval.response_note}</div>}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
@@ -490,6 +572,20 @@ export const UsageRightsPage: React.FC = () => {
                           className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setApprovalRight(right);
+                            setApprovalLink('');
+                            setApprovalError('');
+                            setApprovalEmailSent(false);
+                          }}
+                          aria-label={`Request creator approval for ${assetTitle}`}
+                          title="Request creator approval"
+                          className="rounded p-1.5 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
@@ -1044,6 +1140,83 @@ export const UsageRightsPage: React.FC = () => {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(approvalRight)}
+        onClose={() => {
+          if (!isCreatingApproval) {
+            setApprovalRight(null);
+            setApprovalLink('');
+            setApprovalError('');
+          }
+        }}
+        title="Request creator approval"
+        subtitle={approvalRight?.permissionType}
+        maxWidthClass="max-w-lg"
+      >
+        <div className="space-y-4 text-xs">
+          <p className="text-slate-600">
+            Send a 14-day private approval link to the creator. They can review the terms and approve or reject them without creating an account.
+          </p>
+          {approvalRight && (() => {
+            const creator = state.creators.find((item) => item.id === approvalRight.creatorId);
+            return (
+              <div className="rounded-md bg-slate-50 p-3">
+                <p className="font-semibold text-slate-900">{creator?.fullName ?? 'Creator'}</p>
+                <p className="mt-1 text-slate-600">{creator?.email || 'No creator email saved'}</p>
+              </div>
+            );
+          })()}
+          {approvalError && (
+            <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+              {approvalError}
+            </div>
+          )}
+          {approvalEmailSent && (
+            <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800">
+              Approval email sent successfully.
+            </div>
+          )}
+          {approvalLink && (
+            <div className="space-y-2">
+              <label className="block font-medium text-slate-700">Private approval link</label>
+              <div className="flex gap-2">
+                <input readOnly value={approvalLink} className="min-w-0 flex-1 rounded-md border border-slate-300 bg-slate-50 px-2 py-2 text-[11px] text-slate-700" />
+                <button
+                  type="button"
+                  onClick={() => void navigator.clipboard.writeText(approvalLink)}
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-3 py-2 font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copy
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="flex justify-end gap-2.5 pt-1">
+            <button
+              type="button"
+              disabled={isCreatingApproval}
+              onClick={() => setApprovalRight(null)}
+              className="rounded-md border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+              Close
+            </button>
+            {!approvalLink && (
+              <button
+                type="button"
+                disabled={isCreatingApproval || !state.creators.find((item) => item.id === approvalRight?.creatorId)?.email}
+                onClick={() => void handleCreateApprovalRequest()}
+                className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+              >
+                {isCreatingApproval ? 'Creating…' : 'Create and send link'}
+              </button>
+            )}
+          </div>
+          <p className="text-[10px] text-slate-500">
+            A creator response is recorded separately. It does not mark the usage right as active or count as a signed contract.
+          </p>
+        </div>
       </Modal>
 
       <Modal
