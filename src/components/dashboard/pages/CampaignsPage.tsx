@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Edit2,
@@ -16,6 +16,7 @@ import {
   Platform,
   Territory,
   UsageType,
+  SparkCode,
 } from '../../../types/domain';
 import {
   evaluateCampaignClearance,
@@ -26,6 +27,7 @@ import {
 import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
 import { StatusTag } from '../../ui/StatusTag';
+import { listSparkCodesRecord } from '../../../services/supabase/sparkCodeService';
 
 const PLATFORMS: Platform[] = ['Instagram', 'TikTok', 'YouTube', 'Meta Ads', 'Website', 'Email'];
 const USAGE_TYPES: UsageType[] = ['organic', 'paid advertising', 'website', 'email', 'other'];
@@ -65,6 +67,30 @@ export const CampaignsPage: React.FC = () => {
   const [campaignToDelete, setCampaignToDelete] = useState<Campaign | null>(null);
   const [deleteError, setDeleteError] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
+  const [sparkCodes, setSparkCodes] = useState<SparkCode[]>([]);
+  const [sparkCodesLoading, setSparkCodesLoading] = useState(true);
+  const [sparkCodesError, setSparkCodesError] = useState('');
+
+  useEffect(() => {
+    let isCurrent = true;
+    listSparkCodesRecord()
+      .then((records) => {
+        if (isCurrent) setSparkCodes(records);
+      })
+      .catch((error) => {
+        if (isCurrent) {
+          setSparkCodesError(
+            error instanceof Error ? error.message : 'Unable to load Spark Code authorizations.'
+          );
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setSparkCodesLoading(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   const buildDefaultForm = (): CampaignFormState => ({
     name: '',
@@ -84,7 +110,7 @@ export const CampaignsPage: React.FC = () => {
   const campaignReports = useMemo(() => {
     return state.campaigns.map((camp) => {
       const client = state.clients.find((c) => c.id === camp.clientId);
-      const clearance = evaluateCampaignClearance(
+      const baseClearance = evaluateCampaignClearance(
         camp,
         state.contentAssets,
         state.creators,
@@ -92,10 +118,66 @@ export const CampaignsPage: React.FC = () => {
         state.settings.expiringSoonWindowDays,
         REFERENCE_TODAY
       );
+      const requiresSparkCode =
+        camp.intendedPlatforms.includes('TikTok') &&
+        camp.intendedUsageTypes.includes('paid advertising');
+      const sparkCodeChecks = requiresSparkCode
+        ? baseClearance.assetChecks.map((check) => {
+            const linkedCodes = sparkCodes.filter(
+              (code) =>
+                code.contentAssetId === check.assetId &&
+                (!check.matchedRightId || code.usageRightId === check.matchedRightId)
+            );
+            const validCode = linkedCodes.find(
+              (code) =>
+                code.status === 'Active' &&
+                isValidISODate(code.startDate) &&
+                isValidISODate(code.expirationDate) &&
+                code.startDate <= camp.startDate &&
+                code.expirationDate >= camp.endDate
+            );
+            let reason = '';
+            if (!validCode) {
+              if (linkedCodes.length === 0) {
+                reason = 'No Spark Code authorization is linked to the qualifying usage-right record.';
+              } else if (linkedCodes.every((code) => code.status === 'Revoked')) {
+                reason = 'All linked Spark Code authorizations have been revoked.';
+              } else if (linkedCodes.every((code) => code.status === 'Expired' || code.expirationDate < camp.endDate)) {
+                reason = 'No linked Spark Code remains valid through the campaign end date.';
+              } else {
+                reason = 'No active Spark Code covers the full campaign date range.';
+              }
+            }
+            return { assetId: check.assetId, validCode, reason };
+          })
+        : [];
+      const failedSparkCodeChecks = sparkCodeChecks.filter((check) => !check.validCode);
+      const assetChecks = requiresSparkCode
+        ? baseClearance.assetChecks.map((check) => {
+            const sparkCheck = sparkCodeChecks.find((item) => item.assetId === check.assetId);
+            return sparkCheck?.reason
+              ? { ...check, isCleared: false, reasons: [...check.reasons, sparkCheck.reason] }
+              : check;
+          })
+        : baseClearance.assetChecks;
+      const clearance = requiresSparkCode
+        ? {
+            ...baseClearance,
+            assetChecks,
+            clearedCount: assetChecks.filter((check) => check.isCleared).length,
+            isCleared: baseClearance.isCleared && failedSparkCodeChecks.length === 0,
+            summaryReason:
+              failedSparkCodeChecks.length > 0
+                ? `${failedSparkCodeChecks.length} selected asset(s) need a valid TikTok Spark Code covering the campaign dates.`
+                : baseClearance.summaryReason,
+          }
+        : baseClearance;
       return {
         campaign: camp,
         clientName: client?.brandName ?? 'Unknown Client',
         clearance,
+        requiresSparkCode,
+        sparkCodeChecks,
       };
     });
   }, [
@@ -105,6 +187,7 @@ export const CampaignsPage: React.FC = () => {
     state.creators,
     state.usageRights,
     state.settings.expiringSoonWindowDays,
+    sparkCodes,
   ]);
 
   const activeCampaignReport = useMemo(
@@ -429,6 +512,44 @@ export const CampaignsPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
+
+                {activeCampaignReport.requiresSparkCode && (
+                  <div>
+                    <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      TikTok Spark Code Authorization
+                    </h3>
+                    {sparkCodesLoading ? (
+                      <p className="rounded-md border border-slate-200 p-3 text-xs text-slate-500">
+                        Loading Spark Code authorizations...
+                      </p>
+                    ) : sparkCodesError ? (
+                      <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                        {sparkCodesError} Clearance cannot be confirmed until authorizations load.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-slate-200 rounded-md border border-slate-200">
+                        {activeCampaignReport.sparkCodeChecks.map((check) => {
+                          const code = check.validCode;
+                          return (
+                            <div key={check.assetId} className="flex flex-wrap items-center justify-between gap-2 p-3">
+                              <div>
+                                <p className="text-xs font-medium text-slate-900">
+                                  {activeCampaignReport.clearance.assetChecks.find((item) => item.assetId === check.assetId)?.assetTitle ?? 'Content asset'}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  {code
+                                    ? `Code ending ${code.code.slice(-4)} · Valid through ${formatDisplayDate(code.expirationDate)}`
+                                    : check.reason}
+                                </p>
+                              </div>
+                              <StatusTag status={code ? 'Cleared' : 'Action Required'} compact />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Per-Asset Rights Clearance Checklist */}
                 <div>
