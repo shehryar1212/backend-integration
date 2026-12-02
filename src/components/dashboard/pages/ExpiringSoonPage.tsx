@@ -3,6 +3,7 @@ import { CalendarClock, RefreshCw } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { SparkCode, UsageRight } from '../../../types/domain';
 import { listSparkCodesRecord } from '../../../services/supabase/sparkCodeService';
+import { supabase } from '../../../lib/supabaseClient';
 import {
   addDaysToISODate,
   computeEffectiveStatus,
@@ -25,6 +26,8 @@ export const ExpiringSoonPage: React.FC = () => {
   const [newNotes, setNewNotes] = useState('');
   const [renewError, setRenewError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [renewalLink, setRenewalLink] = useState('');
+  const [renewalEmailSent, setRenewalEmailSent] = useState(false);
   const [sparkCodes, setSparkCodes] = useState<SparkCode[]>([]);
   const [sparkCodesLoading, setSparkCodesLoading] = useState(true);
   const [sparkCodesError, setSparkCodesError] = useState('');
@@ -118,12 +121,18 @@ export const ExpiringSoonPage: React.FC = () => {
     setNewExpirationDate(addDaysToISODate(REFERENCE_TODAY, 180));
     setNewNotes(right.internalNotes);
     setRenewError('');
+    setRenewalLink('');
+    setRenewalEmailSent(false);
   };
 
   const handleRenewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!renewTarget || !newExpirationDate) {
       setRenewError('Enter an expiration date.');
+      return;
+    }
+    if (newExpirationDate <= renewTarget.expirationDate) {
+      setRenewError('The proposed renewal date must be later than the current expiration date.');
       return;
     }
     if (newExpirationDate < renewTarget.startDate) {
@@ -134,14 +143,29 @@ export const ExpiringSoonPage: React.FC = () => {
     setIsSaving(true);
     setRenewError('');
     try {
-      await updateUsageRight(renewTarget.id, {
-        expirationDate: newExpirationDate,
-        manualStatus: 'Active',
-        internalNotes: newNotes.trim(),
+      const { data, error } = await supabase.rpc('create_creator_approval_request', {
+        p_usage_right_id: renewTarget.id,
+        p_expires_in_days: 14,
+        p_proposed_expiration_date: newExpirationDate,
+        p_renewal_notes: newNotes.trim() || null,
       });
-      setRenewTarget(null);
+      if (error) throw error;
+      if (!data?.request_id || !data?.token) {
+        throw new Error('The renewal request was created, but its private link was not returned.');
+      }
+
+      const link = `${window.location.origin}/creator-approval?token=${encodeURIComponent(data.token)}`;
+      setRenewalLink(link);
+      const { error: emailError } = await supabase.functions.invoke('send-creator-approval', {
+        body: { requestId: data.request_id, token: data.token },
+      });
+      if (emailError) {
+        setRenewError(`Renewal request created, but email could not be sent: ${emailError.message}. Copy the private link and send it manually.`);
+      } else {
+        setRenewalEmailSent(true);
+      }
     } catch (error) {
-      setRenewError(error instanceof Error ? error.message : 'Could not renew this permission.');
+      setRenewError(error instanceof Error ? error.message : 'Could not create the renewal request.');
     } finally {
       setIsSaving(false);
     }
@@ -328,14 +352,18 @@ export const ExpiringSoonPage: React.FC = () => {
               {renewError}
             </div>
           )}
+          <p className="text-slate-600">Send the creator a private 14-day link to approve or reject this renewal. The current permission end date will remain unchanged until the creator approves.</p>
+          <div className="rounded-md bg-slate-50 p-3 text-slate-600">
+            Current expiration: <span className="font-medium text-slate-900">{renewTarget ? formatDisplayDate(renewTarget.expirationDate) : ''}</span>
+          </div>
           <div>
             <label className="block font-medium text-slate-700 mb-1">
-              New Expiration Date *
+              Proposed New Expiration Date *
             </label>
             <input
               type="date"
               required
-              min={renewTarget?.startDate}
+              min={renewTarget ? addDaysToISODate(renewTarget.expirationDate, 1) : undefined}
               value={newExpirationDate}
               onChange={(e) => setNewExpirationDate(e.target.value)}
               className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none"
@@ -350,6 +378,8 @@ export const ExpiringSoonPage: React.FC = () => {
               className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
             />
           </div>
+          {renewalEmailSent && <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800">Renewal approval email sent successfully. The existing expiration date will change only after approval.</div>}
+          {renewalLink && <div className="space-y-2"><label className="block font-medium text-slate-700">Private renewal approval link</label><div className="flex gap-2"><input readOnly value={renewalLink} className="min-w-0 flex-1 rounded-md border border-slate-300 bg-slate-50 px-2 py-2 text-[11px] text-slate-700" /><button type="button" onClick={() => void navigator.clipboard.writeText(renewalLink)} className="rounded-md border border-slate-300 px-3 py-2 font-medium text-slate-700 hover:bg-slate-50">Copy</button></div></div>}
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
@@ -359,13 +389,13 @@ export const ExpiringSoonPage: React.FC = () => {
             >
               Cancel
             </button>
-            <button
+            {!renewalLink && <button
               type="submit"
               disabled={isSaving}
               className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
             >
-              {isSaving ? 'Saving…' : 'Update Expiration'}
-            </button>
+              {isSaving ? 'Sending…' : 'Send Renewal Request'}
+            </button>}
           </div>
         </form>
       </Modal>
