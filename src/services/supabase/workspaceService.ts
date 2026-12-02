@@ -85,6 +85,8 @@ export function createEmptyWorkspace(agencyName = 'My Agency'): WorkspaceState {
       expiringSoonWindowDays: 30,
       defaultTerritory: 'Worldwide',
       clearanceStrictMode: true,
+      emailRemindersEnabled: true,
+      emailReminderRecipients: [],
     },
   };
 }
@@ -263,6 +265,8 @@ const workspace: WorkspaceState = createEmptyWorkspace(organization.name);
     expiringSoonWindowDays: settings?.expiring_soon_window_days ?? 30,
     defaultTerritory: settings?.default_territory ?? 'Worldwide',
     clearanceStrictMode: settings?.clearance_strict_mode ?? true,
+    emailRemindersEnabled: settings?.email_reminders_enabled ?? true,
+    emailReminderRecipients: settings?.email_reminder_recipients ?? [],
   } as WorkspaceSettings;
 
   return workspace;
@@ -290,6 +294,8 @@ export async function saveWorkspaceSettingsRecord(
         expiring_soon_window_days: settings.expiringSoonWindowDays,
         default_territory: settings.defaultTerritory,
         clearance_strict_mode: settings.clearanceStrictMode,
+        email_reminders_enabled: settings.emailRemindersEnabled,
+        email_reminder_recipients: settings.emailReminderRecipients,
       },
       { onConflict: 'organization_id' }
     )
@@ -306,6 +312,10 @@ export async function saveWorkspaceSettingsRecord(
     defaultTerritory: data.default_territory ?? settings.defaultTerritory,
     clearanceStrictMode:
       data.clearance_strict_mode ?? settings.clearanceStrictMode,
+    emailRemindersEnabled:
+      data.email_reminders_enabled ?? settings.emailRemindersEnabled,
+    emailReminderRecipients:
+      data.email_reminder_recipients ?? settings.emailReminderRecipients,
   } as WorkspaceSettings;
 }
 
