@@ -18,7 +18,7 @@ import { StatusTag } from '../../ui/StatusTag';
 type ExpiryFilter = '7days' | 'threshold' | 'expired';
 
 export const ExpiringSoonPage: React.FC = () => {
-  const { state, updateUsageRight } = useWorkspace();
+  const { state } = useWorkspace();
   const expiryWindowDays = state.settings.expiringSoonWindowDays;
   const [filter, setFilter] = useState<ExpiryFilter>('threshold');
   const [renewTarget, setRenewTarget] = useState<UsageRight | null>(null);
