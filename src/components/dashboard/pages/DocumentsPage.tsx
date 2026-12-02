@@ -232,9 +232,10 @@ export const DocumentsPage: React.FC = () => {
               {filteredDocs.map((doc) => {
                 const client = state.clients.find((c) => c.id === doc.clientId);
                 const creator = state.creators.find((c) => c.id === doc.creatorId);
-                const linkedCount = state.usageRights.filter(
-                  (r) => r.documentId === doc.id || r.documentName === doc.fileName
-                ).length;
+                const linkedRights = state.usageRights.filter(
+                  (right) => right.documentId === doc.id || right.documentName === doc.fileName
+                );
+                const linkedCount = linkedRights.length;
 
                 return (
                   <tr key={doc.id} className="hover:bg-slate-50/80">
@@ -253,8 +254,20 @@ export const DocumentsPage: React.FC = () => {
                     <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">
                       {creator?.fullName ?? '—'}
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-slate-700 tabular-nums">
-                      {linkedCount} {linkedCount === 1 ? 'record' : 'records'}
+                    <td className="px-4 py-3.5 text-slate-700">
+                      <span className="font-mono tabular-nums">
+                        {linkedCount} {linkedCount === 1 ? 'record' : 'records'}
+                      </span>
+                      {linkedRights.length > 0 && (
+                        <div className="mt-1 space-y-1 text-[10px] text-slate-500">
+                          {linkedRights.map((right) => {
+                            const asset = state.contentAssets.find((item) => item.id === right.contentAssetId);
+                            return (
+                              <p key={right.id}>{asset?.title ?? 'Content asset'} · {right.permissionType}</p>
+                            );
+                          })}
+                        </div>
+                      )}
                     </td>
                     <td className="px-5 py-3.5 text-right font-mono text-[11px] text-slate-600 tabular-nums whitespace-nowrap">
                       {formatDisplayDate(doc.uploadedAt)}
