@@ -444,15 +444,16 @@
 }
 
 
-/* Eloqwnt-inspired editorial composition, retaining the CRM blue-and-white identity */
+/* Eloqwnt-inspired editorial composition, with a confident blue hero */
 .crm-marketing {
   --crm-blue: #315fce;
+  --crm-blue-deep: #244da9;
   --crm-navy: #172b4d;
-  --crm-pale: #f2f6fc;
+  --crm-pale: #f1f5fc;
 }
 .crm-marketing .crm-marketing-header {
   min-height:78px;
-  background:rgba(255,255,255,.96) !important;
+  background:rgba(255,255,255,.97) !important;
   border-bottom:1px solid #e5eaf2 !important;
   backdrop-filter:blur(12px);
 }
@@ -484,10 +485,10 @@
   overflow:hidden;
   border:0 !important;
   background:
-    radial-gradient(ellipse at 82% 28%,rgba(210,225,250,.64),transparent 48%),
-    radial-gradient(ellipse at 8% 90%,rgba(225,235,250,.7),transparent 45%),
-    linear-gradient(118deg,#f8faff 0%,#eef4fc 54%,#f7f9fd 100%) !important;
-  color:#172b4d;
+    radial-gradient(ellipse at 78% 28%,rgba(113,157,244,.35),transparent 47%),
+    radial-gradient(ellipse at 10% 92%,rgba(19,54,128,.38),transparent 44%),
+    linear-gradient(118deg,#214da9 0%,#315fce 54%,#2855b8 100%) !important;
+  color:#fff;
 }
 .crm-marketing .crm-hero::before {
   position:absolute;
@@ -495,10 +496,10 @@
   inset:0;
   content:"";
   pointer-events:none;
-  opacity:.24;
+  opacity:.18;
   background-image:
-    repeating-linear-gradient(0deg,rgba(45,78,125,.035) 0,rgba(45,78,125,.035) 1px,transparent 1px,transparent 4px),
-    repeating-linear-gradient(90deg,rgba(45,78,125,.025) 0,rgba(45,78,125,.025) 1px,transparent 1px,transparent 5px);
+    repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0,rgba(255,255,255,.07) 1px,transparent 1px,transparent 4px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0,rgba(255,255,255,.045) 1px,transparent 1px,transparent 5px);
 }
 .crm-marketing .crm-hero > div {
   min-height:inherit;
@@ -508,63 +509,63 @@
 }
 .crm-marketing .crm-hero > div > .grid { width:100%; }
 .crm-marketing .crm-hero-copy > p:first-child {
-  color:#315fce !important;
+  color:#dce8ff !important;
   font-size:10px;
   letter-spacing:.15em;
 }
-.crm-marketing .crm-hero-copy > p:first-child::before { background:#315fce; }
+.crm-marketing .crm-hero-copy > p:first-child::before { background:#dce8ff; }
 .crm-marketing .crm-hero h1 {
   max-width:10ch;
-  color:#172b4d !important;
+  color:#fff !important;
   font-size:clamp(3.5rem,6.3vw,6.35rem);
   line-height:.99;
   letter-spacing:-.078em;
   font-weight:600;
 }
-.crm-marketing .crm-hero-accent { color:#315fce; }
+.crm-marketing .crm-hero-accent { color:#cfe0ff; }
 .crm-marketing .crm-hero-copy > p:nth-of-type(2) {
   max-width:46ch;
-  color:#53647d !important;
+  color:rgba(247,250,255,.82) !important;
   font-size:14px;
   line-height:1.85;
 }
 .crm-marketing .crm-hero-copy > div button:first-child {
   min-height:48px;
   padding-inline:22px;
-  border:1px solid #315fce !important;
+  border:1px solid #fff !important;
   border-radius:4px;
-  background:#315fce !important;
-  color:#fff !important;
+  background:#fff !important;
+  color:#244da9 !important;
   box-shadow:none !important;
 }
-.crm-marketing .crm-hero-copy > div button:first-child:hover { background:#254eaf !important; }
+.crm-marketing .crm-hero-copy > div button:first-child:hover { background:#edf3ff !important; }
 .crm-marketing .crm-hero-copy > div button:nth-child(2) {
   min-height:48px;
-  border:1px solid #cbd6e5 !important;
+  border:1px solid rgba(255,255,255,.55) !important;
   border-radius:4px;
-  background:rgba(255,255,255,.72) !important;
-  color:#243a5d !important;
+  background:rgba(255,255,255,.07) !important;
+  color:#fff !important;
 }
 .crm-marketing .crm-hero-copy > div button:nth-child(2):hover {
-  border-color:#9eafd0 !important;
-  background:#fff !important;
+  border-color:#fff !important;
+  background:rgba(255,255,255,.14) !important;
 }
 .crm-marketing .crm-hero-copy > div:last-child {
-  border-color:#d5dfed !important;
-  color:#64748b !important;
+  border-color:rgba(255,255,255,.26) !important;
+  color:rgba(242,247,255,.78) !important;
 }
 .crm-marketing .crm-product-preview {
   border:1px solid rgba(213,223,237,.95) !important;
   border-radius:7px !important;
-  box-shadow:0 28px 80px rgba(34,59,99,.14) !important;
+  box-shadow:0 28px 80px rgba(9,27,68,.25) !important;
   transform:translateY(12px);
 }
 .crm-marketing .crm-product-preview > div:first-child { background:#f7f9fc !important; }
 .crm-marketing .crm-story-section { background:#fff !important; }
-.crm-marketing .crm-feature-section { background:#f5f7fb !important; }
+.crm-marketing .crm-feature-section { background:#f0f4fb !important; }
 .crm-marketing .crm-workflow-section { background:#fff !important; }
-.crm-marketing .crm-pricing-section { background:#f5f7fb !important; }
-.crm-marketing .crm-final-section { background:#eef4fc !important; }
+.crm-marketing .crm-pricing-section { background:#f0f4fb !important; }
+.crm-marketing .crm-final-section { background:#e7eefb !important; }
 .crm-marketing .crm-final-section button { background:#315fce !important; color:#fff !important; }
 .crm-marketing .crm-final-section button:hover { background:#254eaf !important; }
 @media(max-width:1023px) {
