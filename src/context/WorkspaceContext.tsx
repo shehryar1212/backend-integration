@@ -45,7 +45,9 @@ import {
   WorkspaceNotification,
   UsageRight,
   UsageRightVersion,
+  WorkspaceRole,
   WorkspaceSettings,
+  WorkspaceSummary,
 } from '../types/domain';
 import {
   computeEffectiveStatus,
@@ -56,6 +58,13 @@ import {
 
 interface WorkspaceContextValue {
   state: WorkspaceState;
+  currentRole: WorkspaceRole;
+  canWrite: boolean;
+  isAdmin: boolean;
+  isReadOnly: boolean;
+  isAuthenticatedWorkspace: boolean;
+  availableWorkspaces: WorkspaceSummary[];
+  switchWorkspace: (organizationId: string) => void;
   notifications: WorkspaceNotification[];
   unreadCount: number;
   notificationsLoading: boolean;
@@ -64,8 +73,8 @@ interface WorkspaceContextValue {
   markAllNotificationsRead: () => Promise<void>;
   // Clients
   addClient: (client: Omit<Client, 'id' | 'createdAt'>) => Promise<Client>;
-updateClient: (id: string, patch: Partial<Client>) => Promise<void>;
-deleteClient: (id: string) => Promise<void>;
+  updateClient: (id: string, patch: Partial<Client>) => Promise<void>;
+  deleteClient: (id: string) => Promise<void>;
   // Creators
   addCreator: (creator: Omit<Creator, 'id' | 'createdAt'>) => Promise<Creator>;
   updateCreator: (id: string, patch: Partial<Creator>) => Promise<void>;
@@ -115,6 +124,7 @@ interface WorkspaceProviderProps {
   initialState?: WorkspaceState;
   persistToLocalStorage?: boolean;
   persistToSupabase?: boolean;
+  onSwitchWorkspace?: (organizationId: string) => void;
 }
 
 export const WorkspaceProvider: React.FC<WorkspaceProviderProps> = ({
@@ -122,6 +132,7 @@ export const WorkspaceProvider: React.FC<WorkspaceProviderProps> = ({
   initialState,
   persistToLocalStorage = true,
   persistToSupabase = false,
+  onSwitchWorkspace,
 }) => {
   const [state, setState] = useState<WorkspaceState>(
     () => initialState ?? storageService.loadWorkspace()
@@ -164,6 +175,25 @@ export const WorkspaceProvider: React.FC<WorkspaceProviderProps> = ({
     }
   }, [state, persistToLocalStorage]);
 
+  const currentRole: WorkspaceRole = state.currentRole ?? 'owner_admin';
+  const canWrite = currentRole === 'owner_admin' || currentRole === 'account_manager';
+  const isAdmin = currentRole === 'owner_admin';
+  const isReadOnly = currentRole === 'media_buyer';
+  const availableWorkspaces = state.availableWorkspaces ?? [];
+
+  const switchWorkspace = useCallback(
+    (organizationId: string) => {
+      onSwitchWorkspace?.(organizationId);
+    },
+    [onSwitchWorkspace]
+  );
+
+  const requireWritePermission = () => {
+    if (!canWrite) {
+      throw new Error('Read-Only Media Buyer accounts cannot create, modify, or delete workspace records.');
+    }
+  };
+
   const appendActivity = (
     prev: WorkspaceState,
     action: string,
@@ -184,6 +214,7 @@ export const WorkspaceProvider: React.FC<WorkspaceProviderProps> = ({
   
 
 const addClient: WorkspaceContextValue['addClient'] = async (input) => {
+  requireWritePermission();
   if (persistToSupabase) {
     const newClient = await createClientRecord(input);
 
@@ -222,6 +253,7 @@ const addClient: WorkspaceContextValue['addClient'] = async (input) => {
 };
 
 const updateClient: WorkspaceContextValue['updateClient'] = async (id, patch) => {
+  requireWritePermission();
   if (persistToSupabase) {
     const updatedClient = await updateClientRecord(id, patch);
 
@@ -269,6 +301,7 @@ const updateClient: WorkspaceContextValue['updateClient'] = async (id, patch) =>
 };
 
 const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
+  requireWritePermission();
   if (persistToSupabase) {
     await deleteClientRecord(id);
   }
@@ -300,6 +333,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
 
 
   const addCreator: WorkspaceContextValue['addCreator'] = async (input) => {
+    requireWritePermission();
     if (persistToSupabase) {
       const newCreator = await createCreatorRecord(input);
       setState((prev) => ({
@@ -329,6 +363,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const updateCreator: WorkspaceContextValue['updateCreator'] = async (id, patch) => {
+    requireWritePermission();
     if (persistToSupabase) {
       const updatedCreator = await updateCreatorRecord(id, patch);
       setState((prev) => {
@@ -364,6 +399,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const deleteCreator: WorkspaceContextValue['deleteCreator'] = async (id) => {
+    requireWritePermission();
     const target = state.creators.find((creator) => creator.id === id);
     if (!target) {
       throw new Error('Creator could not be found in this workspace.');
@@ -397,6 +433,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const addContentAsset: WorkspaceContextValue['addContentAsset'] = async (input) => {
+    requireWritePermission();
     if (persistToSupabase) {
       const newAsset = await createContentAssetRecord(input);
       setState((prev) => ({
@@ -426,6 +463,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const updateContentAsset: WorkspaceContextValue['updateContentAsset'] = async (id, patch) => {
+    requireWritePermission();
     if (persistToSupabase) {
       const updatedAsset = await updateContentAssetRecord(id, patch);
       setState((prev) => {
@@ -461,6 +499,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const deleteContentAsset: WorkspaceContextValue['deleteContentAsset'] = async (id) => {
+    requireWritePermission();
     const target = state.contentAssets.find((asset) => asset.id === id);
     if (!target) {
       throw new Error('Content asset could not be found in this workspace.');
@@ -493,6 +532,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const addUsageRight: WorkspaceContextValue['addUsageRight'] = async (input) => {
+    requireWritePermission();
     const newRight = persistToSupabase
       ? await createUsageRightRecord(input)
       : {
@@ -518,6 +558,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const updateUsageRight: WorkspaceContextValue['updateUsageRight'] = async (id, patch) => {
+    requireWritePermission();
     const target = state.usageRights.find((right) => right.id === id);
     if (!target) throw new Error('Usage-rights record could not be found in this workspace.');
     const updatedRight = persistToSupabase
@@ -546,6 +587,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const deleteUsageRight: WorkspaceContextValue['deleteUsageRight'] = async (id) => {
+    requireWritePermission();
     const target = state.usageRights.find((right) => right.id === id);
     if (!target) throw new Error('Usage-rights record could not be found in this workspace.');
 
@@ -568,6 +610,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
     persistToSupabase ? getUsageRightVersionsRecord(id) : [];
 
   const addCampaign: WorkspaceContextValue['addCampaign'] = async (input) => {
+    requireWritePermission();
     const newCampaign = persistToSupabase
       ? await createCampaignRecord(input)
       : { ...input, id: createId('camp') };
@@ -580,6 +623,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const updateCampaign: WorkspaceContextValue['updateCampaign'] = async (id, patch) => {
+    requireWritePermission();
     const target = state.campaigns.find((campaign) => campaign.id === id);
     if (!target) throw new Error('Campaign could not be found in this workspace.');
 
@@ -604,6 +648,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const deleteCampaign: WorkspaceContextValue['deleteCampaign'] = async (id) => {
+    requireWritePermission();
     const target = state.campaigns.find((campaign) => campaign.id === id);
     if (!target) throw new Error('Campaign could not be found in this workspace.');
 
@@ -622,6 +667,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const addDocument: WorkspaceContextValue['addDocument'] = async (input, file) => {
+    requireWritePermission();
     const newDoc = persistToSupabase
       ? await createDocumentRecord(input, file)
       : {
@@ -652,6 +698,7 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
     persistToSupabase ? getDocumentAuditHistoryRecord(id) : Promise.resolve([]);
 
   const deleteDocument: WorkspaceContextValue['deleteDocument'] = async (id) => {
+    requireWritePermission();
     const target = state.documents.find((document) => document.id === id);
     if (!target) throw new Error('Document could not be found in this workspace.');
     if (
@@ -677,6 +724,9 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
   };
 
   const updateSettings: WorkspaceContextValue['updateSettings'] = async (patch) => {
+    if (!isAdmin) {
+      throw new Error('Only an Owner / Admin can update workspace settings.');
+    }
     if (persistToSupabase) {
       const savedSettings = await saveWorkspaceSettingsRecord({
         ...state.settings,
@@ -812,6 +862,13 @@ const deleteClient: WorkspaceContextValue['deleteClient'] = async (id) => {
 
   const value: WorkspaceContextValue = {
     state,
+    currentRole,
+    canWrite,
+    isAdmin,
+    isReadOnly,
+    isAuthenticatedWorkspace: persistToSupabase,
+    availableWorkspaces,
+    switchWorkspace,
     notifications,
     unreadCount,
     notificationsLoading,
