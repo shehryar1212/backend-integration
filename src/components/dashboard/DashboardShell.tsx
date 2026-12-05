@@ -218,14 +218,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-white border-r border-slate-200">
+    <div className="crm-sidebar flex h-full flex-col justify-between bg-white border-r border-slate-200">
       <div>
         {/* Brand Header */}
         <div className="flex h-14 items-center justify-between border-b border-slate-200 px-5">
           <button
             type="button"
             onClick={() => handleNavClick('overview')}
-            className="font-display text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap"
+            className="crm-brand font-display text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap"
           >
             Creator Rights Manager
           </button>
@@ -257,7 +257,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavClick(item.id)}
-                className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-medium transition-colors ${
+                aria-current={isActive ? "page" : undefined}\n                className={`crm-nav-item flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-medium transition-colors ${
                   isActive
                     ? 'bg-indigo-50 text-indigo-700'
                     : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
@@ -297,7 +297,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50/70 text-slate-900">
+    <div className="crm-app-shell flex min-h-screen bg-slate-50/70 text-slate-900">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-[248px] shrink-0">{sidebarContent}</aside>
 
@@ -320,7 +320,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       {/* Main Column */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
