@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Manrope", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
   color-scheme: light;
-  --crm-paper: #f4f3ef;
-  --crm-surface: #fbfaf7;
-  --crm-ink: #171816;
-  --crm-muted: #777a72;
-  --crm-line: #deded7;
-  --crm-accent: #d8f36a;
-  --crm-accent-ink: #20251a;
+  --crm-paper: #f7f9fc;
+  --crm-surface: #ffffff;
+  --crm-ink: #101828;
+  --crm-muted: #667085;
+  --crm-line: #e4eaf2;
+  --crm-accent: #2457d6;
+  --crm-accent-ink: #ffffff;
 }
 
 @layer base {
@@ -42,7 +42,7 @@
 
   ::selection {
     color: var(--crm-ink);
-    background: var(--crm-accent);
+    background: #dce7ff;
   }
 }
 
@@ -75,12 +75,12 @@
 }
 
 .crm-app-shell .crm-nav-item[aria-current="page"] {
-  background: var(--crm-accent) !important;
-  color: var(--crm-accent-ink) !important;
+  background: #eaf0ff !important;
+  color: var(--crm-accent) !important;
 }
 
 .crm-app-shell .crm-nav-item[aria-current="page"] svg {
-  color: var(--crm-accent-ink) !important;
+  color: var(--crm-accent) !important;
 }
 
 .crm-app-shell .crm-page-heading {
@@ -134,11 +134,11 @@
 }
 .crm-marketing #product .bg-indigo-600:hover,
 .crm-marketing .bg-indigo-600:hover {
-  background: #c8e65a !important;
+  background: #1947b8 !important;
 }
 .crm-marketing .text-indigo-700,
 .crm-marketing .text-indigo-600 {
-  color: #525d35 !important;
+  color: #2457d6 !important;
 }
 .crm-marketing .border-slate-200,
 .crm-marketing .border-slate-300 {
@@ -147,7 +147,7 @@
 .crm-marketing .bg-slate-50,
 .crm-marketing .bg-slate-50\/60,
 .crm-marketing .bg-slate-50\/70 {
-  background: #eeede7 !important;
+  background: #f1f5fb !important;
 }
 .crm-marketing h1,
 .crm-marketing h2 {
