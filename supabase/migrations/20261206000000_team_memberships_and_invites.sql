@@ -120,9 +120,41 @@ create policy memberships_restrict_direct_insert
   as restrictive
   for insert
   to authenticated
-  -- Membership rows are created only by SECURITY DEFINER workspace/invite RPCs.
--- Direct client inserts are blocked to prevent self-assigned workspace access.
-with check (false);
+  -- Use a SECURITY DEFINER helper to avoid querying the RLS-protected
+-- memberships table from its own INSERT policy. The advisory lock serializes
+-- first-member claims for the same organization.
+create or replace function public.is_first_org_membership(p_organization_id uuid)
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = pg_catalog, public
+as $function$
+begin
+  if p_organization_id is null then
+    return false;
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_organization_id::text, 0)
+  );
+
+  return not exists (
+    select 1
+      from public.memberships as existing_member
+     where existing_member.organization_id = p_organization_id
+  );
+end;
+$function$;
+
+revoke all on function public.is_first_org_membership(uuid) from public, anon;
+grant execute on function public.is_first_org_membership(uuid) to authenticated;
+
+with check (
+  user_id = auth.uid()
+  and role = 'owner_admin'
+  and public.is_first_org_membership(organization_id) is true
+);
 
 drop policy if exists memberships_restrict_direct_update on public.memberships;
 create policy memberships_restrict_direct_update
