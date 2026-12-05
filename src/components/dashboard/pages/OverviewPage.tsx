@@ -140,9 +140,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="crm-overview-page space-y-7">
       {/* Page Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="crm-overview-header flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
             Workspace Overview
@@ -175,7 +175,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate('content')}
-          className="rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-slate-300"
+          className="crm-metric-card rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-slate-300"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Total Content Records</span>
@@ -209,7 +209,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate('expiring')}
-          className="rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-amber-300"
+          className="crm-metric-card rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-amber-300"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Expiring Soon</span>
@@ -226,7 +226,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate('expiring')}
-          className="rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-red-300"
+          className="crm-metric-card rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-red-300"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Expired Permissions</span>
@@ -243,7 +243,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
 
       {/* Main Grid: Action Queue + Rights Breakdown */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-8 rounded-lg border border-slate-200 bg-white">
+        <div className="crm-overview-panel lg:col-span-8 rounded-lg border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Action Required</h2>
@@ -307,7 +307,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         </div>
 
         {/* Rights Status Breakdown */}
-        <div className="lg:col-span-4 rounded-lg border border-slate-200 bg-white p-5 flex flex-col justify-between">
+        <div className="crm-overview-panel lg:col-span-4 rounded-lg border border-slate-200 bg-white p-5 flex flex-col justify-between">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">Rights Status Breakdown</h2>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -351,7 +351,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
 
       {/* Bottom Row: Recently Added Content + Recent Activity */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 rounded-lg border border-slate-200 bg-white">
+        <div className="crm-overview-panel lg:col-span-7 rounded-lg border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
             <h2 className="text-sm font-semibold text-slate-900">Recently Added Content</h2>
             <button
