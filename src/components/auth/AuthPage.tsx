@@ -169,8 +169,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   }[mode];
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-12 flex items-center justify-center">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-sm">
+    <main className="crm-auth-page min-h-screen bg-slate-50 px-5 py-12 flex items-center justify-center">
+      <div className="crm-auth-panel w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-sm">
         <button
           type="button"
           onClick={onBack}
@@ -179,7 +179,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           ← Back to website
         </button>
 
-        <p className="text-sm font-semibold text-indigo-600">
+        <p className="crm-auth-brand text-sm font-semibold text-indigo-600">
           Creator Rights Manager
         </p>
 
