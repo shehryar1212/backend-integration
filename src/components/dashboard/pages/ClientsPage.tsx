@@ -380,7 +380,7 @@ const handleSave = async (e: React.FormEvent) => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="crm-module-page space-y-7">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
