@@ -114,13 +114,7 @@ create policy memberships_org_member_read
   to authenticated
   using (public.is_org_member(organization_id) is true);
 
-drop policy if exists memberships_restrict_direct_insert on public.memberships;
-create policy memberships_restrict_direct_insert
-  on public.memberships
-  as restrictive
-  for insert
-  to authenticated
-  -- Use a SECURITY DEFINER helper to avoid querying the RLS-protected
+-- Use a SECURITY DEFINER helper to avoid querying the RLS-protected
 -- memberships table from its own INSERT policy. The advisory lock serializes
 -- first-member claims for the same organization.
 create or replace function public.is_first_org_membership(p_organization_id uuid)
@@ -150,11 +144,17 @@ $function$;
 revoke all on function public.is_first_org_membership(uuid) from public, anon;
 grant execute on function public.is_first_org_membership(uuid) to authenticated;
 
-with check (
-  user_id = auth.uid()
-  and role = 'owner_admin'
-  and public.is_first_org_membership(organization_id) is true
-);
+drop policy if exists memberships_restrict_direct_insert on public.memberships;
+create policy memberships_restrict_direct_insert
+  on public.memberships
+  as restrictive
+  for insert
+  to authenticated
+  with check (
+    user_id = auth.uid()
+    and role = 'owner_admin'
+    and public.is_first_org_membership(organization_id) is true
+  );
 
 drop policy if exists memberships_restrict_direct_update on public.memberships;
 create policy memberships_restrict_direct_update
