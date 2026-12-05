@@ -228,3 +228,31 @@ export interface SparkCode {
   createdAt: string;
   updatedAt: string;
 }
+
+export type WorkspaceRole = 'owner_admin' | 'account_manager' | 'media_buyer';
+
+export interface WorkspaceMember {
+  userId: string;
+  email: string;
+  fullName: string;
+  role: WorkspaceRole;
+  joinedAt: string;
+  isCurrentUser: boolean;
+}
+
+export interface OrganizationInvite {
+  id: string;
+  email: string;
+  role: WorkspaceRole;
+  status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt?: string | null;
+}
+
+export interface WorkspaceSummary {
+  organizationId: string;
+  name: string;
+  role: WorkspaceRole;
+}
+
