@@ -164,7 +164,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
   return (
     <div className="crm-marketing min-h-screen bg-white text-slate-900">
       {/* Top Bar Contract: 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+      <header className="crm-marketing-header sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-3.5">
           {/* Zone 1: Single text element wordmark */}
           <a
@@ -305,10 +305,10 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
 
       <main id="top">
         {/* Hero Section */}
-        <section id="product" className="border-b border-slate-200 bg-slate-50/60">
+        <section id="product" className="crm-hero border-b border-slate-200 bg-slate-50/60">
           <div className="mx-auto max-w-7xl px-6 py-16 lg:py-24">
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
-              <div className="lg:col-span-5">
+              <div className="crm-hero-copy lg:col-span-5">
                 <p className="text-xs font-medium text-indigo-700">
                   Creator usage rights software for influencer and UGC agencies
                 </p>
@@ -348,7 +348,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
 
               {/* Polished Live Workspace Preview */}
               <div className="lg:col-span-7">
-                <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                <div className="crm-product-preview overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
                   <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
                     <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
                       <ShieldCheck className="h-4 w-4 text-indigo-600" />
@@ -476,7 +476,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         </section>
 
         {/* Problem Section */}
-        <section className="border-b border-slate-200 bg-white py-20">
+        <section className="crm-story-section border-b border-slate-200 bg-white py-20">
           <div className="mx-auto max-w-7xl px-6">
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
               <div className="lg:col-span-5">
@@ -536,7 +536,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         </section>
 
         {/* Features Section */}
-        <section id="features" className="border-b border-slate-200 bg-slate-50/50 py-20">
+        <section id="features" className="crm-feature-section border-b border-slate-200 bg-slate-50/50 py-20">
           <div className="mx-auto max-w-7xl px-6">
             <div className="max-w-2xl">
               <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
@@ -597,7 +597,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                 return (
                   <div
                     key={feature.title}
-                    className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6"
+                    className="crm-feature-card flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6"
                   >
                     <div>
                       <div className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-indigo-600">
@@ -635,7 +635,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         </section>
 
         {/* How It Works */}
-        <section className="border-b border-slate-200 bg-white py-20">
+        <section className="crm-workflow-section border-b border-slate-200 bg-white py-20">
           <div className="mx-auto max-w-7xl px-6">
             <div className="max-w-xl">
               <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -686,7 +686,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         </section>
 
         {/* Pricing Section */}
-        <section id="pricing" className="border-b border-slate-200 bg-slate-50/60 py-20">
+        <section id="pricing" className="crm-pricing-section border-b border-slate-200 bg-slate-50/60 py-20">
           <div className="mx-auto max-w-7xl px-6">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
@@ -801,7 +801,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         </section>
 
         {/* Final CTA */}
-        <section className="border-b border-slate-200 bg-white py-20">
+        <section className="crm-final-section border-b border-slate-200 bg-white py-20">
           <div className="mx-auto max-w-4xl px-6 text-center">
             <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
               Bring your creator content rights into one organized workspace.
