@@ -75,7 +75,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-  <div className="min-h-screen bg-white text-slate-900">
+  <div className="crm-features min-h-screen bg-white text-slate-900">
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-3.5">
         <a href="/" className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
