@@ -6,7 +6,9 @@ import {
   Creator,
   DocumentRecord,
   UsageRight,
+  WorkspaceRole,
   WorkspaceSettings,
+  WorkspaceSummary,
 } from '../types/domain';
 
 export interface WorkspaceState {
@@ -19,6 +21,8 @@ export interface WorkspaceState {
   activityLog: ActivityLogItem[];
   settings: WorkspaceSettings;
   readNotificationIds: string[];
+  currentRole?: WorkspaceRole;
+  availableWorkspaces?: WorkspaceSummary[];
 }
 
 export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
