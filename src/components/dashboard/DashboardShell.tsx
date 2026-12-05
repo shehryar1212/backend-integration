@@ -221,7 +221,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     <div className="crm-sidebar flex h-full flex-col justify-between bg-white border-r border-slate-200">
       <div>
         {/* Brand Header */}
-        <div className="flex h-14 items-center justify-between border-b border-slate-200 px-5">
+        <div className="flex h-[76px] items-center justify-between border-b border-slate-200 px-6">
           <button
             type="button"
             onClick={() => handleNavClick('overview')}
@@ -240,7 +240,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </div>
 
         {/* Workspace Identity */}
-        <div className="border-b border-slate-200 px-5 py-3">
+        <div className="crm-workspace-identity border-b border-slate-200 px-5 py-4">
           <p className="text-[11px] font-medium text-slate-400">Agency Workspace</p>
           <p className="mt-0.5 text-xs font-semibold text-slate-900 truncate">
             {state.settings.agencyName}
@@ -300,7 +300,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   return (
     <div className="crm-app-shell flex min-h-screen bg-slate-50/70 text-slate-900">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-[248px] shrink-0">{sidebarContent}</aside>
+      <aside className="hidden lg:block w-[264px] shrink-0">{sidebarContent}</aside>
 
       {/* Mobile Sidebar Overlay */}
       {mobileSidebarOpen && (
@@ -549,7 +549,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </header>
 
         {/* Main Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="crm-page-viewport flex-1">
           <div className="mx-auto max-w-7xl">{renderPage()}</div>
         </main>
       </div>
