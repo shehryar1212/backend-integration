@@ -1,30 +1,98 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --crm-paper: #f4f3ef;
+  --crm-surface: #fbfaf7;
+  --crm-ink: #171816;
+  --crm-muted: #777a72;
+  --crm-line: #deded7;
+  --crm-accent: #d8f36a;
+  --crm-accent-ink: #20251a;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    background: var(--crm-paper);
+    color: var(--crm-ink);
+  }
+
+  body {
+    background: var(--crm-paper);
+    color: var(--crm-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.045em;
   }
 
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
+  button:not(:disabled) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
 
-  button:not(:disabled) {
-    cursor: pointer;
+  ::selection {
+    color: var(--crm-ink);
+    background: var(--crm-accent);
   }
+}
 
-  button:disabled {
-    cursor: not-allowed;
+/* Shared editorial direction inspired by Eloqwnt's restrained, high-contrast identity. */
+.crm-app-shell {
+  background: var(--crm-paper) !important;
+  color: var(--crm-ink);
+}
+
+.crm-app-shell .crm-sidebar,
+.crm-app-shell .crm-topbar {
+  background: var(--crm-surface) !important;
+  border-color: var(--crm-line) !important;
+}
+
+.crm-app-shell .crm-sidebar {
+  box-shadow: 1px 0 0 rgba(23, 24, 22, 0.02);
+}
+
+.crm-app-shell .crm-brand {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+}
+
+.crm-app-shell .crm-nav-item {
+  border-radius: 3px !important;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.crm-app-shell .crm-nav-item[aria-current="page"] {
+  background: var(--crm-accent) !important;
+  color: var(--crm-accent-ink) !important;
+}
+
+.crm-app-shell .crm-nav-item[aria-current="page"] svg {
+  color: var(--crm-accent-ink) !important;
+}
+
+.crm-app-shell .crm-page-heading {
+  letter-spacing: -0.055em;
+}
+
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
