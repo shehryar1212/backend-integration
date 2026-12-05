@@ -178,7 +178,7 @@ const handleSave = async (e: React.FormEvent) => {
     const clientCampaigns = state.campaigns.filter((c) => c.clientId === selectedClient.id);
 
     return (
-      <div className="space-y-6">
+      <div className="crm-client-detail space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <button
