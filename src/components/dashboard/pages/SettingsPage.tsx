@@ -94,7 +94,7 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="crm-module-page max-w-4xl space-y-7">
       <div>
         <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
           Workspace Settings
