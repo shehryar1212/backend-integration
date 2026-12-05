@@ -269,3 +269,7 @@
   .crm-features .crm-features-hero h1 { font-size:clamp(3rem,12.5vw,4.3rem); }
   .crm-features .crm-features-grid-section > div,.crm-features .crm-features-workflow > div,.crm-features .crm-features-faq > div,.crm-features .crm-features-cta > div { padding-inline:20px; }
 }
+
+.crm-status-tag { border-radius:5px !important; padding:4px 7px !important; font-size:10px !important; font-weight:700 !important; letter-spacing:.01em; }
+.crm-status-tag svg { width:12px; height:12px; }
+.crm-marketing .crm-status-tag { border-radius:4px !important; }
