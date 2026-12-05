@@ -91,13 +91,13 @@ export const CreatorApprovalPage: React.FC = () => {
     : false;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10 sm:py-16">
+    <main className="crm-approval-page min-h-screen bg-slate-50 px-4 py-10 sm:py-16">
       <div className="mx-auto w-full max-w-2xl">
-        <div className="mb-6 flex items-center justify-center gap-2 text-indigo-700">
+        <div className="crm-approval-brand mb-6 flex items-center justify-center gap-2 text-indigo-700">
           <ShieldCheck className="h-6 w-6" />
           <span className="text-sm font-semibold tracking-wide">Creator Rights Manager</span>
         </div>
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <section className="crm-approval-panel rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           {loading ? (
             <div className="py-12 text-center text-sm text-slate-500">Loading approval request…</div>
           ) : error && !request ? (
