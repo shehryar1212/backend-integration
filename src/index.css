@@ -96,3 +96,76 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Public site: editorial layout, strong typography and restrained contrast. */
+.crm-marketing {
+  background: var(--crm-paper) !important;
+  color: var(--crm-ink);
+}
+.crm-marketing header,
+.crm-marketing footer {
+  background: var(--crm-surface) !important;
+  border-color: var(--crm-line) !important;
+}
+.crm-marketing header a,
+.crm-marketing footer a {
+  color: var(--crm-ink);
+}
+.crm-marketing #product {
+  background: var(--crm-paper) !important;
+  border-color: var(--crm-line) !important;
+}
+.crm-marketing #product h1 {
+  max-width: 11ch;
+  font-size: clamp(3.1rem, 6.4vw, 6.25rem);
+  line-height: .98;
+  letter-spacing: -.075em;
+  font-weight: 650;
+}
+.crm-marketing #product > div {
+  padding-top: clamp(4.5rem, 9vw, 8.5rem);
+  padding-bottom: clamp(4.5rem, 9vw, 8.5rem);
+}
+.crm-marketing #product .bg-indigo-600,
+.crm-marketing .bg-indigo-600 {
+  background: var(--crm-accent) !important;
+  color: var(--crm-accent-ink) !important;
+}
+.crm-marketing #product .bg-indigo-600:hover,
+.crm-marketing .bg-indigo-600:hover {
+  background: #c8e65a !important;
+}
+.crm-marketing .text-indigo-700,
+.crm-marketing .text-indigo-600 {
+  color: #525d35 !important;
+}
+.crm-marketing .border-slate-200,
+.crm-marketing .border-slate-300 {
+  border-color: var(--crm-line) !important;
+}
+.crm-marketing .bg-slate-50,
+.crm-marketing .bg-slate-50\/60,
+.crm-marketing .bg-slate-50\/70 {
+  background: #eeede7 !important;
+}
+.crm-marketing h1,
+.crm-marketing h2 {
+  letter-spacing: -.06em;
+}
+.crm-marketing section {
+  border-color: var(--crm-line) !important;
+}
+.crm-marketing .rounded-lg,
+.crm-marketing .rounded-md {
+  border-radius: 4px !important;
+}
+.crm-marketing input,
+.crm-marketing textarea {
+  border-radius: 3px !important;
+}
+@media (max-width: 640px) {
+  .crm-marketing #product h1 {
+    font-size: clamp(2.9rem, 13vw, 4.5rem);
+  }
+}
