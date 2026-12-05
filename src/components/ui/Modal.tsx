@@ -38,10 +38,10 @@ export const Modal: React.FC<ModalProps> = ({
       onClick={onClose}
     >
       <div
-        className={`relative flex max-h-[90vh] w-full ${maxWidthClass} flex-col rounded-xl border border-slate-200 bg-white shadow-2xl`}
+        className={`crm-ui-modal relative flex max-h-[90vh] w-full ${maxWidthClass} flex-col rounded-xl border border-slate-200 bg-white shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+        <div className="crm-ui-modal-header flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
           <div className="min-w-0">
             <h2 id="modal-title" className="truncate text-base font-semibold tracking-tight text-slate-900">
               {title}
@@ -59,7 +59,7 @@ export const Modal: React.FC<ModalProps> = ({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className="crm-ui-modal-body overflow-y-auto px-6 py-5">{children}</div>
       </div>
     </div>
   );
