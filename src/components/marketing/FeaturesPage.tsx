@@ -116,7 +116,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
     </header>
 
     <main>
-      <section className="border-b border-slate-200 bg-slate-50/60">
+      <section className="crm-features-hero border-b border-slate-200 bg-slate-50/60">
         <div className="mx-auto max-w-4xl px-6 py-16 lg:py-20">
           <p className="text-xs font-medium text-indigo-700">
             Creator usage rights software for influencer and UGC agencies
@@ -148,7 +148,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
         </div>
       </section>
 
-      <section aria-labelledby="features-heading" className="py-16 sm:py-20">
+      <section aria-labelledby="features-heading" className="crm-features-grid-section py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="max-w-2xl">
             <h2 id="features-heading" className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -164,7 +164,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
               const Icon = feature.icon;
 
               return (
-                <article key={feature.title} className="rounded-lg border border-slate-200 bg-white p-6">
+                <article key={feature.title} className="crm-feature-card rounded-lg border border-slate-200 bg-white p-6">
                   <div className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-indigo-600">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </div>
@@ -185,7 +185,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
         </div>
       </section>
 
-      <section className="border-y border-slate-200 bg-slate-50/60 py-14">
+      <section className="crm-features-workflow border-y border-slate-200 bg-slate-50/60 py-14">
         <div className="mx-auto max-w-4xl px-6">
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
             How the rights workflow fits together
@@ -199,7 +199,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
         </div>
       </section>
 
-      <section aria-labelledby="faq-heading" className="border-t border-slate-200 bg-slate-50/60 py-16">
+      <section aria-labelledby="faq-heading" className="crm-features-faq border-t border-slate-200 bg-slate-50/60 py-16">
         <div className="mx-auto max-w-4xl px-6">
           <h2 id="faq-heading" className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Frequently asked questions
@@ -229,7 +229,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
         </div>
       </section>
 
-      <section className="py-16">
+      <section className="crm-features-cta py-16">
         <div className="mx-auto max-w-4xl px-6 text-center">
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Know what each creator asset is cleared for.
