@@ -55,7 +55,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [infoModal, setInfoModal] = useState<InfoModalType>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
-  const [contactForm, setContactForm] = useState({ name: '', email: '', agency: '', message: '' });
+  const [contactForm, setContactForm] = useState({ name: '', email: '', agency: '', companyType: '', creatorVolume: '', message: '' });
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [contactSubmitting, setContactSubmitting] = useState(false);
   const [contactError, setContactError] = useState('');
@@ -130,7 +130,13 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
     const name = contactForm.name.trim();
     const email = contactForm.email.trim();
     const agency = contactForm.agency.trim();
-    const message = contactForm.message.trim();
+    const companyType = contactForm.companyType.trim();
+    const creatorVolume = contactForm.creatorVolume.trim();
+    const message = [
+      contactForm.message.trim(),
+      companyType ? `Company type: ${companyType}` : '',
+      creatorVolume ? `Creators managed: ${creatorVolume}` : '',
+    ].filter(Boolean).join('\n\n');
 
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setContactError('Please enter your name and a valid work email address.');
@@ -313,10 +319,10 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                   Creator usage rights software for influencer and UGC agencies
                 </p>
                 <h1 className="mt-3 font-display text-[clamp(2.15rem,3.6vw,3.15rem)] font-bold leading-[1.12] tracking-tight text-slate-900 [text-wrap:balance]">
-                  Know exactly where your <span className="crm-hero-accent">creator content</span> can be used.
+                  Know which creator content is cleared for your next campaign.
                 </h1>
                 <p className="mt-5 text-base leading-relaxed text-slate-600">
-                  Creator Rights Manager is creator usage rights software for influencer and UGC agencies. Organize creator agreements, UGC content, usage permissions and license expiration dates in one workspace, then review recorded rights before content is used in a campaign.
+                  Keep creator permissions, licensing dates, content records, and platform authorizations together. Check the rights information your team has recorded before content goes live or a campaign launches.
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -325,15 +331,15 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                     onClick={() => onOpenAuth('signup')}
                     className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
                   >
-                    <span>Get started</span>
+                    <span>Start free</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => onEnterDashboard('overview')}
+                    onClick={() => { setContactSubmitted(false); setContactError(''); setInfoModal('contact'); }}
                     className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
                   >
-                    <span>Explore dashboard</span>
+                    <span>Request a walkthrough</span>
                   </button>
                 </div>
 
@@ -685,6 +691,22 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
           </div>
         </section>
 
+        {/* Rights and legal clarity */}
+        <section className="border-b border-slate-200 bg-slate-50/60 py-16">
+          <div className="mx-auto grid max-w-7xl gap-5 px-6 md:grid-cols-[0.8fr_1.2fr] md:items-start">
+            <div>
+              <p className="text-xs font-medium text-indigo-700">Clear records. Clear responsibility.</p>
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                Your team stays in control of rights decisions.
+              </h2>
+            </div>
+            <div className="space-y-3 text-sm leading-relaxed text-slate-600">
+              <p>Creator Rights Manager records the permissions, licensing terms, evidence, and authorization details your team enters. It does not independently verify agreements, obtain permissions, grant usage rights, or provide legal approval.</p>
+              <p>Campaign checks reflect the information recorded in your workspace. Your agency remains responsible for confirming the underlying agreements and obtaining appropriate legal advice before use.</p>
+            </div>
+          </div>
+        </section>
+
         {/* Pricing Section */}
         <section id="pricing" className="crm-pricing-section border-b border-slate-200 bg-slate-50/60 py-20">
           <div className="mx-auto max-w-7xl px-6">
@@ -807,15 +829,15 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               Bring your creator content rights into one organized workspace.
             </h2>
             <p className="mt-3 text-sm text-slate-600">
-              Explore the interactive workspace with sample US, UK, and Australian agency data.
+              Create an account to organize your creator rights records, or request a walkthrough of the workflow.
             </p>
             <div className="mt-7 flex justify-center">
               <button
                 type="button"
-                onClick={() => onEnterDashboard('overview')}
+                onClick={() => onOpenAuth('signup')}
                 className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap"
               >
-                <span>Start managing your content rights</span>
+                <span>Start free</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
@@ -1044,7 +1066,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         isOpen={infoModal === 'contact'}
         onClose={() => setInfoModal(null)}
         title="Contact Creator Rights Manager"
-        subtitle="Send a message to the Creator Rights Manager team."
+        subtitle="Tell us a little about your team. We’ll follow up about a product walkthrough."
       >
         {contactSubmitted ? (
           <div className="space-y-4 text-xs">
@@ -1106,12 +1128,42 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               />
             </div>
             <div>
+              <label className="block font-medium text-slate-700 mb-1">Company Type</label>
+              <select
+                value={contactForm.companyType}
+                onChange={(e) => setContactForm({ ...contactForm, companyType: e.target.value })}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+              >
+                <option value="">Select your company type</option>
+                <option value="UGC agency">UGC agency</option>
+                <option value="Influencer marketing agency">Influencer marketing agency</option>
+                <option value="Performance marketing agency">Performance marketing agency</option>
+                <option value="Brand / in-house team">Brand / in-house team</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">Creators managed</label>
+              <select
+                value={contactForm.creatorVolume}
+                onChange={(e) => setContactForm({ ...contactForm, creatorVolume: e.target.value })}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+              >
+                <option value="">Select a range</option>
+                <option value="1-10">1–10</option>
+                <option value="11-50">11–50</option>
+                <option value="51-150">51–150</option>
+                <option value="151-500">151–500</option>
+                <option value="500+">500+</option>
+              </select>
+            </div>
+            <div>
               <label className="block font-medium text-slate-700 mb-1">How can we help?</label>
               <textarea
                 rows={3}
                 value={contactForm.message}
                 onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                placeholder="Tell us about your creator volume and brand clients..."
+                placeholder="What would you like to improve about your rights workflow?"
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
               />
             </div>
