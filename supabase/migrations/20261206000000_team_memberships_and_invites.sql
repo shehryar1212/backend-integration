@@ -23,6 +23,9 @@ alter table public.memberships
 
 alter table public.memberships
   drop constraint if exists memberships_role_check;
+update public.memberships
+set role = 'owner_admin'
+where role = 'owner';
 
 alter table public.memberships
   add constraint memberships_role_check
