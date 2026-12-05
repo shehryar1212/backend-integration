@@ -236,3 +236,36 @@
 .crm-app-shell .crm-topbar img { border-radius:6px; }
 .crm-app-shell .crm-topbar [class*="shadow-lg"] { border-color:var(--crm-line); border-radius:9px; box-shadow:0 18px 44px rgba(20,40,78,.12); }
 .crm-app-shell .crm-topbar [class*="shadow-lg"] button:hover { background:#f4f7fd; }
+
+
+.crm-features .crm-features-hero { background:linear-gradient(180deg,#f5f8ff 0%,#fff 100%) !important; }
+.crm-features .crm-features-hero > div { max-width:1440px; padding:clamp(76px,9vw,122px) clamp(22px,5vw,72px); }
+.crm-features .crm-features-hero > div > p:first-child { color:var(--crm-blue); font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+.crm-features .crm-features-hero h1 { max-width:11ch; margin-top:24px; font-size:clamp(3.2rem,6.2vw,5.8rem); line-height:1; letter-spacing:-.075em; }
+.crm-features .crm-features-hero > div > p:nth-of-type(2) { max-width:54ch; margin-top:25px; font-size:15px; line-height:1.85; color:#66758d; }
+.crm-features .crm-features-grid-section { padding-block:clamp(70px,8vw,112px); }
+.crm-features .crm-features-grid-section > div,.crm-features .crm-features-workflow > div,.crm-features .crm-features-faq > div,.crm-features .crm-features-cta > div { max-width:1440px; padding-inline:clamp(22px,5vw,72px); }
+.crm-features .crm-features-grid-section h2,.crm-features .crm-features-workflow h2,.crm-features .crm-features-faq h2,.crm-features .crm-features-cta h2 { font-size:clamp(2.15rem,4vw,3.7rem); line-height:1.05; }
+.crm-features .crm-features-grid-section > div > div:first-child p { margin-top:17px; font-size:14px; line-height:1.85; }
+.crm-features .crm-feature-card { min-height:265px; padding:28px !important; border-color:var(--crm-line) !important; border-radius:9px !important; transition:transform 180ms ease,border-color 180ms ease,box-shadow 180ms ease; }
+.crm-features .crm-feature-card:hover { transform:translateY(-4px); border-color:#b8c9eb !important; box-shadow:0 16px 34px rgba(30,61,115,.08); }
+.crm-features .crm-feature-card h3 { font-size:16px; }
+.crm-features .crm-feature-card p { font-size:12px; line-height:1.8; }
+.crm-features .crm-features-workflow { background:#f5f8fd !important; padding-block:clamp(64px,7vw,100px); }
+.crm-features .crm-features-workflow ol { max-width:860px; margin-top:28px; border-top:1px solid var(--crm-line); }
+.crm-features .crm-features-workflow li { padding-block:19px; border-bottom:1px solid var(--crm-line); font-size:13px; line-height:1.8; }
+.crm-features .crm-features-faq { background:#fff !important; padding-block:clamp(68px,8vw,108px); }
+.crm-features .crm-features-faq > div > div { margin-top:32px; border-color:var(--crm-line); }
+.crm-features .crm-features-faq article { padding-block:21px; }
+.crm-features .crm-features-faq h3 { font-size:14px; }
+.crm-features .crm-features-faq p { max-width:85ch; font-size:12px; line-height:1.85; }
+.crm-features .crm-features-cta { background:#102448; color:#fff; padding-block:clamp(68px,8vw,108px); }
+.crm-features .crm-features-cta h2,.crm-features .crm-features-cta p { color:#fff !important; }
+.crm-features .crm-features-cta h2 { max-width:14ch; margin-inline:auto; }
+.crm-features .crm-features-cta p { margin-top:18px; font-size:14px; color:#d3def1 !important; }
+.crm-features footer { background:#fff !important; }
+@media(max-width:640px) {
+  .crm-features .crm-features-hero > div { padding:68px 20px; }
+  .crm-features .crm-features-hero h1 { font-size:clamp(3rem,12.5vw,4.3rem); }
+  .crm-features .crm-features-grid-section > div,.crm-features .crm-features-workflow > div,.crm-features .crm-features-faq > div,.crm-features .crm-features-cta > div { padding-inline:20px; }
+}
