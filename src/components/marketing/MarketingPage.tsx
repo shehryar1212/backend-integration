@@ -313,7 +313,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                   Creator usage rights software for influencer and UGC agencies
                 </p>
                 <h1 className="mt-3 font-display text-[clamp(2.15rem,3.6vw,3.15rem)] font-bold leading-[1.12] tracking-tight text-slate-900 [text-wrap:balance]">
-                  Know exactly where your creator content can be used.
+                  Know exactly where your <span className="crm-hero-accent">creator content</span> can be used.
                 </h1>
                 <p className="mt-5 text-base leading-relaxed text-slate-600">
                   Creator Rights Manager is creator usage rights software for influencer and UGC agencies. Organize creator agreements, UGC content, usage permissions and license expiration dates in one workspace, then review recorded rights before content is used in a campaign.
