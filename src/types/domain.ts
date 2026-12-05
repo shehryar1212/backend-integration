@@ -154,6 +154,15 @@ export interface DocumentRecord {
   storagePath?: string | null;
 }
 
+export interface DocumentAuditEntry {
+  id: string;
+  action: 'CREATE' | 'UPDATE' | 'DELETE';
+  entityLabel: string;
+  actorId: string | null;
+  createdAt: string;
+  details: Record<string, unknown>;
+}
+
 export interface ActivityLogItem {
   id: string;
   action: string;
@@ -169,6 +178,8 @@ export interface WorkspaceSettings {
   expiringSoonWindowDays: number;
   defaultTerritory: Territory;
   clearanceStrictMode: boolean;
+  emailRemindersEnabled: boolean;
+  emailReminderRecipients: string[];
 }
 
 export interface AssetClearanceCheck {
@@ -195,7 +206,53 @@ export type DashboardPage =
   | 'creators'
   | 'content'
   | 'rights'
+  | 'spark-codes'
   | 'campaigns'
   | 'expiring'
   | 'documents'
   | 'settings';
+
+
+export type SparkCodeStatus = 'Active' | 'Expired' | 'Revoked';
+
+export interface SparkCode {
+  id: string;
+  contentAssetId: string;
+  usageRightId: string;
+  code: string;
+  startDate: string;
+  expirationDate: string;
+  durationDays: number;
+  status: SparkCodeStatus;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type WorkspaceRole = 'owner_admin' | 'account_manager' | 'media_buyer';
+
+export interface WorkspaceMember {
+  userId: string;
+  email: string;
+  fullName: string;
+  role: WorkspaceRole;
+  joinedAt: string;
+  isCurrentUser: boolean;
+}
+
+export interface OrganizationInvite {
+  id: string;
+  email: string;
+  role: WorkspaceRole;
+  status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt?: string | null;
+}
+
+export interface WorkspaceSummary {
+  organizationId: string;
+  name: string;
+  role: WorkspaceRole;
+}
+

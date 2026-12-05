@@ -7,8 +7,11 @@ import { AuthPage } from './components/auth/AuthPage';
 import { WorkspaceProvider } from './context/WorkspaceContext';
 import { DashboardPage } from './types/domain';
 import { loadWorkspace } from './services/supabase/workspaceService';
+import { setActiveOrganizationId } from './services/supabase/teamService';
 import { supabase } from './lib/supabaseClient';
 import { WorkspaceState } from './data/seedData';
+import { CreatorApprovalPage } from './components/public/CreatorApprovalPage';
+import { TeamInvitePage } from './components/public/TeamInvitePage';
 
 type AuthMode = 'signup' | 'signin' | 'reset';
 interface AuthenticatedDashboardProps {
@@ -25,6 +28,7 @@ function AuthenticatedDashboard({
   onLogOut,
 }: AuthenticatedDashboardProps) {
   const [workspace, setWorkspace] = useState<WorkspaceState | null>(null);
+  const [workspaceNonce, setWorkspaceNonce] = useState(0);
   const [error, setError] = useState('');
   const [signOutError, setSignOutError] = useState('');
 
@@ -55,7 +59,13 @@ function AuthenticatedDashboard({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [workspaceNonce]);
+
+  const handleSwitchWorkspace = (organizationId: string) => {
+    setActiveOrganizationId(organizationId);
+    setWorkspace(null);
+    setWorkspaceNonce((n) => n + 1);
+  };
 
   if (error) {
     return (
@@ -84,7 +94,7 @@ function AuthenticatedDashboard({
                 );
               }
             }}
-            className="mt-6 rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white"
+            className="mt-6 rounded-md bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
           >
             Return to website
           </button>
@@ -105,11 +115,12 @@ function AuthenticatedDashboard({
 
   return (
     <WorkspaceProvider
-  key="authenticated-workspace"
-  initialState={workspace}
-  persistToLocalStorage={false}
-  persistToSupabase={true}
->
+      key={`authenticated-workspace-${workspaceNonce}`}
+      initialState={workspace}
+      persistToLocalStorage={false}
+      persistToSupabase={true}
+      onSwitchWorkspace={handleSwitchWorkspace}
+    >
       <DashboardShell
         activePage={activePage}
         onSelectPage={onSelectPage}
@@ -121,6 +132,10 @@ function AuthenticatedDashboard({
 }
 
 export default function App() {
+  const isCreatorApprovalPage = window.location.pathname === '/creator-approval';
+  const [isTeamInvitePage, setIsTeamInvitePage] = useState(
+    () => window.location.pathname === '/team-invite'
+  );
   const isPasswordReset = window.location.pathname === '/reset-password';
   const isFeaturesPage = window.location.pathname === '/features';
   const publicView = isFeaturesPage ? 'features' : 'marketing';
@@ -160,25 +175,25 @@ export default function App() {
     updateMeta('meta[name="twitter:description"]', description);
   }, [isFeaturesPage]);
 
-    const [view, setView] = useState<
-  'marketing' | 'features' | 'demo' | 'dashboard' | 'auth' | 'checking'
->(isPasswordReset ? 'auth' : publicView);
+  const [view, setView] = useState<
+    'marketing' | 'features' | 'demo' | 'dashboard' | 'auth' | 'checking'
+  >(isPasswordReset ? 'auth' : publicView);
 
-   const [authMode, setAuthMode] = useState<AuthMode>(
+  const [authMode, setAuthMode] = useState<AuthMode>(
     isPasswordReset ? 'reset' : 'signup'
-    );
+  );
   const [dashboardPage, setDashboardPage] =
-  useState<DashboardPage>(() => {
-    return (
-      (sessionStorage.getItem('dashboardPage') as DashboardPage) ||
-      'overview'
-    );
-  });
+    useState<DashboardPage>(() => {
+      return (
+        (sessionStorage.getItem('dashboardPage') as DashboardPage) ||
+        'overview'
+      );
+    });
 
-const selectDashboardPage = (page: DashboardPage) => {
-  sessionStorage.setItem('dashboardPage', page);
-  setDashboardPage(page);
-};
+  const selectDashboardPage = (page: DashboardPage) => {
+    sessionStorage.setItem('dashboardPage', page);
+    setDashboardPage(page);
+  };
 
   const enterDashboard = (page: DashboardPage = 'overview') => {
     setDashboardPage(page);
@@ -191,37 +206,38 @@ const selectDashboardPage = (page: DashboardPage) => {
     setView('auth');
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
+
   useEffect(() => {
-  let mounted = true;
+    let mounted = true;
 
-  const {
-    data: { subscription },
-  } = supabase.auth.onAuthStateChange((event, session) => {
-    if (!mounted) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted || isTeamInvitePage) return;
 
-    if (event === 'SIGNED_OUT') {
-      sessionStorage.removeItem('dashboardPage');
-      setView(publicView);
-    } else if (session && !isPasswordReset) {
-      setView('dashboard');
-    }
-  });
+      if (event === 'SIGNED_OUT') {
+        sessionStorage.removeItem('dashboardPage');
+        setView(publicView);
+      } else if (session && !isPasswordReset) {
+        setView('dashboard');
+      }
+    });
 
-  supabase.auth.getSession().then(({ data: { session }, error }) => {
-    if (!mounted || isPasswordReset) return;
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (!mounted || isPasswordReset || isCreatorApprovalPage || isTeamInvitePage) return;
 
-    if (error) {
-      console.error('Session check failed:', error.message);
-    }
+      if (error) {
+        console.error('Session check failed:', error.message);
+      }
 
-    setView(session ? 'dashboard' : publicView);
-  });
+      setView(session ? 'dashboard' : publicView);
+    });
 
-  return () => {
-    mounted = false;
-    subscription.unsubscribe();
-  };
-}, [isPasswordReset, publicView]);
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [isPasswordReset, isCreatorApprovalPage, isTeamInvitePage, publicView]);
 
   const exitToMarketing = () => {
     setView(publicView);
@@ -229,11 +245,11 @@ const selectDashboardPage = (page: DashboardPage) => {
   };
 
   const handleAuthenticated = () => {
-  sessionStorage.setItem('dashboardPage', 'overview');
-  setDashboardPage('overview');
-  setView('dashboard');
-  window.scrollTo({ top: 0, behavior: 'auto' });
-};
+    sessionStorage.setItem('dashboardPage', 'overview');
+    setDashboardPage('overview');
+    setView('dashboard');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -243,11 +259,34 @@ const selectDashboardPage = (page: DashboardPage) => {
       throw error;
     }
 
+    setActiveOrganizationId(null);
     sessionStorage.removeItem('dashboardPage');
     setView(publicView);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
-if (view === 'checking') {
+
+  if (isCreatorApprovalPage) {
+    return <CreatorApprovalPage />;
+  }
+
+  if (isTeamInvitePage) {
+    return (
+      <TeamInvitePage
+        onJoined={() => {
+          window.history.replaceState({}, '', '/');
+          setIsTeamInvitePage(false);
+          handleAuthenticated();
+        }}
+        onGoToWebsite={() => {
+          window.history.replaceState({}, '', '/');
+          setIsTeamInvitePage(false);
+          setView('marketing');
+        }}
+      />
+    );
+  }
+
+  if (view === 'checking') {
   return (
     <main className="min-h-screen flex items-center justify-center bg-slate-50">
       <p className="text-sm text-slate-500">

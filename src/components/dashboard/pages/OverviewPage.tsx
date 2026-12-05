@@ -39,24 +39,77 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
       Incomplete: 0,
     };
 
-    const upcoming = state.usageRights
+    const actionItems = state.usageRights
       .map((right) => {
         const status = computeEffectiveStatus(right, windowDays, REFERENCE_TODAY);
         counts[status] += 1;
         const asset = state.contentAssets.find((a) => a.id === right.contentAssetId);
         const creator = state.creators.find((c) => c.id === right.creatorId);
         const client = state.clients.find((c) => c.id === right.clientId);
+        const daysLeft = daysUntil(right.expirationDate, REFERENCE_TODAY);
+        if (!['Expired', 'Expiring Soon', 'Pending Approval', 'Restricted', 'Incomplete'].includes(status)) {
+          return null;
+        }
+        const priority: Record<string, number> = {
+          Expired: 0,
+          'Expiring Soon': 1,
+          'Pending Approval': 2,
+          Incomplete: 3,
+          Restricted: 4,
+        };
+        const action = status === 'Expired'
+          ? 'Start renewal'
+          : status === 'Expiring Soon'
+            ? 'Review renewal'
+            : status === 'Pending Approval'
+              ? 'Check approval'
+              : status === 'Incomplete'
+                ? 'Complete record'
+                : 'Review restrictions';
+        const detail = status === 'Expired'
+          ? `Expired ${Math.abs(daysLeft)} day(s) ago`
+          : status === 'Expiring Soon'
+            ? `Expires ${formatDisplayDate(right.expirationDate)} · ${daysLeft} day(s) left`
+            : status === 'Pending Approval'
+              ? 'Creator approval is still pending'
+              : status === 'Incomplete'
+                ? 'Required permission details or evidence are missing'
+                : right.usageRestrictions || 'This permission is marked as restricted';
         return {
-          right,
+          id: right.id,
+          title: asset?.title ?? 'Unknown Asset',
+          subtitle: `${creator?.fullName ?? 'Unknown Creator'} · ${client?.brandName ?? 'Unknown Client'}`,
           status,
-          daysLeft: daysUntil(right.expirationDate, REFERENCE_TODAY),
-          assetTitle: asset?.title ?? 'Unknown Asset',
-          creatorName: creator?.fullName ?? 'Unknown Creator',
-          clientName: client?.brandName ?? 'Unknown Client',
+          detail,
+          action,
+          targetPage: status === 'Expired' || status === 'Expiring Soon' ? 'expiring' as DashboardPage : 'rights' as DashboardPage,
+          priority: priority[status],
+          daysLeft,
         };
       })
-      .filter((item) => item.status === 'Expiring Soon' || item.status === 'Expired')
-      .sort((a, b) => a.daysLeft - b.daysLeft);
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    const assetsWithoutRights = state.contentAssets
+      .filter((asset) => !state.usageRights.some((right) => right.contentAssetId === asset.id))
+      .map((asset) => {
+        const creator = state.creators.find((item) => item.id === asset.creatorId);
+        const client = state.clients.find((item) => item.id === asset.clientId);
+        return {
+          id: `missing-${asset.id}`,
+          title: asset.title,
+          subtitle: `${creator?.fullName ?? 'Unknown Creator'} · ${client?.brandName ?? 'Unknown Client'}`,
+          status: 'No Rights Recorded' as const,
+          detail: 'No usage-rights record is linked to this content',
+          action: 'Add usage rights',
+          targetPage: 'rights' as DashboardPage,
+          priority: 5,
+          daysLeft: Number.MAX_SAFE_INTEGER,
+        };
+      });
+
+    const prioritizedActions = [...actionItems, ...assetsWithoutRights]
+      .sort((a, b) => a.priority - b.priority || a.daysLeft - b.daysLeft)
+      .slice(0, 8);
 
     const recentAssets = [...state.contentAssets]
       .sort((a, b) => b.dateAdded.localeCompare(a.dateAdded))
@@ -66,7 +119,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
       totalContent: state.contentAssets.length,
       counts,
       totalRights: state.usageRights.length,
-      upcoming,
+      actionItems: prioritizedActions,
+      totalActions: actionItems.length + assetsWithoutRights.length,
       recentAssets,
     };
   }, [state.contentAssets, state.usageRights, state.creators, state.clients, windowDays]);
@@ -86,9 +140,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="crm-overview-page space-y-7">
       {/* Page Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="crm-overview-header flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
             Workspace Overview
@@ -121,7 +175,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate('content')}
-          className="rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-slate-300"
+          className="crm-metric-card rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-slate-300"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Total Content Records</span>
@@ -155,7 +209,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate('expiring')}
-          className="rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-amber-300"
+          className="crm-metric-card rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-amber-300"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Expiring Soon</span>
@@ -172,7 +226,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate('expiring')}
-          className="rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-red-300"
+          className="crm-metric-card rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-red-300"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Expired Permissions</span>
@@ -187,127 +241,98 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         </button>
       </div>
 
-      {/* Main Grid: Expirations Table + Rights Breakdown */}
+      {/* Main Grid: Action Queue + Rights Breakdown */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-8 rounded-lg border border-slate-200 bg-white">
+        <div className="crm-overview-panel lg:col-span-8 rounded-lg border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Upcoming Permission Expirations
-              </h2>
+              <h2 className="text-sm font-semibold text-slate-900">Action Required</h2>
               <p className="text-xs text-slate-500">
-                Licenses expired or expiring within {windowDays} days
+                {metrics.totalActions} records need attention before their rights can be relied on
               </p>
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('expiring')}
+              onClick={() => onNavigate('rights')}
               className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
             >
-              <span>View all</span>
+              <span>Manage rights</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                <tr>
-                  <th className="px-5 py-2.5 font-medium">Content &amp; Creator</th>
-                  <th className="px-4 py-2.5 font-medium">Client</th>
-                  <th className="px-4 py-2.5 font-medium">Expiration</th>
-                  <th className="px-4 py-2.5 font-medium text-right">Window</th>
-                  <th className="px-5 py-2.5 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {metrics.upcoming.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-5 py-8 text-center text-slate-500">
-                      No upcoming or expired permissions in this window.
-                    </td>
-                  </tr>
-                ) : (
-                  metrics.upcoming.map((row) => (
-                    <tr
-                      key={row.right.id}
-                      onClick={() => onNavigate('expiring')}
-                      className="cursor-pointer transition-colors hover:bg-slate-50"
-                    >
-                      <td className="px-5 py-3">
-                        <div className="font-medium text-slate-900">{row.assetTitle}</div>
-                        <div className="text-[11px] text-slate-500">{row.creatorName}</div>
-                      </td>
-                      <td className="px-4 py-3 text-slate-700 whitespace-nowrap">
-                        {row.clientName}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-slate-700 tabular-nums whitespace-nowrap">
-                        {formatDisplayDate(row.right.expirationDate)}
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono text-[11px] tabular-nums whitespace-nowrap">
-                        {row.daysLeft < 0 ? (
-                          <span className="font-medium text-red-700">
-                            {Math.abs(row.daysLeft)}d overdue
-                          </span>
-                        ) : (
-                          <span className="font-medium text-amber-700">
-                            {row.daysLeft}d left
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        <StatusTag status={row.status} compact />
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+          <div className="divide-y divide-slate-200">
+            {metrics.actionItems.length === 0 ? (
+              <div className="px-5 py-9 text-center">
+                <CheckCircle2 className="mx-auto h-6 w-6 text-emerald-600" />
+                <p className="mt-2 text-sm font-medium text-slate-900">No rights actions pending</p>
+                <p className="mt-1 text-xs text-slate-500">Your recorded permissions are active and complete.</p>
+              </div>
+            ) : (
+              metrics.actionItems.map((item) => (
+                <div key={item.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-xs font-semibold text-slate-900">{item.title}</p>
+                      <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                        item.status === 'Expired' ? 'bg-red-50 text-red-700' :
+                        item.status === 'Expiring Soon' ? 'bg-amber-50 text-amber-700' :
+                        item.status === 'Pending Approval' ? 'bg-indigo-50 text-indigo-700' :
+                        item.status === 'No Rights Recorded' ? 'bg-slate-100 text-slate-700' :
+                        'bg-orange-50 text-orange-700'
+                      }`}>{item.status}</span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-500">{item.subtitle}</p>
+                    <p className="mt-1 text-xs text-slate-600">{item.detail}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(item.targetPage)}
+                    className="inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    {item.action}
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+              ))
+            )}
           </div>
+          {metrics.totalActions > metrics.actionItems.length && (
+            <div className="border-t border-slate-200 px-5 py-3 text-center">
+              <button type="button" onClick={() => onNavigate('rights')} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
+                View all {metrics.totalActions} actions
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Rights Status Breakdown */}
-        <div className="lg:col-span-4 rounded-lg border border-slate-200 bg-white p-5 flex flex-col justify-between">
+        <div className="crm-overview-panel lg:col-span-4 rounded-lg border border-slate-200 bg-white p-5 flex flex-col justify-between">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">Rights Status Breakdown</h2>
             <p className="mt-0.5 text-xs text-slate-500">
               {metrics.totalRights} total permission records tracked
             </p>
 
-            {/* Stacked Progress Bar */}
             <div className="mt-4 flex h-2.5 w-full overflow-hidden rounded bg-slate-100">
               {statusBreakdownRows.map((row) => {
-                const pct =
-                  metrics.totalRights > 0 ? (row.count / metrics.totalRights) * 100 : 0;
+                const pct = metrics.totalRights > 0 ? (row.count / metrics.totalRights) * 100 : 0;
                 if (pct === 0) return null;
-                return (
-                  <div
-                    key={row.label}
-                    style={{ width: `${pct}%` }}
-                    className={row.barClass}
-                    title={`${row.label}: ${row.count}`}
-                  />
-                );
+                return <div key={row.label} style={{ width: `${pct}%` }} className={row.barClass} title={`${row.label}: ${row.count}`} />;
               })}
             </div>
 
             <div className="mt-5 divide-y divide-slate-100">
               {statusBreakdownRows.map((row) => {
-                const pct =
-                  metrics.totalRights > 0
-                    ? Math.round((row.count / metrics.totalRights) * 100)
-                    : 0;
+                const pct = metrics.totalRights > 0 ? Math.round((row.count / metrics.totalRights) * 100) : 0;
                 return (
-                  <div
-                    key={row.label}
-                    className="flex items-center justify-between py-2.5 text-xs"
-                  >
+                  <div key={row.label} className="flex items-center justify-between py-2.5 text-xs">
                     <div className="flex items-center gap-2">
                       <span className={`h-2.5 w-2.5 rounded-sm ${row.barClass}`} />
                       <span className="font-medium text-slate-700">{row.label}</span>
                     </div>
                     <div className="flex items-center gap-3 font-mono tabular-nums">
-                      <span className="text-slate-900 font-semibold">{row.count}</span>
+                      <span className="font-semibold text-slate-900">{row.count}</span>
                       <span className="w-9 text-right text-slate-400">{pct}%</span>
                     </div>
                   </div>
@@ -315,14 +340,10 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
               })}
             </div>
           </div>
-
           <div className="mt-5 border-t border-slate-200 pt-4">
             <div className="flex items-start gap-2 text-xs text-slate-600">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-              <p>
-                Expired permissions are automatically flagged and block campaign clearance until
-                renewed.
-              </p>
+              <p>Expired, incomplete, restricted, and pending permissions may block campaign clearance.</p>
             </div>
           </div>
         </div>
@@ -330,7 +351,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
 
       {/* Bottom Row: Recently Added Content + Recent Activity */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 rounded-lg border border-slate-200 bg-white">
+        <div className="crm-overview-panel lg:col-span-7 rounded-lg border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
             <h2 className="text-sm font-semibold text-slate-900">Recently Added Content</h2>
             <button

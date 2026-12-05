@@ -9,6 +9,8 @@ import {
   FolderOpen,
   Layers,
   LayoutDashboard,
+  Lock,
+  KeyRound,
   LogOut,
   Menu,
   Search,
@@ -19,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { supabase } from '../../lib/supabaseClient';
+import { WORKSPACE_ROLE_META } from '../../services/supabase/teamService';
 import { DashboardPage } from '../../types/domain';
 import { computeEffectiveStatus, REFERENCE_TODAY } from '../../utils/rightsEngine';
 import { CampaignsPage } from './pages/CampaignsPage';
@@ -29,7 +32,9 @@ import { DocumentsPage } from './pages/DocumentsPage';
 import { ExpiringSoonPage } from './pages/ExpiringSoonPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SparkCodesPage } from './pages/SparkCodesPage';
 import { UsageRightsPage } from './pages/UsageRightsPage';
+import { BrandMark } from '../ui/BrandMark';
 
 interface DashboardShellProps {
   activePage: DashboardPage;
@@ -48,6 +53,7 @@ const NAV_ITEMS: Array<{
   { id: 'creators', label: 'Creators', icon: Users },
   { id: 'content', label: 'Content Library', icon: FolderOpen },
   { id: 'rights', label: 'Usage Rights', icon: ShieldCheck },
+  { id: 'spark-codes', label: 'Spark Codes', icon: KeyRound },
   { id: 'campaigns', label: 'Campaigns', icon: Layers },
   { id: 'expiring', label: 'Expiring Soon', icon: CalendarClock },
   { id: 'documents', label: 'Documents', icon: FileText },
@@ -62,6 +68,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 }) => {
   const {
     state,
+    currentRole,
+    isReadOnly,
+    availableWorkspaces,
+    switchWorkspace,
     notifications,
     unreadCount,
     notificationsLoading,
@@ -69,6 +79,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     markNotificationRead,
     markAllNotificationsRead,
   } = useWorkspace();
+
+  const roleMeta = WORKSPACE_ROLE_META[currentRole];
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
@@ -201,6 +213,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         return <ContentLibraryPage />;
       case 'rights':
         return <UsageRightsPage />;
+      case 'spark-codes':
+        return <SparkCodesPage />;
       case 'campaigns':
         return <CampaignsPage />;
       case 'expiring':
@@ -213,37 +227,60 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-white border-r border-slate-200">
+    <div className="crm-sidebar flex h-full flex-col justify-between bg-white border-r border-slate-200/80">
       <div>
         {/* Brand Header */}
-        <div className="flex h-14 items-center justify-between border-b border-slate-200 px-5">
+        <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-5">
           <button
             type="button"
             onClick={() => handleNavClick('overview')}
-            className="font-display text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap"
+            className="text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
-            Creator Rights Manager
+            <BrandMark size="sm" />
           </button>
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(false)}
             aria-label="Close sidebar"
-            className="rounded p-1 text-slate-500 hover:bg-slate-100 lg:hidden"
+            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Workspace Identity */}
-        <div className="border-b border-slate-200 px-5 py-3">
-          <p className="text-[11px] font-medium text-slate-400">Agency Workspace</p>
-          <p className="mt-0.5 text-xs font-semibold text-slate-900 truncate">
-            {state.settings.agencyName}
-          </p>
+        <div className="border-b border-slate-200/80 bg-[#f7f9fd] px-5 py-4 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-medium text-slate-500">Agency Workspace</p>
+            <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${roleMeta.badgeClass}`}>
+              {roleMeta.shortLabel}
+            </span>
+          </div>
+          {availableWorkspaces.length > 1 ? (
+            <select
+              aria-label="Switch agency workspace"
+              value={
+                availableWorkspaces.find((w) => w.name === state.settings.agencyName)?.organizationId ??
+                availableWorkspaces[0].organizationId
+              }
+              onChange={(e) => switchWorkspace(e.target.value)}
+              className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-display text-xs font-semibold text-slate-900 focus:border-blue-600 focus:outline-none"
+            >
+              {availableWorkspaces.map((ws) => (
+                <option key={ws.organizationId} value={ws.organizationId}>
+                  {ws.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <p className="font-display text-sm font-semibold text-slate-900 truncate">
+              {state.settings.agencyName}
+            </p>
+          )}
         </div>
 
         {/* Primary Navigation */}
-        <nav className="space-y-0.5 p-3" aria-label="Workspace navigation">
+        <nav className="space-y-1 p-3.5" aria-label="Workspace navigation">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activePage === item.id;
@@ -252,22 +289,23 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavClick(item.id)}
-                className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-medium transition-colors ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex w-full items-center justify-between rounded-md px-3 py-2.5 text-[13px] transition-colors ${
                   isActive
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+                    ? 'bg-[#edf3ff] font-semibold text-blue-800'
+                    : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
                 <span className="flex items-center gap-2.5 truncate">
                   <Icon
                     className={`h-4 w-4 shrink-0 ${
-                      isActive ? 'text-indigo-600' : 'text-slate-400'
+                      isActive ? 'text-blue-700' : 'text-slate-400'
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.id === 'expiring' && attentionCount > 0 && (
-                  <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 tabular-nums">
+                  <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800 tabular-nums">
                     {attentionCount}
                   </span>
                 )}
@@ -278,11 +316,11 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       </div>
 
       {/* Footer Action: Return to Marketing Page */}
-      <div className="border-t border-slate-200 p-3">
+      <div className="border-t border-slate-200/80 p-3.5">
         <button
           type="button"
           onClick={handleReturnToMarketing}
-          className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+          className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
           <span>Back to Homepage</span>
@@ -292,9 +330,9 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50/70 text-slate-900">
+    <div className="crm-app-shell flex min-h-screen bg-[#f7f9fd] text-slate-900">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-[248px] shrink-0">{sidebarContent}</aside>
+      <aside className="hidden lg:block w-[264px] shrink-0">{sidebarContent}</aside>
 
       {/* Mobile Sidebar Overlay */}
       {mobileSidebarOpen && (
@@ -315,20 +353,20 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       {/* Main Column */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/95 backdrop-blur-md px-5 sm:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               aria-label="Open navigation sidebar"
-              className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 lg:hidden"
+              className="rounded-md border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500 whitespace-nowrap">
-              <span className="font-medium text-slate-700">{state.settings.agencyName}</span>
-              <span aria-hidden="true">/</span>
-              <span className="font-medium text-slate-900">{activeLabel}</span>
+            <div className="hidden sm:flex items-center gap-2 text-[13px] text-slate-500 whitespace-nowrap">
+              <span className="font-medium text-slate-600">{state.settings.agencyName}</span>
+              <span aria-hidden="true" className="text-slate-300">/</span>
+              <span className="font-semibold text-blue-700">{activeLabel}</span>
             </div>
           </div>
 
@@ -344,12 +382,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 onBlur={() => window.setTimeout(() => setSearchFocused(false), 160)}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 placeholder="Search clients, creators, assets..."
-                className="w-full rounded-md border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-slate-200 bg-[#f7f9fd] py-2 pl-9 pr-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
               />
               {searchFocused && globalSearch.trim() !== '' && (
-                <div className="absolute left-0 right-0 top-full z-40 mt-1.5 overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
+                <div className="absolute left-0 right-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_14px_36px_rgba(15,29,58,0.12)]">
                   {searchResults.length === 0 ? (
-                    <p className="px-3 py-2.5 text-xs text-slate-500">
+                    <p className="px-3.5 py-3 text-xs text-slate-500">
                       No matching records found.
                     </p>
                   ) : (
@@ -362,7 +400,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                             onSelectPage(res.page);
                             setGlobalSearch('');
                           }}
-                          className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50"
+                          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs hover:bg-blue-50/50"
                         >
                           <span className="font-medium text-slate-900 truncate">{res.label}</span>
                           <span className="ml-2 text-[11px] text-slate-400 shrink-0">
@@ -385,7 +423,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   setProfileOpen(false);
                 }}
                 aria-label="Open notifications"
-                className="relative flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                className="relative flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50/40 hover:text-blue-700"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
@@ -396,8 +434,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               </button>
 
               {notificationsOpen && (
-                <div className="absolute right-0 top-full z-40 mt-2 w-80 rounded-lg border border-slate-200 bg-white shadow-lg">
-                  <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5">
+                <div className="absolute right-0 top-full z-40 mt-2 w-80 rounded-xl border border-slate-200 bg-white shadow-[0_18px_48px_rgba(15,29,58,0.14)]">
+                  <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
                     <span className="text-xs font-semibold text-slate-900">
                       Rights Alerts ({unreadCount} unread)
                     </span>
@@ -406,7 +444,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                         type="button"
                         onClick={() => void markAllNotificationsRead()}
                         disabled={notificationsLoading}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-800"
                       >
                         <Check className="h-3 w-3" />
                         <span>Mark all read</span>
@@ -440,26 +478,26 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                             onSelectPage(n.targetPage);
                           }}
                           className={`w-full px-4 py-3 text-left transition-colors hover:bg-slate-50 ${
-                            n.isRead ? 'opacity-65' : 'bg-indigo-50/20'
+                            n.isRead ? 'opacity-65' : 'bg-blue-50/40'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span
-                              className={`text-[11px] font-semibold ${
+                              className={`text-xs font-semibold ${
                                 n.category === 'expired'
                                   ? 'text-red-700'
                                   : n.category === 'expiring_soon'
                                   ? 'text-amber-700'
-                                  : 'text-indigo-700'
+                                  : 'text-blue-700'
                               }`}
                             >
                               {n.title}
                             </span>
                             {!n.isRead && (
-                              <span className="text-[10px] font-medium text-indigo-600">New</span>
+                              <span className="text-[10px] font-semibold text-blue-700">New</span>
                             )}
                           </div>
-                          <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                          <p className="mt-1 text-xs leading-relaxed text-slate-600">
                             {n.description}
                           </p>
                         </button>
@@ -495,8 +533,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 <div className="absolute right-0 top-full z-40 mt-2 w-56 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg text-xs">
                   <div className="border-b border-slate-100 px-3 py-2">
                     <p className="font-semibold text-slate-900">{ownerName}</p>
-                    <p className="text-[11px] text-slate-500">
-                      Agency Director · {state.settings.agencyName}
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      {roleMeta.label} · {state.settings.agencyName}
                     </p>
                   </div>
                   {signOutError && (
@@ -543,8 +581,20 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </header>
 
         {/* Main Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">{renderPage()}</div>
+        <main className="flex-1 px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
+          <div className="mx-auto max-w-[1360px] space-y-5">
+            {isReadOnly && (
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600">
+                <span className="inline-flex items-center gap-2">
+                  <Lock className="h-3.5 w-3.5 text-blue-700" />
+                  <span>
+                    <strong className="font-semibold text-slate-900">Read-Only Media Buyer access:</strong> you can review clearance, copy Spark Codes & ad briefs, and export reports, while record edits are managed by Account Managers and Admins.
+                  </span>
+                </span>
+              </div>
+            )}
+            {renderPage()}
+          </div>
         </main>
       </div>
     </div>

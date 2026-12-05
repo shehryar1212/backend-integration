@@ -8,12 +8,21 @@ import {
   ContentAsset,
   Creator,
   DocumentRecord,
+  DocumentAuditEntry,
   NotificationCategory,
   UsageRight,
   UsageRightVersion,
   WorkspaceNotification,
+  WorkspaceRole,
   WorkspaceSettings,
+  WorkspaceSummary,
 } from '../../types/domain';
+import {
+  getActiveOrganizationId,
+  listWorkspaceMembersRecord,
+  normalizeWorkspaceRole,
+  setActiveOrganizationId,
+} from './teamService';
 import {
   isValidISODate,
   RIGHTS_PLATFORMS,
@@ -84,29 +93,66 @@ export function createEmptyWorkspace(agencyName = 'My Agency'): WorkspaceState {
       expiringSoonWindowDays: 30,
       defaultTerritory: 'Worldwide',
       clearanceStrictMode: true,
+      emailRemindersEnabled: true,
+      emailReminderRecipients: [],
     },
   };
 }
 
-export async function getCurrentOrganization() {
+export async function getCurrentOrganization(): Promise<{
+  organizationId: string;
+  organization: { id: string; name: string };
+  userId: string;
+  role: WorkspaceRole;
+  availableWorkspaces: WorkspaceSummary[];
+}> {
   const { data: userData, error: userError } =
     await supabase.auth.getUser();
 
   if (userError) throw userError;
   if (!userData.user) throw new Error('You are not signed in.');
 
-  const { data: membership, error: membershipError } = await supabase
+  let membershipsData: any[] | null = null;
+  const primaryQuery = await supabase
     .from('memberships')
-    .select('organization_id, organizations(id, name)')
-    .eq('user_id', userData.user.id)
-    .limit(1)
-    .maybeSingle();
+    .select('organization_id, role, organizations(id, name)')
+    .eq('user_id', userData.user.id);
 
-  if (membershipError) throw membershipError;
+  if (primaryQuery.error) {
+    const missingRoleColumn =
+      primaryQuery.error.code === '42703' ||
+      /column.*role/i.test(primaryQuery.error.message ?? '');
+    if (!missingRoleColumn) {
+      throw primaryQuery.error;
+    }
 
-  if (!membership) {
+    const fallbackQuery = await supabase
+      .from('memberships')
+      .select('organization_id, organizations(id, name)')
+      .eq('user_id', userData.user.id);
+
+    if (fallbackQuery.error) throw fallbackQuery.error;
+    membershipsData = fallbackQuery.data;
+  } else {
+    membershipsData = primaryQuery.data;
+  }
+
+  if (!membershipsData || membershipsData.length === 0) {
     throw new Error('No agency workspace is linked to this account.');
   }
+
+  const availableWorkspaces: WorkspaceSummary[] = membershipsData.map((row: any) => ({
+    organizationId: row.organization_id,
+    name: (row.organizations as { id: string; name: string } | null)?.name ?? 'Agency Workspace',
+    role: normalizeWorkspaceRole(row.role),
+  }));
+
+  const preferredOrgId = getActiveOrganizationId();
+  const membership =
+    membershipsData.find((row: any) => row.organization_id === preferredOrgId) ??
+    membershipsData[0];
+
+  setActiveOrganizationId(membership.organization_id);
 
   return {
     organizationId: membership.organization_id,
@@ -115,11 +161,13 @@ export async function getCurrentOrganization() {
       name: string;
     },
     userId: userData.user.id,
+    role: normalizeWorkspaceRole(membership.role),
+    availableWorkspaces,
   };
 }
 
 export async function loadWorkspace(): Promise<WorkspaceState> {
-  const { organizationId, organization } =
+  const { organizationId, organization, role, availableWorkspaces } =
     await getCurrentOrganization();
 
   const [
@@ -133,6 +181,7 @@ export async function loadWorkspace(): Promise<WorkspaceState> {
     documentsResult,
     activityResult,
     settingsResult,
+    membersResult,
   ] = await Promise.all([
     supabase.from('clients').select('*').eq('organization_id', organizationId),
     supabase.from('creators').select('*').eq('organization_id', organizationId),
@@ -146,6 +195,10 @@ export async function loadWorkspace(): Promise<WorkspaceState> {
       .order('created_at', { ascending: false }).limit(25),
     supabase.from('workspace_settings').select('*')
       .eq('organization_id', organizationId).maybeSingle(),
+    listWorkspaceMembersRecord(organizationId).catch(() => ({
+      members: [],
+      schemaReady: false,
+    })),
   ]);
 
   const results = [
@@ -247,12 +300,18 @@ const workspace: WorkspaceState = createEmptyWorkspace(organization.name);
 
   workspace.documents = documents.map(mapDocumentRow);
 
+  const memberNameMap = new Map(
+    membersResult.members.map((member) => [member.userId, member.fullName])
+  );
+
   workspace.activityLog = activity.map((row) => ({
     id: row.id,
     action: row.action,
     entityType: row.entity_type ?? 'client',
     entityLabel: row.entity_label ?? '',
-    actor: row.actor_id ?? 'Workspace member',
+    actor:
+      (row.actor_id ? memberNameMap.get(row.actor_id) : undefined) ??
+      'Workspace member',
     timestamp: row.created_at ?? new Date().toISOString(),
   }));
 
@@ -262,7 +321,12 @@ const workspace: WorkspaceState = createEmptyWorkspace(organization.name);
     expiringSoonWindowDays: settings?.expiring_soon_window_days ?? 30,
     defaultTerritory: settings?.default_territory ?? 'Worldwide',
     clearanceStrictMode: settings?.clearance_strict_mode ?? true,
+    emailRemindersEnabled: settings?.email_reminders_enabled ?? true,
+    emailReminderRecipients: settings?.email_reminder_recipients ?? [],
   } as WorkspaceSettings;
+
+  workspace.currentRole = role;
+  workspace.availableWorkspaces = availableWorkspaces;
 
   return workspace;
 }
@@ -289,6 +353,8 @@ export async function saveWorkspaceSettingsRecord(
         expiring_soon_window_days: settings.expiringSoonWindowDays,
         default_territory: settings.defaultTerritory,
         clearance_strict_mode: settings.clearanceStrictMode,
+        email_reminders_enabled: settings.emailRemindersEnabled,
+        email_reminder_recipients: settings.emailReminderRecipients,
       },
       { onConflict: 'organization_id' }
     )
@@ -305,6 +371,10 @@ export async function saveWorkspaceSettingsRecord(
     defaultTerritory: data.default_territory ?? settings.defaultTerritory,
     clearanceStrictMode:
       data.clearance_strict_mode ?? settings.clearanceStrictMode,
+    emailRemindersEnabled:
+      data.email_reminders_enabled ?? settings.emailRemindersEnabled,
+    emailReminderRecipients:
+      data.email_reminder_recipients ?? settings.emailReminderRecipients,
   } as WorkspaceSettings;
 }
 
@@ -1626,6 +1696,32 @@ export async function getDocumentSignedUrlRecord(
 
   if (error) throw error;
   return data.signedUrl;
+}
+
+export async function getDocumentAuditHistoryRecord(
+  documentId: string
+): Promise<DocumentAuditEntry[]> {
+  const { organizationId } = await getCurrentOrganization();
+  const { data, error } = await supabase
+    .from('audit_logs')
+    .select('id, action, entity_label, actor_id, created_at, details')
+    .eq('organization_id', organizationId)
+    .eq('entity_type', 'document')
+    .eq('entity_id', documentId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) throw error;
+  return (data ?? []).map((row): DocumentAuditEntry => ({
+    id: row.id,
+    action: row.action as DocumentAuditEntry['action'],
+    entityLabel: row.entity_label ?? 'Document',
+    actorId: row.actor_id ?? null,
+    createdAt: row.created_at,
+    details: (row.details && typeof row.details === 'object' && !Array.isArray(row.details)
+      ? row.details
+      : {}) as Record<string, unknown>,
+  }));
 }
 
 export async function deleteDocumentRecord(id: string): Promise<void> {

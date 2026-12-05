@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Eye, FileText, Plus, Search, Trash2 } from 'lucide-react';
+import { Download, Eye, FileText, History, Plus, Search, Trash2 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
-import { DocumentRecord } from '../../../types/domain';
+import { DocumentAuditEntry, DocumentRecord } from '../../../types/domain';
 import { formatDisplayDate } from '../../../utils/rightsEngine';
 import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
@@ -15,7 +15,7 @@ const DOC_TYPES: DocumentRecord['documentType'][] = [
 ];
 
 export const DocumentsPage: React.FC = () => {
-  const { state, addDocument, getDocumentSignedUrl, deleteDocument } = useWorkspace();
+  const { state, addDocument, getDocumentSignedUrl, getDocumentAuditHistory, deleteDocument } = useWorkspace();
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
@@ -33,6 +33,10 @@ export const DocumentsPage: React.FC = () => {
   const [documentToDelete, setDocumentToDelete] = useState<DocumentRecord | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [fileActionId, setFileActionId] = useState<string | null>(null);
+  const [historyDocument, setHistoryDocument] = useState<DocumentRecord | null>(null);
+  const [documentHistory, setDocumentHistory] = useState<DocumentAuditEntry[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
 
   const filteredDocs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -120,6 +124,20 @@ export const DocumentsPage: React.FC = () => {
     }
   };
 
+  const openDocumentHistory = async (doc: DocumentRecord) => {
+    setHistoryDocument(doc);
+    setDocumentHistory([]);
+    setHistoryError('');
+    setHistoryLoading(true);
+    try {
+      setDocumentHistory(await getDocumentAuditHistory(doc.id));
+    } catch (error) {
+      setHistoryError(error instanceof Error ? error.message : 'Unable to load document history.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!documentToDelete) return;
     setIsDeleting(true);
@@ -135,7 +153,7 @@ export const DocumentsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="crm-module-page space-y-7">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
@@ -214,9 +232,10 @@ export const DocumentsPage: React.FC = () => {
               {filteredDocs.map((doc) => {
                 const client = state.clients.find((c) => c.id === doc.clientId);
                 const creator = state.creators.find((c) => c.id === doc.creatorId);
-                const linkedCount = state.usageRights.filter(
-                  (r) => r.documentId === doc.id || r.documentName === doc.fileName
-                ).length;
+                const linkedRights = state.usageRights.filter(
+                  (right) => right.documentId === doc.id || right.documentName === doc.fileName
+                );
+                const linkedCount = linkedRights.length;
 
                 return (
                   <tr key={doc.id} className="hover:bg-slate-50/80">
@@ -235,8 +254,20 @@ export const DocumentsPage: React.FC = () => {
                     <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">
                       {creator?.fullName ?? '—'}
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-slate-700 tabular-nums">
-                      {linkedCount} {linkedCount === 1 ? 'record' : 'records'}
+                    <td className="px-4 py-3.5 text-slate-700">
+                      <span className="font-mono tabular-nums">
+                        {linkedCount} {linkedCount === 1 ? 'record' : 'records'}
+                      </span>
+                      {linkedRights.length > 0 && (
+                        <div className="mt-1 space-y-1 text-[10px] text-slate-500">
+                          {linkedRights.map((right) => {
+                            const asset = state.contentAssets.find((item) => item.id === right.contentAssetId);
+                            return (
+                              <p key={right.id}>{asset?.title ?? 'Content asset'} · {right.permissionType}</p>
+                            );
+                          })}
+                        </div>
+                      )}
                     </td>
                     <td className="px-5 py-3.5 text-right font-mono text-[11px] text-slate-600 tabular-nums whitespace-nowrap">
                       {formatDisplayDate(doc.uploadedAt)}
@@ -269,6 +300,15 @@ export const DocumentsPage: React.FC = () => {
                         ) : (
                           <span className="text-[11px] text-slate-400">Metadata only</span>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => void openDocumentHistory(doc)}
+                          aria-label={`View history for ${doc.title}`}
+                          title="View document history"
+                          className="inline-flex items-center rounded border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50"
+                        >
+                          <History className="h-3 w-3" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -420,6 +460,53 @@ export const DocumentsPage: React.FC = () => {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={historyDocument !== null}
+        onClose={() => {
+          if (!historyLoading) setHistoryDocument(null);
+        }}
+        title="Document Activity"
+        subtitle={historyDocument?.title}
+        maxWidthClass="max-w-xl"
+      >
+        <div className="space-y-3 text-xs">
+          {historyLoading ? (
+            <p className="text-slate-500">Loading document activity…</p>
+          ) : historyError ? (
+            <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+              {historyError}
+            </p>
+          ) : documentHistory.length === 0 ? (
+            <p className="rounded-md border border-dashed border-slate-300 p-4 text-slate-500">
+              No document activity has been recorded yet. Apply the document audit migration to record future uploads, edits, and deletions.
+            </p>
+          ) : (
+            <div className="max-h-80 space-y-2 overflow-y-auto">
+              {documentHistory.map((entry) => (
+                <article key={entry.id} className="rounded-md border border-slate-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {entry.action === 'CREATE' ? 'Document uploaded' : entry.action === 'DELETE' ? 'Document deleted' : 'Document updated'}
+                    </span>
+                    <span className="font-mono text-[11px] text-slate-500">
+                      {new Date(entry.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-600">
+                    {entry.actorId ? `Member ID: ${entry.actorId}` : 'Actor not available'}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-end border-t border-slate-200 pt-3">
+            <button type="button" onClick={() => setHistoryDocument(null)} className="rounded-md border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50">
+              Close
+            </button>
+          </div>
+        </div>
       </Modal>
 
       <Modal

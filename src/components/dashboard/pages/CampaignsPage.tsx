@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Edit2,
+  FileText,
   Layers,
   Plus,
   ShieldAlert,
@@ -16,6 +17,7 @@ import {
   Platform,
   Territory,
   UsageType,
+  SparkCode,
 } from '../../../types/domain';
 import {
   evaluateCampaignClearance,
@@ -26,6 +28,7 @@ import {
 import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
 import { StatusTag } from '../../ui/StatusTag';
+import { listSparkCodesRecord } from '../../../services/supabase/sparkCodeService';
 
 const PLATFORMS: Platform[] = ['Instagram', 'TikTok', 'YouTube', 'Meta Ads', 'Website', 'Email'];
 const USAGE_TYPES: UsageType[] = ['organic', 'paid advertising', 'website', 'email', 'other'];
@@ -65,6 +68,30 @@ export const CampaignsPage: React.FC = () => {
   const [campaignToDelete, setCampaignToDelete] = useState<Campaign | null>(null);
   const [deleteError, setDeleteError] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
+  const [sparkCodes, setSparkCodes] = useState<SparkCode[]>([]);
+  const [sparkCodesLoading, setSparkCodesLoading] = useState(true);
+  const [sparkCodesError, setSparkCodesError] = useState('');
+
+  useEffect(() => {
+    let isCurrent = true;
+    listSparkCodesRecord()
+      .then((records) => {
+        if (isCurrent) setSparkCodes(records);
+      })
+      .catch((error) => {
+        if (isCurrent) {
+          setSparkCodesError(
+            error instanceof Error ? error.message : 'Unable to load Spark Code authorizations.'
+          );
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setSparkCodesLoading(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   const buildDefaultForm = (): CampaignFormState => ({
     name: '',
@@ -84,7 +111,7 @@ export const CampaignsPage: React.FC = () => {
   const campaignReports = useMemo(() => {
     return state.campaigns.map((camp) => {
       const client = state.clients.find((c) => c.id === camp.clientId);
-      const clearance = evaluateCampaignClearance(
+      const baseClearance = evaluateCampaignClearance(
         camp,
         state.contentAssets,
         state.creators,
@@ -92,10 +119,74 @@ export const CampaignsPage: React.FC = () => {
         state.settings.expiringSoonWindowDays,
         REFERENCE_TODAY
       );
+      const requiresSparkCode =
+        camp.intendedPlatforms.includes('TikTok') &&
+        camp.intendedUsageTypes.includes('paid advertising');
+      const evidenceAssetChecks = baseClearance.assetChecks.map((check) => {
+        const matchedRight = state.usageRights.find((right) => right.id === check.matchedRightId);
+        const evidenceDocument = matchedRight?.documentId
+          ? state.documents.find(
+              (document) => document.id === matchedRight.documentId && !!document.storagePath
+            )
+          : undefined;
+        const evidenceReference = matchedRight?.documentName || matchedRight?.permissionEvidence || '';
+        return { ...check, evidenceDocument, evidenceReference };
+      });
+      const sparkCodeChecks = requiresSparkCode
+        ? baseClearance.assetChecks.map((check) => {
+            const linkedCodes = sparkCodes.filter(
+              (code) =>
+                code.contentAssetId === check.assetId &&
+                (!check.matchedRightId || code.usageRightId === check.matchedRightId)
+            );
+            const validCode = linkedCodes.find(
+              (code) =>
+                code.status === 'Active' &&
+                isValidISODate(code.startDate) &&
+                isValidISODate(code.expirationDate) &&
+                code.startDate <= camp.startDate &&
+                code.expirationDate >= camp.endDate
+            );
+            let reason = '';
+            if (!validCode) {
+              if (linkedCodes.length === 0) {
+                reason = 'No Spark Code authorization is linked to the qualifying usage-right record.';
+              } else if (linkedCodes.every((code) => code.status === 'Revoked')) {
+                reason = 'All linked Spark Code authorizations have been revoked.';
+              } else if (linkedCodes.every((code) => code.status === 'Expired' || code.expirationDate < camp.endDate)) {
+                reason = 'No linked Spark Code remains valid through the campaign end date.';
+              } else {
+                reason = 'No active Spark Code covers the full campaign date range.';
+              }
+            }
+            return { assetId: check.assetId, validCode, reason };
+          })
+        : [];
+      const failedSparkCodeChecks = sparkCodeChecks.filter((check) => !check.validCode);
+      const assetChecks = requiresSparkCode
+        ? evidenceAssetChecks.map((check) => {
+            const sparkCheck = sparkCodeChecks.find((item) => item.assetId === check.assetId);
+            return sparkCheck?.reason
+              ? { ...check, isCleared: false, reasons: [...check.reasons, sparkCheck.reason] }
+              : check;
+          })
+        : evidenceAssetChecks;
+      const clearance = {
+        ...baseClearance,
+        assetChecks,
+        clearedCount: assetChecks.filter((check) => check.isCleared).length,
+        isCleared: baseClearance.isCleared && failedSparkCodeChecks.length === 0,
+        summaryReason:
+          failedSparkCodeChecks.length > 0
+            ? `${failedSparkCodeChecks.length} selected asset(s) need a valid TikTok Spark Code covering the campaign dates.`
+            : baseClearance.summaryReason,
+      };
       return {
         campaign: camp,
         clientName: client?.brandName ?? 'Unknown Client',
         clearance,
+        requiresSparkCode,
+        sparkCodeChecks,
       };
     });
   }, [
@@ -104,7 +195,9 @@ export const CampaignsPage: React.FC = () => {
     state.contentAssets,
     state.creators,
     state.usageRights,
+    state.documents,
     state.settings.expiringSoonWindowDays,
+    sparkCodes,
   ]);
 
   const activeCampaignReport = useMemo(
@@ -114,6 +207,109 @@ export const CampaignsPage: React.FC = () => {
       null,
     [campaignReports, selectedCampaignId]
   );
+
+  const handleGenerateReport = (
+    report: (typeof campaignReports)[number] | null = activeCampaignReport
+  ) => {
+    if (!report) return;
+    if (report.requiresSparkCode && (sparkCodesLoading || sparkCodesError)) return;
+
+    const { campaign, clientName, clearance, requiresSparkCode, sparkCodeChecks } = report;
+    const escapeHtml = (value: string) =>
+      value.replace(/[&<>"']/g, (character) => {
+        const entities: Record<string, string> = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        };
+        return entities[character];
+      });
+    const generatedAt = new Date().toLocaleString();
+    const assetRows = clearance.assetChecks.length
+      ? clearance.assetChecks.map((check) => {
+          const sparkCheck = sparkCodeChecks.find((item) => item.assetId === check.assetId);
+          const sparkCodeText = requiresSparkCode
+            ? sparkCheck?.validCode
+              ? `Authorized · code ending ${sparkCheck.validCode.code.slice(-4)} · through ${formatDisplayDate(sparkCheck.validCode.expirationDate)}`
+              : sparkCheck?.reason || 'Authorization not confirmed'
+            : 'Not required for this campaign';
+          const reasons = check.reasons.length
+            ? `<ul>${check.reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join('')}</ul>`
+            : '<span class="ok">No clearance issues found</span>';
+          const evidenceText = check.evidenceDocument
+            ? `${check.evidenceDocument.title} (${check.evidenceDocument.fileName})`
+            : check.evidenceReference
+              ? `Manual reference: ${check.evidenceReference}`
+              : 'No evidence reference linked';
+          return `<tr>
+            <td><strong>${escapeHtml(check.assetTitle)}</strong><br><span class="muted">Creator: ${escapeHtml(check.creatorName)}</span></td>
+            <td><span class="status ${check.isCleared ? 'good' : 'bad'}">${check.isCleared ? 'Cleared' : 'Action Required'}</span></td>
+            <td>${escapeHtml(check.effectiveStatus)}</td>
+            <td>${escapeHtml(sparkCodeText)}</td>
+            <td>${escapeHtml(evidenceText)}</td>
+            <td>${reasons}</td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="6">No content assets are assigned to this campaign.</td></tr>';
+
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clearance Report - ${escapeHtml(campaign.name)}</title>
+<style>
+  body{font:14px/1.5 Arial,sans-serif;color:#172033;margin:36px auto;max-width:1100px;padding:0 24px}
+  h1{font-size:25px;margin:0 0 5px}h2{font-size:16px;margin:26px 0 10px}
+  .muted{color:#64748b;font-size:12px}.meta{color:#475569;margin:0 0 22px}
+  .summary{padding:14px 16px;border:1px solid ${clearance.isCleared ? '#86efac' : '#fca5a5'};background:${clearance.isCleared ? '#f0fdf4' : '#fef2f2'};border-radius:8px}
+  .status{display:inline-block;border-radius:20px;padding:3px 9px;font-size:11px;font-weight:700}
+  .good{background:#dcfce7;color:#166534}.bad{background:#fee2e2;color:#991b1b}
+  .details{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+  .detail{border:1px solid #e2e8f0;border-radius:7px;padding:10px}.detail small{display:block;color:#64748b}
+  table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;vertical-align:top;padding:10px;border:1px solid #e2e8f0}
+  th{background:#f8fafc}td ul{margin:0;padding-left:17px;color:#991b1b}td li{margin:0 0 4px}.ok{color:#166534}
+  .notice{margin-top:24px;padding-top:12px;border-top:1px solid #e2e8f0;color:#64748b;font-size:11px}
+  .print{margin:0 0 20px;padding:9px 14px;border:0;border-radius:6px;background:#4f46e5;color:#fff;font-weight:600;cursor:pointer}
+  @media print{body{margin:0;max-width:none;padding:0}.print{display:none}h2{break-after:avoid}tr{break-inside:avoid}}
+  @media(max-width:650px){.details{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<button class="print" onclick="window.print()">Print / Save as PDF</button>
+<h1>Campaign Clearance Report</h1>
+<p class="meta">${escapeHtml(campaign.name)} · ${escapeHtml(clientName)}<br>Generated ${escapeHtml(generatedAt)}</p>
+<div class="summary">
+  <strong>${clearance.isCleared ? 'CLEARED' : 'ACTION REQUIRED'}</strong>
+  <div>${escapeHtml(clearance.summaryReason)}</div>
+  <div class="muted">${clearance.clearedCount} of ${clearance.totalAssets} selected assets cleared</div>
+</div>
+<div class="details">
+  <div class="detail"><small>Campaign dates</small>${escapeHtml(formatDisplayDate(campaign.startDate))} – ${escapeHtml(formatDisplayDate(campaign.endDate))}</div>
+  <div class="detail"><small>Platforms</small>${escapeHtml(campaign.intendedPlatforms.join(', '))}</div>
+  <div class="detail"><small>Usage and territory</small>${escapeHtml(campaign.intendedUsageTypes.join(', '))} · ${escapeHtml(campaign.targetTerritory)}</div>
+</div>
+<h2>Asset clearance details</h2>
+<table>
+<thead><tr><th>Content / Creator</th><th>Result</th><th>Permission status</th><th>TikTok Spark Code</th><th>Supporting evidence</th><th>Issues / Notes</th></tr></thead>
+<tbody>${assetRows}</tbody>
+</table>
+<p class="notice">This report reflects the campaign and rights records available in Creator Rights Manager at the time it was generated. It is an operational summary, not a legal opinion or independent verification of creator consent, contract validity, or platform authorization.</p>
+</body>
+</html>`;
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      setSuccessMessage('Allow pop-ups for this site to generate the clearance report.');
+      return;
+    }
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+  };
 
   const openAddModal = () => {
     setEditingCampaign(null);
@@ -248,7 +444,7 @@ export const CampaignsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="crm-module-page space-y-7">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
@@ -290,26 +486,27 @@ export const CampaignsPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Campaign List */}
           <div className="lg:col-span-5 space-y-3">
-            {campaignReports.map(({ campaign, clientName, clearance }) => {
+            {campaignReports.map((report) => {
+              const { campaign, clientName, clearance } = report;
               const isSelected = activeCampaignReport?.campaign.id === campaign.id;
               return (
-                <div
-                  key={campaign.id}
-                  onClick={() => setSelectedCampaignId(campaign.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedCampaignId(campaign.id);
-                    }
-                  }}
-                  className={`cursor-pointer rounded-lg border p-4 transition-colors ${
-                    isSelected
-                      ? 'border-indigo-600 bg-indigo-50/30 ring-1 ring-indigo-600'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                  }`}
-                >
+                <div key={campaign.id} className="flex items-stretch gap-2">
+                  <div
+                    onClick={() => setSelectedCampaignId(campaign.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedCampaignId(campaign.id);
+                      }
+                    }}
+                    className={`min-w-0 flex-1 cursor-pointer rounded-lg border p-4 transition-colors ${
+                      isSelected
+                        ? 'border-indigo-600 bg-indigo-50/30 ring-1 ring-indigo-600'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold text-slate-900 truncate">
@@ -334,6 +531,17 @@ export const CampaignsPage: React.FC = () => {
                       {clearance.clearedCount}/{clearance.totalAssets} assets cleared
                     </span>
                   </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateReport(report)}
+                    disabled={report.requiresSparkCode && (sparkCodesLoading || !!sparkCodesError)}
+                    aria-label={`Generate clearance report for ${campaign.name}`}
+                    title="Generate clearance report"
+                    className="self-start inline-flex shrink-0 items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 p-2 text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <FileText className="h-4 w-4" />
+                  </button>
                 </div>
               );
             })}
@@ -359,6 +567,15 @@ export const CampaignsPage: React.FC = () => {
                   </p>
                 </div>
 
+                <button
+                  type="button"
+                  onClick={handleGenerateReport}
+                  disabled={activeCampaignReport.requiresSparkCode && (sparkCodesLoading || !!sparkCodesError)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Generate Report</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => openEditModal(activeCampaignReport.campaign)}
@@ -430,6 +647,44 @@ export const CampaignsPage: React.FC = () => {
                   </div>
                 </div>
 
+                {activeCampaignReport.requiresSparkCode && (
+                  <div>
+                    <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      TikTok Spark Code Authorization
+                    </h3>
+                    {sparkCodesLoading ? (
+                      <p className="rounded-md border border-slate-200 p-3 text-xs text-slate-500">
+                        Loading Spark Code authorizations...
+                      </p>
+                    ) : sparkCodesError ? (
+                      <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                        {sparkCodesError} Clearance cannot be confirmed until authorizations load.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-slate-200 rounded-md border border-slate-200">
+                        {activeCampaignReport.sparkCodeChecks.map((check) => {
+                          const code = check.validCode;
+                          return (
+                            <div key={check.assetId} className="flex flex-wrap items-center justify-between gap-2 p-3">
+                              <div>
+                                <p className="text-xs font-medium text-slate-900">
+                                  {activeCampaignReport.clearance.assetChecks.find((item) => item.assetId === check.assetId)?.assetTitle ?? 'Content asset'}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  {code
+                                    ? `Code ending ${code.code.slice(-4)} · Valid through ${formatDisplayDate(code.expirationDate)}`
+                                    : check.reason}
+                                </p>
+                              </div>
+                              <StatusTag status={code ? 'Cleared' : 'Action Required'} compact />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Per-Asset Rights Clearance Checklist */}
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
@@ -457,6 +712,13 @@ export const CampaignsPage: React.FC = () => {
                                 </p>
                                 <p className="mt-0.5 text-[11px] text-slate-500">
                                   Creator: {check.creatorName}
+                                </p>
+                                <p className="mt-1 text-[11px] text-slate-600">
+                                  Evidence: {check.evidenceDocument
+                                    ? `${check.evidenceDocument.title} · ${check.evidenceDocument.fileName}`
+                                    : check.evidenceReference
+                                      ? `Manual reference: ${check.evidenceReference}`
+                                      : 'No evidence reference linked'}
                                 </p>
                               </div>
                             </div>
