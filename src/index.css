@@ -119,3 +119,68 @@
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* Editorial marketing composition */
+.crm-marketing-header { min-height: 78px; }
+.crm-marketing-header > div { max-width: 1440px; min-height: 78px; padding-inline: clamp(22px,5vw,72px); }
+.crm-marketing-header a[href="#top"] { display:inline-flex; align-items:center; font-family:var(--font-display); font-size:15px; font-weight:800; letter-spacing:-.055em; }
+.crm-marketing-header a[href="#top"]::before { content:""; display:inline-block; width:9px; height:26px; margin-right:12px; border-radius:3px; background:var(--crm-blue); transform:skew(-14deg); }
+.crm-marketing-header nav { gap:clamp(18px,2.2vw,34px); }
+.crm-marketing-header nav a,.crm-marketing-header nav button { font-size:12px; color:#53627a; }
+.crm-marketing-header nav a:hover,.crm-marketing-header nav button:hover { color:var(--crm-blue); }
+.crm-marketing main > section > div { max-width:1440px; }
+.crm-marketing .crm-hero { background:linear-gradient(180deg,#f8faff 0%,#fff 88%) !important; border-color:var(--crm-line) !important; }
+.crm-marketing .crm-hero > div { padding:clamp(76px,9vw,132px) clamp(22px,5vw,72px) clamp(72px,8vw,112px); }
+.crm-marketing .crm-hero-copy > p:first-child { display:flex; align-items:center; gap:10px; color:var(--crm-blue); font-size:10px; font-weight:700; letter-spacing:.14em; line-height:1.5; text-transform:uppercase; }
+.crm-marketing .crm-hero-copy > p:first-child::before { content:""; width:24px; height:1px; background:var(--crm-blue); }
+.crm-marketing .crm-hero h1 { max-width:9.5ch; margin-top:24px; font-size:clamp(3.4rem,6.1vw,6rem); line-height:.99; letter-spacing:-.075em; font-weight:700; }
+.crm-marketing .crm-hero-copy > p:nth-of-type(2) { max-width:48ch; margin-top:28px; font-size:15px; line-height:1.8; color:#61708a; }
+.crm-marketing .crm-hero-copy > div button { min-height:48px; padding-inline:22px; border-radius:6px; font-size:12px; }
+.crm-marketing .crm-hero-copy > div button:first-child { box-shadow:0 8px 18px rgba(40,87,217,.18); }
+.crm-marketing .crm-hero-copy > div button:nth-child(2) { border-color:#d6e0ef; background:#fff; }
+.crm-marketing .crm-hero-copy > div:last-child { border-color:#dfe7f2; padding-top:18px; color:#75839a; font-size:10px; letter-spacing:.02em; }
+.crm-marketing .crm-product-preview { border-color:#d8e2f0 !important; border-radius:11px !important; box-shadow:0 30px 80px rgba(23,49,94,.13),0 4px 12px rgba(23,49,94,.04) !important; transform:translateY(8px); }
+.crm-marketing .crm-product-preview > div:first-child { min-height:52px; padding-inline:20px; background:#fbfcff !important; }
+.crm-marketing .crm-product-preview > div:nth-child(2) { padding:clamp(16px,2vw,26px); }
+.crm-marketing .crm-product-preview [class*="rounded-md"][class*="border"] { border-color:#e3eaf4; border-radius:7px; }
+.crm-marketing .crm-story-section,.crm-marketing .crm-feature-section,.crm-marketing .crm-workflow-section,.crm-marketing .crm-pricing-section,.crm-marketing .crm-final-section { padding-block:clamp(72px,8vw,116px); }
+.crm-marketing .crm-story-section > div,.crm-marketing .crm-feature-section > div,.crm-marketing .crm-workflow-section > div,.crm-marketing .crm-pricing-section > div,.crm-marketing .crm-final-section > div { padding-inline:clamp(22px,5vw,72px); }
+.crm-marketing main section h2 { max-width:15ch; font-size:clamp(2.25rem,4.2vw,4rem); line-height:1.04; font-weight:700; }
+.crm-marketing .crm-story-section > div > div:first-child p { max-width:44ch; margin-top:22px; font-size:14px; line-height:1.85; }
+.crm-marketing .crm-story-section > div > div:nth-child(2) > div { border-color:#e3eaf4; border-radius:9px; background:#fbfcff; }
+.crm-marketing .crm-story-section > div > div:nth-child(2) > div > div { padding:20px 24px; }
+.crm-marketing .crm-story-section h3 { font-size:13px; font-weight:700; }
+.crm-marketing .crm-story-section p { font-size:12px; line-height:1.75; }
+.crm-marketing .crm-feature-section { background:#f5f8fd !important; }
+.crm-marketing .crm-feature-section > div > div:first-child { max-width:650px; }
+.crm-marketing .crm-feature-section > div > div:first-child p { margin-top:18px; font-size:14px; line-height:1.8; }
+.crm-marketing .crm-feature-card { min-height:250px; padding:28px !important; border-color:#e0e8f3 !important; border-radius:9px !important; box-shadow:0 2px 5px rgba(20,43,82,.025) !important; transition:transform 180ms ease,border-color 180ms ease,box-shadow 180ms ease; }
+.crm-marketing .crm-feature-card:hover { transform:translateY(-4px); border-color:#b8c9eb !important; box-shadow:0 16px 34px rgba(30,61,115,.08) !important; }
+.crm-marketing .crm-feature-card h3 { margin-top:22px; font-size:16px; }
+.crm-marketing .crm-feature-card p { margin-top:10px; font-size:12px; line-height:1.8; color:#66758d; }
+.crm-marketing .crm-workflow-section { background:#fff !important; }
+.crm-marketing .crm-pricing-section { background:#f6f9ff !important; }
+.crm-marketing .crm-final-section { background:#102448 !important; color:#fff !important; }
+.crm-marketing .crm-final-section h2,.crm-marketing .crm-final-section p { color:#fff !important; }
+.crm-marketing .crm-final-section a,.crm-marketing .crm-final-section button { border-radius:6px; }
+.crm-marketing footer { border-color:var(--crm-line) !important; }
+.crm-features header { min-height:78px; }
+.crm-features main > section:first-of-type { background:linear-gradient(180deg,#f5f8ff,#fff) !important; }
+.crm-features main > section:first-of-type > div { padding-top:clamp(76px,9vw,120px); padding-bottom:clamp(76px,9vw,120px); }
+.crm-features main > section:first-of-type h1 { max-width:11ch; font-size:clamp(3rem,6vw,5.6rem); line-height:1; letter-spacing:-.075em; }
+.crm-features main > section:first-of-type p { max-width:52ch; font-size:15px; line-height:1.85; }
+.crm-features main h2 { max-width:16ch; font-size:clamp(2.1rem,4vw,3.5rem); line-height:1.08; }
+.crm-features main article,.crm-features main [class*="rounded-lg"][class*="border"] { border-color:var(--crm-line) !important; border-radius:9px !important; }
+@media(max-width:1023px) {
+  .crm-marketing .crm-hero h1 { max-width:12ch; }
+  .crm-marketing .crm-product-preview { transform:none; }
+}
+@media(max-width:640px) {
+  .crm-marketing-header > div { min-height:66px; padding-inline:18px; }
+  .crm-marketing .crm-hero > div { padding:66px 20px 56px; }
+  .crm-marketing .crm-hero h1 { font-size:clamp(3.15rem,13vw,4.5rem); }
+  .crm-marketing .crm-hero-copy > p:nth-of-type(2) { font-size:14px; }
+  .crm-marketing .crm-story-section,.crm-marketing .crm-feature-section,.crm-marketing .crm-workflow-section,.crm-marketing .crm-pricing-section,.crm-marketing .crm-final-section { padding-block:64px; }
+  .crm-marketing .crm-story-section > div,.crm-marketing .crm-feature-section > div,.crm-marketing .crm-workflow-section > div,.crm-marketing .crm-pricing-section > div,.crm-marketing .crm-final-section > div { padding-inline:20px; }
+}
