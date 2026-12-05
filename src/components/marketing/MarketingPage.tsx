@@ -162,7 +162,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="crm-marketing min-h-screen bg-white text-slate-900">
       {/* Top Bar Contract: 3 zones separated by gap-8 */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-3.5">
