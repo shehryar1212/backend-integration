@@ -172,7 +172,7 @@ export const ExpiringSoonPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="crm-module-page space-y-7">
       <div>
         <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
           Expiring Soon &amp; Lapsed Rights
