@@ -313,3 +313,28 @@
   .crm-client-detail > div:first-child { align-items:flex-start; }
   .crm-client-detail > div:nth-child(2) .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+
+/* Creator directory and profile */
+.crm-module-page.crm-creator-detail { gap:24px !important; }
+.crm-creator-detail > div:first-child { align-items:flex-end; padding-bottom:21px; border-bottom:1px solid var(--crm-line); }
+.crm-creator-detail > div:first-child h1 { font-size:clamp(27px,2.7vw,36px); letter-spacing:-.065em; }
+.crm-creator-detail > div:first-child button { min-height:39px; border-radius:6px; }
+.crm-creator-detail > div:nth-child(2) > div { border-color:var(--crm-line) !important; border-radius:9px !important; box-shadow:0 3px 14px rgba(25,48,88,.025); }
+.crm-creator-detail > div:nth-child(2) > div:first-child { padding:22px; background:linear-gradient(145deg,#fff,#f8faff); }
+.crm-creator-detail > div:nth-child(2) h2 { color:#20385f; font-size:12px; letter-spacing:-.01em; }
+.crm-creator-detail > div:nth-child(2) p { font-size:11px; line-height:1.8; }
+.crm-creator-detail > div:nth-child(2) > div:nth-child(2) > div:first-child,
+.crm-creator-detail > div:nth-child(3) > div:first-child { min-height:62px; padding:17px 21px; background:#fbfcff; }
+.crm-creator-detail > div:nth-child(2) > div:nth-child(2) > div.divide-y > div { padding-block:15px; }
+.crm-creator-detail > div:nth-child(3) { overflow:hidden; border-color:var(--crm-line) !important; border-radius:9px !important; }
+.crm-creator-detail > div:nth-child(3) h2 { font-size:13px; }
+.crm-creator-detail table { min-width:760px; }
+.crm-creator-detail thead { background:#f4f7fc !important; }
+.crm-creator-detail thead th { color:#71809a; font-size:10px; font-weight:700; letter-spacing:.055em; text-transform:uppercase; }
+.crm-creator-detail tbody tr:hover { background:#f5f8fe !important; }
+@media(max-width:720px) {
+  .crm-creator-detail > div:first-child { align-items:flex-start; }
+  .crm-creator-detail > div:nth-child(2) { grid-template-columns:minmax(0,1fr); }
+  .crm-creator-detail > div:nth-child(2) > div { grid-column:span 1 !important; }
+}
