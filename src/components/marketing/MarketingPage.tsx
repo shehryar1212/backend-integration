@@ -182,13 +182,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
 
           {/* Zone 2: Clean single-line text links */}
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <button
-              type="button"
-              onClick={() => scrollToSection('product')}
-              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Product
-            </button>
             <a
               href="/features"
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
@@ -248,13 +241,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         {mobileMenuOpen && (
           <div className="border-t border-slate-200 bg-white px-6 py-4 md:hidden">
             <div className="flex flex-col gap-3 text-sm font-medium text-slate-700">
-              <button
-                type="button"
-                onClick={() => scrollToSection('product')}
-                className="text-left py-1.5 hover:text-slate-900"
-              >
-                Product
-              </button>
               <a
               href="/features"
               className="text-left py-1.5 hover:text-slate-900"
