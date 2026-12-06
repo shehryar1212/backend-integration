@@ -693,3 +693,110 @@
   padding:12px 22px !important;
   font-size:16px !important;
 }
+
+
+/* Refined marketing navigation */
+.crm-marketing .crm-marketing-header {
+  min-height:84px !important;
+  background:rgba(255,255,255,.94) !important;
+  border-bottom:1px solid #e7edf6 !important;
+  box-shadow:0 5px 24px rgba(20,38,72,.055) !important;
+  backdrop-filter:blur(16px) saturate(160%) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(160%) !important;
+}
+.crm-marketing .crm-marketing-header > div {
+  min-height:84px !important;
+  gap:clamp(18px,2.5vw,40px) !important;
+}
+.crm-marketing .crm-marketing-header a[href="#top"] {
+  font-size:18px !important;
+  font-weight:800 !important;
+  letter-spacing:-.045em !important;
+  color:#14213d !important;
+  transition:color 180ms ease, transform 180ms ease !important;
+}
+.crm-marketing .crm-marketing-header a[href="#top"]:hover {
+  color:#315fce !important;
+  transform:translateY(-1px) !important;
+}
+.crm-marketing .crm-marketing-header nav {
+  align-items:center !important;
+  gap:clamp(5px,.65vw,12px) !important;
+}
+.crm-marketing .crm-marketing-header nav a,
+.crm-marketing .crm-marketing-header nav button {
+  position:relative !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  min-height:44px !important;
+  padding:10px 13px !important;
+  border-radius:9px !important;
+  color:#465570 !important;
+  font-size:15px !important;
+  line-height:1.2 !important;
+  font-weight:600 !important;
+  text-decoration:none !important;
+  transition:color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease !important;
+}
+.crm-marketing .crm-marketing-header nav a:hover,
+.crm-marketing .crm-marketing-header nav button:hover {
+  color:#244da9 !important;
+  background:#edf3ff !important;
+  transform:translateY(-2px) !important;
+  box-shadow:0 3px 10px rgba(49,95,206,.08) !important;
+}
+.crm-marketing .crm-marketing-header nav a:focus-visible,
+.crm-marketing .crm-marketing-header nav button:focus-visible {
+  outline:3px solid rgba(49,95,206,.28) !important;
+  outline-offset:2px !important;
+}
+.crm-marketing .crm-marketing-header button.crm-start-free-button {
+  min-height:50px !important;
+  padding:13px 24px !important;
+  font-size:16px !important;
+  border-radius:9px !important;
+}
+.crm-marketing .crm-marketing-header button.md\\:hidden {
+  min-width:44px !important;
+  min-height:44px !important;
+  border-radius:9px !important;
+  transition:background-color 180ms ease, border-color 180ms ease, color 180ms ease !important;
+}
+.crm-marketing .crm-marketing-header button.md\\:hidden:hover {
+  background:#edf3ff !important;
+  border-color:#c9d8f7 !important;
+  color:#244da9 !important;
+}
+.crm-marketing .crm-marketing-header > .border-t {
+  border-color:#e7edf6 !important;
+  box-shadow:0 12px 24px rgba(20,38,72,.07) !important;
+}
+.crm-marketing .crm-marketing-header > .border-t > div {
+  gap:7px !important;
+}
+.crm-marketing .crm-marketing-header > .border-t a,
+.crm-marketing .crm-marketing-header > .border-t button:not(.crm-start-free-button) {
+  min-height:44px !important;
+  padding:10px 12px !important;
+  border-radius:8px !important;
+  color:#465570 !important;
+  font-size:16px !important;
+  font-weight:600 !important;
+  transition:background-color 180ms ease, color 180ms ease, padding-left 180ms ease !important;
+}
+.crm-marketing .crm-marketing-header > .border-t a:hover,
+.crm-marketing .crm-marketing-header > .border-t button:not(.crm-start-free-button):hover {
+  color:#244da9 !important;
+  background:#edf3ff !important;
+  padding-left:16px !important;
+}
+@media (max-width:767px) {
+  .crm-marketing .crm-marketing-header,
+  .crm-marketing .crm-marketing-header > div {
+    min-height:70px !important;
+  }
+  .crm-marketing .crm-marketing-header a[href="#top"] {
+    font-size:16px !important;
+  }
+}
