@@ -504,10 +504,16 @@
 .crm-marketing .crm-hero > div {
   min-height:inherit;
   display:flex;
+  flex-direction:column;
   align-items:center;
+  justify-content:flex-start;
+  gap:0;
   padding:clamp(76px,9vh,112px) clamp(22px,5vw,72px);
 }
-.crm-marketing .crm-hero > div > .grid { width:100%; }
+.crm-marketing .crm-hero > div > .crm-hero-copy { width:100%; flex:0 0 auto; }
+.crm-marketing .crm-hero > div > .crm-product-preview { width:100%; flex:0 0 auto; margin-top:clamp(44px,6vw,72px); }
+.crm-marketing .crm-hero-copy > p:nth-of-type(2) { color:#fff !important; }
+.crm-marketing .crm-hero-copy > p:last-child { color:rgba(247,250,255,.82) !important; }
 .crm-marketing .crm-hero-copy > p:first-child {
   color:#dce8ff !important;
   font-size:10px;
