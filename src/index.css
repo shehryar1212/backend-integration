@@ -616,3 +616,32 @@
 .crm-marketing .crm-hero-copy > p:first-of-type {
   color:#fff !important;
 }
+
+
+/* Keep the homepage headline, supporting copy, and primary CTA within the first viewport. */
+.crm-marketing .crm-hero > div {
+  padding-top:clamp(28px,4vw,56px) !important;
+  padding-bottom:clamp(32px,4vw,52px) !important;
+}
+.crm-marketing .crm-hero-copy h1 {
+  margin-top:10px !important;
+  font-size:clamp(3rem,5.2vw,5rem) !important;
+}
+.crm-marketing .crm-hero-copy > p:first-of-type {
+  margin-top:16px !important;
+  line-height:1.6;
+}
+.crm-marketing .crm-hero-copy > div {
+  margin-top:20px !important;
+}
+.crm-marketing .crm-hero-copy > p:last-child {
+  margin-top:8px !important;
+}
+@media(max-width:640px) {
+  .crm-marketing .crm-hero > div {
+    padding:28px 20px 36px !important;
+  }
+  .crm-marketing .crm-hero-copy h1 {
+    font-size:clamp(2.7rem,11vw,4rem) !important;
+  }
+}
