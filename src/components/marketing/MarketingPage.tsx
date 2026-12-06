@@ -340,7 +340,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1">
                 <div>
                   <p className="text-sm font-semibold text-slate-900">A clear view of your creator rights</p>
-                  <p className="mt-1 text-xs text-slate-500">Example workspace preview</p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
                   <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
