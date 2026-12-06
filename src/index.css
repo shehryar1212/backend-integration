@@ -645,3 +645,18 @@
     font-size:clamp(2.7rem,11vw,4rem) !important;
   }
 }
+
+
+/* Strong, explicit hover treatment for every Start Free CTA on the marketing site. */
+.crm-marketing .crm-start-free-button {
+  background-color:#315fce !important;
+  transition:background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease !important;
+}
+.crm-marketing .crm-start-free-button:hover {
+  background-color:#1e40af !important;
+  transform:translateY(-3px) scale(1.025) !important;
+  box-shadow:0 10px 24px rgba(30,64,175,.32) !important;
+}
+.crm-marketing .crm-start-free-button:active {
+  transform:translateY(0) scale(.99) !important;
+}
