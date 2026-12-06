@@ -312,8 +312,8 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
       <main id="top">
         {/* Hero Section */}
         <section id="product" className="crm-hero border-b border-slate-200 bg-slate-50/60">
-          <div className="mx-auto max-w-7xl px-6 pb-16 pt-16 text-center lg:pb-24 lg:pt-24">
-            <div className="mx-auto max-w-4xl">
+          <div className="mx-auto flex w-full max-w-7xl flex-col items-center px-6 pb-16 pt-16 text-center lg:pb-24 lg:pt-24">
+            <div className="crm-hero-copy mx-auto w-full max-w-4xl">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-700">
                 Creator rights operations for UGC and influencer teams
               </p>
