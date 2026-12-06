@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -52,6 +53,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
       onOpenAuth('signup');
     }
   }, []);
+  const prefersReducedMotion = useReducedMotion();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [infoModal, setInfoModal] = useState<InfoModalType>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
@@ -435,15 +437,148 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
           </div>
         </section>
 
-        {/* SEO intro */}
-        <section className="crm-story-section border-b border-slate-200 bg-white py-14">
-          <div className="mx-auto max-w-4xl px-6 text-center">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
-              Creator usage rights management for UGC and influencer agencies.
-            </h2>
-            <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-slate-600">
-              Keep creator content, licensing terms, platform permissions, and expiry dates organized in one workspace. Check recorded rights before content goes live or campaigns launch.
-            </p>
+        {/* Animated rights management intro */}
+        <section className="crm-rights-intro relative isolate overflow-hidden border-b border-slate-200 bg-[#f7f9ff] py-20 sm:py-24">
+          <div className="crm-rights-intro-glow pointer-events-none absolute -right-24 -top-32 -z-10 h-96 w-96 rounded-full bg-indigo-200/40 blur-3xl" />
+          <div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.22]" style={{ backgroundImage: 'radial-gradient(#8ba5d8 0.8px, transparent 0.8px)', backgroundSize: '22px 22px' }} />
+          <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 lg:grid-cols-[1fr_0.95fr] lg:gap-20">
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/80 px-3 py-1.5 text-xs font-semibold tracking-wide text-indigo-700 shadow-sm">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                CREATOR RIGHTS MANAGEMENT
+              </span>
+              <h2 className="mt-6 max-w-xl font-display text-3xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-4xl lg:text-5xl [text-wrap:balance]">
+                Every creator asset. Every usage right. One clear view.
+              </h2>
+              <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+                Keep content permissions, licensing dates, and campaign approvals connected across your clients.
+              </p>
+              <a href="/features" className="group mt-7 inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 transition-colors hover:text-indigo-900">
+                Explore creator rights features
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+              </a>
+              <div className="mt-9 grid max-w-xl grid-cols-2 gap-3">
+                {[
+                  { icon: ShieldCheck, title: 'Usage permissions', detail: 'Platforms, territory and paid usage' },
+                  { icon: CalendarClock, title: 'License tracking', detail: 'Expiry dates and renewals' },
+                  { icon: FolderOpen, title: 'Content records', detail: 'Assets and permission evidence' },
+                  { icon: CheckCircle2, title: 'Campaign checks', detail: 'Review rights before launch' },
+                ].map((item, index) => {
+                  const Icon = item.icon;
+                  return (
+                    <motion.div
+                      key={item.title}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.45, delay: prefersReducedMotion ? 0 : 0.12 + index * 0.09 }}
+                      whileHover={prefersReducedMotion ? undefined : { y: -5, scale: 1.015 }}
+                      className="group rounded-xl border border-white/90 bg-white/85 p-4 shadow-[0_5px_20px_rgba(36,65,120,0.05)] backdrop-blur-sm transition-shadow duration-300 hover:shadow-[0_14px_32px_rgba(36,65,120,0.12)]"
+                    >
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 transition-colors duration-200 group-hover:bg-indigo-600 group-hover:text-white">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <h3 className="mt-3 text-sm font-semibold text-slate-900">{item.title}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-500">{item.detail}</p>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 30, scale: 0.97 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.75, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+              className="relative mx-auto w-full max-w-xl"
+            >
+              <motion.div
+                aria-hidden="true"
+                className="absolute -inset-5 rounded-[2rem] bg-gradient-to-br from-indigo-200/50 via-blue-100/30 to-transparent blur-2xl"
+                animate={prefersReducedMotion ? undefined : { opacity: [0.45, 0.8, 0.45], scale: [0.98, 1.035, 0.98] }}
+                transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <div className="relative rounded-2xl border border-white bg-white/90 p-5 shadow-[0_24px_70px_rgba(31,55,105,0.14)] backdrop-blur-xl sm:p-6">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">RIGHTS WORKSPACE</p>
+                    <h3 className="mt-1 text-base font-semibold text-slate-900">Asset clearance</h3>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Live overview
+                  </span>
+                </div>
+                <div className="mt-5 grid grid-cols-3 gap-2.5">
+                  {[
+                    { label: 'Active rights', value: '128', color: 'text-slate-900' },
+                    { label: 'Expiring soon', value: '08', color: 'text-amber-600' },
+                    { label: 'Needs review', value: '03', color: 'text-rose-600' },
+                  ].map((stat, index) => (
+                    <motion.div key={stat.label} whileHover={prefersReducedMotion ? undefined : { y: -3 }} className="rounded-xl bg-slate-50 p-3">
+                      <p className="text-[10px] leading-tight text-slate-500 sm:text-xs">{stat.label}</p>
+                      <p className={`mt-2 text-2xl font-bold tracking-tight ${stat.color}`}>{stat.value}</p>
+                    </motion.div>
+                  ))}
+                </div>
+                <div className="mt-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-semibold text-slate-900">Recent permission records</h4>
+                    <span className="text-[11px] text-slate-400">Illustrative data</span>
+                  </div>
+                  {[
+                    { name: 'Summer skincare campaign', meta: 'TikTok · Paid usage', status: 'Cleared', tone: 'bg-emerald-50 text-emerald-700', width: 'w-[82%]' },
+                    { name: 'Everyday essentials UGC', meta: 'Meta · Organic + paid', status: 'Review date', tone: 'bg-amber-50 text-amber-700', width: 'w-[58%]' },
+                    { name: 'New product testimonial', meta: 'Instagram · Organic', status: 'Needs review', tone: 'bg-rose-50 text-rose-700', width: 'w-[34%]' },
+                  ].map((record, index) => (
+                    <motion.div
+                      key={record.name}
+                      initial={prefersReducedMotion ? false : { opacity: 0, x: 16 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.4, delay: prefersReducedMotion ? 0 : 0.35 + index * 0.12 }}
+                      className="rounded-xl border border-slate-100 bg-white p-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-slate-800 sm:text-sm">{record.name}</p>
+                          <p className="mt-1 text-[10px] text-slate-500 sm:text-xs">{record.meta}</p>
+                        </div>
+                        <span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold sm:text-[10px] ${record.tone}`}>{record.status}</span>
+                      </div>
+                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                        <motion.div
+                          className={`h-full rounded-full bg-indigo-500 ${record.width}`}
+                          initial={prefersReducedMotion ? false : { scaleX: 0 }}
+                          whileInView={{ scaleX: 1 }}
+                          viewport={{ once: true }}
+                          style={{ transformOrigin: 'left' }}
+                          transition={{ duration: 0.8, delay: prefersReducedMotion ? 0 : 0.5 + index * 0.12 }}
+                        />
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+                <div className="mt-4 flex items-center gap-2 rounded-xl bg-indigo-50/80 px-3.5 py-3 text-xs text-indigo-900">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-600" />
+                  <span>Review recorded permissions before your campaign goes live.</span>
+                </div>
+              </div>
+              <motion.div
+                aria-hidden="true"
+                className="absolute -right-3 -top-4 hidden rounded-xl border border-white bg-white px-3 py-2 text-xs font-semibold text-indigo-700 shadow-lg sm:flex"
+                animate={prefersReducedMotion ? undefined : { y: [0, -7, 0] }}
+                transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <ShieldCheck className="mr-2 h-4 w-4" /> Rights organized
+              </motion.div>
+            </motion.div>
           </div>
         </section>
 
