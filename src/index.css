@@ -660,3 +660,36 @@
 .crm-marketing .crm-start-free-button:active {
   transform:translateY(0) scale(.99) !important;
 }
+
+
+/* Ensure Start Free styles win over older hero button rules. */
+.crm-marketing button.crm-start-free-button {
+  min-height:56px !important;
+  padding:15px 30px !important;
+  font-size:18px !important;
+  line-height:1.2 !important;
+  font-weight:700 !important;
+  color:#fff !important;
+  background:#315fce !important;
+  border:1px solid #315fce !important;
+  border-radius:8px !important;
+  box-shadow:0 4px 10px rgba(30,64,175,.18) !important;
+  transform:translateY(0) scale(1) !important;
+  transition:background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease !important;
+}
+.crm-marketing button.crm-start-free-button:hover {
+  background:#173b9b !important;
+  border-color:#173b9b !important;
+  color:#fff !important;
+  transform:translateY(-4px) scale(1.035) !important;
+  box-shadow:0 12px 26px rgba(23,59,155,.38) !important;
+}
+.crm-marketing button.crm-start-free-button:active {
+  transform:translateY(-1px) scale(.99) !important;
+}
+.crm-marketing .crm-marketing-header button.crm-start-free-button,
+.crm-marketing .crm-marketing-header a.crm-start-free-button {
+  min-height:48px !important;
+  padding:12px 22px !important;
+  font-size:16px !important;
+}
