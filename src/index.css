@@ -610,3 +610,9 @@
 .crm-marketing .crm-hero-copy > div {
   justify-content:center;
 }
+
+
+/* Homepage hero subheading: the eyebrow was removed, so this is the first paragraph. */
+.crm-marketing .crm-hero-copy > p:first-of-type {
+  color:#fff !important;
+}
