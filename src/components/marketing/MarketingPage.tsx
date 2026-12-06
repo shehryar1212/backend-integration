@@ -435,63 +435,15 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
           </div>
         </section>
 
-        {/* Problem Section */}
-        <section className="crm-story-section border-b border-slate-200 bg-white py-20">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-              <div className="lg:col-span-5">
-                <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
-                  Creator permissions shouldn&apos;t live in scattered spreadsheets.
-                </h2>
-                <p className="mt-4 text-sm leading-relaxed text-slate-600">
-                  When agencies run paid social, organic reposts, and whitelisting across multiple
-                  brands, manual tracking breaks down fast. One overlooked expiry date or missing
-                  paid-media clause exposes both agency and client.
-                </p>
-              </div>
-
-              <div className="lg:col-span-7">
-                <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-slate-50/40">
-                  {[
-                    {
-                      title: 'Contracts stored across multiple folders',
-                      detail:
-                        'SOWs, talent releases, and email addendums end up split across Drive folders, Slack threads, and account manager inboxes.',
-                    },
-                    {
-                      title: 'Usage rights tracked manually',
-                      detail:
-                        'Spreadsheet columns go stale as soon as a campaign changes territory, platform scope, or media spend.',
-                    },
-                    {
-                      title: 'Unclear permission expiration dates',
-                      detail:
-                        'Media buyers keep running paid ads after a 90-day or 6-month usage window has quietly lapsed.',
-                    },
-                    {
-                      title: 'Difficulty confirming paid advertising approval',
-                      detail:
-                        'Organic repost permissions get mistaken for paid Meta, TikTok, or YouTube whitelisting approval.',
-                    },
-                    {
-                      title: 'No central record of content licensing across clients',
-                      detail:
-                        'Account leads waste hours auditing past campaigns before renewing or repurposing top-performing UGC.',
-                    },
-                  ].map((item, idx) => (
-                    <div key={item.title} className="flex items-start gap-4 px-5 py-4">
-                      <span className="mt-0.5 font-mono text-xs font-medium text-slate-400 tabular-nums">
-                        0{idx + 1}.
-                      </span>
-                      <div>
-                        <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.detail}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+        {/* SEO intro */}
+        <section className="crm-story-section border-b border-slate-200 bg-white py-14">
+          <div className="mx-auto max-w-4xl px-6 text-center">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
+              Creator usage rights management for UGC and influencer agencies.
+            </h2>
+            <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-slate-600">
+              Keep creator content, licensing terms, platform permissions, and expiry dates organized in one workspace. Check recorded rights before content goes live or campaigns launch.
+            </p>
           </div>
         </section>
 
@@ -500,11 +452,10 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
           <div className="mx-auto max-w-7xl px-6">
             <div className="max-w-2xl">
               <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
-                Every asset, contract, and campaign check in one system.
+                Manage creator content rights in one workspace.
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                Structured around how influencer and UGC teams actually license, organize, and
-                clear creator content before launch.
+                Track permissions, licensing periods, Spark Ads codes, and campaign clearance.
               </p>
             </div>
 
@@ -514,42 +465,42 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                   icon: Users,
                   title: 'Creator Management',
                   description:
-                    'Store creator profiles, contact details, social accounts and collaboration history across every brand client.',
+                    'Organize creator profiles and social accounts across brand clients.',
                   target: 'creators' as DashboardPage,
                 },
                 {
                   icon: FolderOpen,
                   title: 'Content Library',
                   description:
-                    'Organize creator videos, images, post URLs and content associated with each client in a searchable catalog.',
+                    'Keep creator videos, images, and post links in one searchable library.',
                   target: 'content' as DashboardPage,
                 },
                 {
                   icon: ShieldCheck,
                   title: 'Usage Rights Tracking',
                   description:
-                    'Record allowed platforms, usage type, geographic territory, start date, end date and licensing conditions.',
+                    'Record platforms, paid or organic use, territory, and license dates.',
                   target: 'rights' as DashboardPage,
                 },
                 {
                   icon: FileText,
                   title: 'Contract & Evidence Storage',
                   description:
-                    'Attach contracts, agreements, screenshots and permission documentation directly to each content record.',
+                    'Store agreements and permission evidence with each content asset.',
                   target: 'documents' as DashboardPage,
                 },
                 {
                   icon: CalendarClock,
                   title: 'Expiry Monitoring',
                   description:
-                    'Identify permissions approaching expiration and show expired rights clearly before ads stay live past term.',
+                    'See upcoming expirations and identify expired permissions.',
                   target: 'expiring' as DashboardPage,
                 },
                 {
                   icon: Layers,
                   title: 'Campaign Clearance',
                   description:
-                    'Check whether content has valid permissions for platform, usage type, territory, and dates before launch.',
+                    'Check recorded rights against campaign platforms, usage, territory, and dates.',
                   target: 'campaigns' as DashboardPage,
                 },
               ].map((feature) => {
@@ -594,70 +545,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
           </div>
         </section>
 
-        {/* How It Works */}
-        <section className="crm-workflow-section border-b border-slate-200 bg-white py-20">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="max-w-xl">
-              <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                How agencies clear content in four steps
-              </h2>
-            </div>
-
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {[
-                {
-                  step: '01.',
-                  title: 'Add your brand clients and creators',
-                  detail:
-                    'Set up each brand workspace with creator contact details, social handles, and market region.',
-                },
-                {
-                  step: '02.',
-                  title: 'Upload or register creator content',
-                  detail:
-                    'Log reels, TikToks, Shorts, and editorial stills with post URLs tied to their creator and client.',
-                },
-                {
-                  step: '03.',
-                  title: 'Record usage permissions and supporting documents',
-                  detail:
-                    'Define allowed platforms, paid vs. organic scope, territory, dates, and contract evidence.',
-                },
-                {
-                  step: '04.',
-                  title: 'Monitor expiry dates and campaign clearance',
-                  detail:
-                    'Spot upcoming renewals and verify every selected asset before launching paid campaigns.',
-                },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  className="rounded-lg border border-slate-200 bg-slate-50/40 p-5"
-                >
-                  <span className="font-mono text-xs font-semibold text-indigo-600 tabular-nums">
-                    {item.step}
-                  </span>
-                  <h3 className="mt-2.5 text-sm font-semibold text-slate-900">{item.title}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600">{item.detail}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* Rights and legal clarity */}
-        <section className="border-b border-slate-200 bg-slate-50/60 py-16">
-          <div className="mx-auto grid max-w-7xl gap-5 px-6 md:grid-cols-[0.8fr_1.2fr] md:items-start">
-            <div>
-              <p className="text-xs font-medium text-indigo-700">Clear records. Clear responsibility.</p>
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                Your team stays in control of rights decisions.
-              </h2>
-            </div>
-            <div className="space-y-3 text-sm leading-relaxed text-slate-600">
-              <p>Creator Rights Manager records the permissions, licensing terms, evidence, and authorization details your team enters. It does not independently verify agreements, obtain permissions, grant usage rights, or provide legal approval.</p>
-              <p>Campaign checks reflect the information recorded in your workspace. Your agency remains responsible for confirming the underlying agreements and obtaining appropriate legal advice before use.</p>
-            </div>
+        <section className="border-b border-slate-200 bg-slate-50/60 py-8">
+          <div className="mx-auto max-w-5xl px-6">
+            <p className="text-sm leading-relaxed text-slate-600">
+              Creator Rights Manager organizes the permissions and evidence your team records. It does not obtain or independently verify permissions or provide legal approval. Your team remains responsible for confirming the underlying agreements.
+            </p>
           </div>
         </section>
 
