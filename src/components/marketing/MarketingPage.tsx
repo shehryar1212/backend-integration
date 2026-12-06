@@ -357,12 +357,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                       <p className="text-[10px] text-slate-500">Agency workspace</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="hidden text-[11px] text-slate-500 sm:inline">Workspace overview</span>
-                    <button type="button" onClick={() => onEnterDashboard('overview')} className="rounded-md bg-indigo-600 px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-indigo-700">
-                      Open workspace <ArrowRight className="ml-1 inline h-3 w-3" />
-                    </button>
-                  </div>
                 </div>
 
                 <div className="grid min-h-[570px] grid-cols-1 bg-slate-50/70 md:grid-cols-[176px_minmax(0,1fr)]">
