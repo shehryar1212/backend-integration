@@ -584,3 +584,29 @@
   .crm-marketing .crm-hero > div { padding:68px 20px 58px; }
   .crm-marketing .crm-hero h1 { font-size:clamp(3.2rem,13vw,4.6rem); }
 }
+
+
+/* Keep the homepage hero copy centered independently of inherited layout styles. */
+.crm-marketing .crm-hero-copy {
+  width:100%;
+  max-width:64rem;
+  margin-inline:auto !important;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center !important;
+}
+.crm-marketing .crm-hero-copy h1 {
+  width:100%;
+  max-width:10ch;
+  margin-inline:auto !important;
+  text-align:center !important;
+}
+.crm-marketing .crm-hero-copy > p {
+  width:100%;
+  margin-inline:auto !important;
+  text-align:center !important;
+}
+.crm-marketing .crm-hero-copy > div {
+  justify-content:center;
+}
