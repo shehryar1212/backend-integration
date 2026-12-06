@@ -329,13 +329,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                   <span>Start free</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => { setContactSubmitted(false); setContactError(''); setInfoModal('contact'); }}
-                  className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                >
-                  <span>Request a walkthrough</span>
-                </button>
               </div>
               <p className="mt-4 text-xs text-slate-500">
                 For UGC agencies, influencer marketing teams, and brands managing creator content.
