@@ -314,7 +314,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         <section id="product" className="crm-hero border-b border-slate-200 bg-slate-50/60">
           <div className="mx-auto flex w-full max-w-7xl flex-col items-center px-6 pb-16 pt-16 text-center lg:pb-24 lg:pt-24">
             <div className="crm-hero-copy mx-auto w-full max-w-4xl">
-              <h1 className="mt-5 font-display text-[clamp(2.65rem,6vw,5.25rem)] font-bold leading-[1.02] tracking-[-0.045em] text-slate-950 [text-wrap:balance]">
+              <h1 className="mt-5 font-display text-[clamp(2.65rem,6vw,5.25rem)] font-bold leading-[1.02] tracking-[-0.045em] [word-spacing:0.08em] text-slate-950 [text-wrap:balance]">
                 Know what your team is cleared to publish.
               </h1>
               <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
