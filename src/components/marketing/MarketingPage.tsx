@@ -312,171 +312,144 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
       <main id="top">
         {/* Hero Section */}
         <section id="product" className="crm-hero border-b border-slate-200 bg-slate-50/60">
-          <div className="mx-auto max-w-7xl px-6 py-16 lg:py-24">
-            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
-              <div className="crm-hero-copy lg:col-span-5">
-                <p className="text-xs font-medium text-indigo-700">
-                  Creator usage rights software for influencer and UGC agencies
-                </p>
-                <h1 className="mt-3 font-display text-[clamp(2.15rem,3.6vw,3.15rem)] font-bold leading-[1.12] tracking-tight text-slate-900 [text-wrap:balance]">
-                  Know which creator content is cleared for your next campaign.
-                </h1>
-                <p className="mt-5 text-base leading-relaxed text-slate-600">
-                  Keep creator permissions, licensing dates, content records, and platform authorizations together. Check the rights information your team has recorded before content goes live or a campaign launches.
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => onOpenAuth('signup')}
-                    className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
-                  >
-                    <span>Start free</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setContactSubmitted(false); setContactError(''); setInfoModal('contact'); }}
-                    className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
-                  >
-                    <span>Request a walkthrough</span>
-                  </button>
-                </div>
-
-                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200 pt-5 text-xs text-slate-500">
-                  <span>Per-asset rights records</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Automated expiry tracking</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Pre-launch campaign clearance</span>
-                </div>
+          <div className="mx-auto max-w-7xl px-6 pb-16 pt-16 text-center lg:pb-24 lg:pt-24">
+            <div className="mx-auto max-w-4xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-700">
+                Creator rights operations for UGC and influencer teams
+              </p>
+              <h1 className="mt-5 font-display text-[clamp(2.65rem,6vw,5.25rem)] font-bold leading-[1.02] tracking-[-0.045em] text-slate-950 [text-wrap:balance]">
+                Know what your team is cleared to publish.
+              </h1>
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+                Keep creator permissions, content, licensing dates, and Spark Ads authorizations in one workspace. Review recorded rights before content goes live or a campaign launches.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signup')}
+                  className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                >
+                  <span>Start free</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setContactSubmitted(false); setContactError(''); setInfoModal('contact'); }}
+                  className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                >
+                  <span>Request a walkthrough</span>
+                </button>
               </div>
+              <p className="mt-4 text-xs text-slate-500">
+                For UGC agencies, influencer marketing teams, and brands managing creator content.
+              </p>
+            </div>
 
-              {/* Polished Live Workspace Preview */}
-              <div className="lg:col-span-7">
-                <div className="crm-product-preview overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                  <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-                    <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
-                      <ShieldCheck className="h-4 w-4 text-indigo-600" />
-                      <span>Northbridge Social</span>
-                      <span className="text-slate-400">/</span>
-                      <span className="text-slate-500">Rights Overview</span>
+            {/* Full-width product preview beneath the centered hero copy */}
+            <div className="mx-auto mt-14 max-w-6xl text-left sm:mt-16">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">A clear view of your creator rights</p>
+                  <p className="mt-1 text-xs text-slate-500">Example workspace preview</p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
+                  <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
+                  Rights records and campaign checks
+                </span>
+              </div>
+              <div className="crm-product-preview overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_24px_80px_-32px_rgba(15,23,42,0.28)]">
+                <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                    <ShieldCheck className="h-4 w-4 text-indigo-600" />
+                    <span>Northbridge Social</span>
+                    <span className="text-slate-400">/</span>
+                    <span className="text-slate-500">Rights Overview</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onEnterDashboard('overview')}
+                    className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
+                  >
+                    Open live workspace
+                  </button>
+                </div>
+
+                <div className="p-4 sm:p-6 space-y-5">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="rounded-md border border-slate-200 bg-white p-3">
+                      <p className="text-[11px] font-medium text-slate-500">Content Assets</p>
+                      <p className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">{previewStats.totalAssets}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onEnterDashboard('overview')}
-                      className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
-                    >
-                      Open live workspace
-                    </button>
+                    <div className="rounded-md border border-slate-200 bg-white p-3">
+                      <p className="text-[11px] font-medium text-slate-500">Active Rights</p>
+                      <p className="mt-1 font-mono text-xl font-semibold text-emerald-700 tabular-nums">{previewStats.active}</p>
+                    </div>
+                    <div className="rounded-md border border-slate-200 bg-white p-3">
+                      <p className="text-[11px] font-medium text-slate-500">Expiring Soon</p>
+                      <p className="mt-1 font-mono text-xl font-semibold text-amber-700 tabular-nums">{previewStats.expiring}</p>
+                    </div>
+                    <div className="rounded-md border border-slate-200 bg-white p-3">
+                      <p className="text-[11px] font-medium text-slate-500">Expired</p>
+                      <p className="mt-1 font-mono text-xl font-semibold text-red-700 tabular-nums">{previewStats.expired}</p>
+                    </div>
                   </div>
 
-                  <div className="p-5 space-y-5">
-                    {/* Summary KPI strip */}
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      <div className="rounded-md border border-slate-200 bg-white p-3">
-                        <p className="text-[11px] font-medium text-slate-500">Content Assets</p>
-                        <p className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
-                          {previewStats.totalAssets}
-                        </p>
-                      </div>
-                      <div className="rounded-md border border-slate-200 bg-white p-3">
-                        <p className="text-[11px] font-medium text-slate-500">Active Rights</p>
-                        <p className="mt-1 font-mono text-xl font-semibold text-emerald-700 tabular-nums">
-                          {previewStats.active}
-                        </p>
-                      </div>
-                      <div className="rounded-md border border-slate-200 bg-white p-3">
-                        <p className="text-[11px] font-medium text-slate-500">Expiring Soon</p>
-                        <p className="mt-1 font-mono text-xl font-semibold text-amber-700 tabular-nums">
-                          {previewStats.expiring}
-                        </p>
-                      </div>
-                      <div className="rounded-md border border-slate-200 bg-white p-3">
-                        <p className="text-[11px] font-medium text-slate-500">Expired</p>
-                        <p className="mt-1 font-mono text-xl font-semibold text-red-700 tabular-nums">
-                          {previewStats.expired}
-                        </p>
-                      </div>
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+                      <h3 className="text-xs font-semibold text-slate-900">Upcoming &amp; Lapsed Permissions</h3>
+                      <span className="text-[11px] text-slate-500">Illustrative sample records</span>
                     </div>
-
-                    {/* Expiring Permissions Preview Table */}
-                    <div>
-                      <div className="flex items-center justify-between pb-2">
-                        <h3 className="text-xs font-semibold text-slate-900">
-                          Upcoming &amp; Lapsed Permissions
-                        </h3>
-                        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                          As of Nov 25, 2026
-                        </span>
-                      </div>
-                      <div className="overflow-x-auto rounded-md border border-slate-200">
-                        <table className="w-full text-left text-xs">
-                          <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                            <tr>
-                              <th className="px-3 py-2 font-medium">Content Asset</th>
-                              <th className="px-3 py-2 font-medium">Client</th>
-                              <th className="px-3 py-2 font-medium">Expires</th>
-                              <th className="px-3 py-2 font-medium">Status</th>
+                    <div className="overflow-x-auto rounded-md border border-slate-200">
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                          <tr>
+                            <th className="px-3 py-2 font-medium">Content Asset</th>
+                            <th className="px-3 py-2 font-medium">Client</th>
+                            <th className="px-3 py-2 font-medium">Expires</th>
+                            <th className="px-3 py-2 font-medium">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {previewStats.expiringRows.map((row) => (
+                            <tr key={row.id} className="hover:bg-slate-50/80">
+                              <td className="px-3 py-2.5">
+                                <div className="max-w-[180px] truncate font-medium text-slate-900">{row.assetTitle}</div>
+                                <div className="text-[11px] text-slate-500">{row.creatorName}</div>
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">{row.clientName}</td>
+                              <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-slate-700">{formatDisplayDate(row.expirationDate)}</td>
+                              <td className="px-3 py-2.5"><StatusTag status={row.status} compact /></td>
                             </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-200">
-                            {previewStats.expiringRows.map((row) => (
-                              <tr key={row.id} className="hover:bg-slate-50/80">
-                                <td className="px-3 py-2.5">
-                                  <div className="font-medium text-slate-900 truncate max-w-[180px]">
-                                    {row.assetTitle}
-                                  </div>
-                                  <div className="text-[11px] text-slate-500">{row.creatorName}</div>
-                                </td>
-                                <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">
-                                  {row.clientName}
-                                </td>
-                                <td className="px-3 py-2.5 font-mono text-[11px] text-slate-700 tabular-nums whitespace-nowrap">
-                                  {formatDisplayDate(row.expirationDate)}
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <StatusTag status={row.status} compact />
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
+                  </div>
 
-                    {/* Campaign Clearance Preview */}
-                    <div className="border-t border-slate-200 pt-4">
-                      <h3 className="text-xs font-semibold text-slate-900 mb-2.5">
-                        Campaign Clearance Checks
-                      </h3>
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        {previewStats.clearancePreview.map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => onEnterDashboard('campaigns')}
-                            className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100/70"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-xs font-medium text-slate-900 truncate">
-                                {item.name}
-                              </p>
-                              <p className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
-                                {item.summary}
-                              </p>
-                            </div>
-                            <StatusTag
-                              status={item.isCleared ? 'Cleared' : 'Action Required'}
-                              compact
-                            />
-                          </button>
-                        ))}
-                      </div>
+                  <div className="border-t border-slate-200 pt-4">
+                    <h3 className="mb-2.5 text-xs font-semibold text-slate-900">Campaign Clearance Checks</h3>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      {previewStats.clearancePreview.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => onEnterDashboard('campaigns')}
+                          className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100/70"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-medium text-slate-900">{item.name}</p>
+                            <p className="mt-0.5 font-mono text-[11px] tabular-nums text-slate-500">{item.summary}</p>
+                          </div>
+                          <StatusTag status={item.isCleared ? 'Cleared' : 'Action Required'} compact />
+                        </button>
+                      ))}
                     </div>
                   </div>
                 </div>
               </div>
+              <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-500">
+                Preview data is illustrative. Actual rights and clearance decisions depend on the records entered and maintained by your team.
+              </p>
             </div>
           </div>
         </section>
