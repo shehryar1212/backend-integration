@@ -318,7 +318,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                 Know what your team is cleared to publish.
               </h1>
               <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                Keep creator permissions, content, licensing dates, and Spark Ads authorizations in one workspace. Review recorded rights before content goes live or a campaign launches.
+                Know which creator content is approved for each use, where it can run, and when its rights expire. Keep every campaign backed by clear, up-to-date permission records.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <button
