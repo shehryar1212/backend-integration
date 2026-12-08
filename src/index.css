@@ -810,3 +810,16 @@
 .crm-marketing .crm-final-section p {
   color:#fff !important;
 }
+
+/* Final CTA button: white surface with blue label. */
+.crm-marketing .crm-final-section button.crm-start-free-button {
+  background:#fff !important;
+  border-color:#fff !important;
+  color:#2455b8 !important;
+  box-shadow:0 4px 12px rgba(8,30,75,.18) !important;
+}
+.crm-marketing .crm-final-section button.crm-start-free-button:hover {
+  background:#eaf1ff !important;
+  border-color:#eaf1ff !important;
+  color:#173b8a !important;
+}
