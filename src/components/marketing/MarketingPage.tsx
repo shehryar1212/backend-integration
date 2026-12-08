@@ -603,15 +603,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
           </div>
         </section>
 
-        {/* Rights and legal clarity */}
-        <section className="border-b border-slate-200 bg-slate-50/60 py-8">
-          <div className="mx-auto max-w-5xl px-6">
-            <p className="text-sm leading-relaxed text-slate-600">
-              Creator Rights Manager organizes the permissions and evidence your team records. It does not obtain or independently verify permissions or provide legal approval. Your team remains responsible for confirming the underlying agreements.
-            </p>
-          </div>
-        </section>
-
         {/* Pricing Section */}
         <section id="pricing" className="crm-pricing-section border-b border-slate-200 bg-slate-50/60 py-20">
           <div className="mx-auto max-w-7xl px-6">
