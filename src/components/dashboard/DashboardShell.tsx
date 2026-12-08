@@ -60,139 +60,12 @@ const NAV_ITEMS: Array<{
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-export const DashboardShell: React.FC<DashboardShellProps> = ({
-  activePage,
-  onSelectPage,
-  onExitToMarketing,
-  onLogOut,
-}) => {
-  const {
-    state,
-    currentRole,
-    isReadOnly,
-    availableWorkspaces,
-    switchWorkspace,
-    notifications,
-    unreadCount,
-    notificationsLoading,
-    notificationError,
-    markNotificationRead,
-    markAllNotificationsRead,
-  } = useWorkspace();
+interface GlobalSearchProps {
+  onSelectPage: (page: DashboardPage) => void;
+}
 
-  const roleMeta = WORKSPACE_ROLE_META[currentRole];
-
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [globalSearch, setGlobalSearch] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [ownerName, setOwnerName] = useState('Workspace Owner');
-  const [signOutError, setSignOutError] = useState('');
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  const handleLogOut = async () => {
-    if (!onLogOut || isLoggingOut) return;
-
-    setSignOutError('');
-    setIsLoggingOut(true);
-    try {
-      await onLogOut();
-    } catch (error) {
-      console.error('Sign out failed:', error);
-      setSignOutError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to sign out. Please try again.'
-      );
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
-
-  const handleReturnToMarketing = () => {
-    if (onLogOut) {
-      void handleLogOut();
-    } else {
-      onExitToMarketing();
-    }
-  };
-
-  useEffect(() => {
-    let active = true;
-
-    const loadOwnerName = async () => {
-      const { data, error } = await supabase.auth.getUser();
-      if (error) throw error;
-
-      if (!data.user) {
-        if (active) setOwnerName('Claire Sutton');
-        return;
-      }
-
-      const name = [
-        data.user.user_metadata?.full_name,
-        data.user.user_metadata?.name,
-        data.user.user_metadata?.display_name,
-      ].find(
-        (value): value is string =>
-          typeof value === 'string' && value.trim().length > 0
-      );
-
-      if (active) setOwnerName(name?.trim() || 'Workspace Owner');
-    };
-
-    void loadOwnerName().catch((error: unknown) => {
-      if (!active) return;
-      console.error('Unable to load the workspace owner name:', error);
-      setOwnerName('Workspace Owner');
-    });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const attentionCount = useMemo(() => {
-    const windowDays = state.settings.expiringSoonWindowDays;
-    return state.usageRights.filter((r) => {
-      const s = computeEffectiveStatus(r, windowDays, REFERENCE_TODAY);
-      return s === 'Expiring Soon' || s === 'Expired';
-    }).length;
-  }, [state.usageRights, state.settings.expiringSoonWindowDays]);
-
-  const searchResults = useMemo(() => {
-    const q = globalSearch.trim().toLowerCase();
-    if (!q) return [];
-    const results: Array<{
-      id: string;
-      label: string;
-      category: string;
-      page: DashboardPage;
-    }> = [];
-
-    state.clients.forEach((c) => {
-      if (c.brandName.toLowerCase().includes(q) || c.industry.toLowerCase().includes(q)) {
-        results.push({ id: c.id, label: c.brandName, category: 'Client', page: 'clients' });
-      }
-    });
-    state.creators.forEach((cr) => {
-      if (cr.fullName.toLowerCase().includes(q) || cr.email.toLowerCase().includes(q)) {
-        results.push({ id: cr.id, label: cr.fullName, category: 'Creator', page: 'creators' });
-      }
-    });
-    state.contentAssets.forEach((a) => {
-      if (a.title.toLowerCase().includes(q)) {
-        results.push({ id: a.id, label: a.title, category: 'Content', page: 'content' });
-      }
-    });
-    state.campaigns.forEach((camp) => {
-      if (camp.name.toLowerCase().includes(q)) {
-        results.push({ id: camp.id, label: camp.name, category: 'Campaign', page: 'campaigns' });
-      }
-    });
-    return results.slice(0, 8);
-  }, [globalSearch, state.clients, state.creators, state.contentAssets, state.campaigns]);
+const GlobalSearch: React.FC<GlobalSearchProps> = React.memo(({ onSelectPage }) => {
+  const { state } = useWorkspace();
 
   const activeLabel = NAV_ITEMS.find((n) => n.id === activePage)?.label ?? 'Overview';
 
@@ -201,7 +74,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     setMobileSidebarOpen(false);
   };
 
-  const renderPage = () => {
+  const pageContent = useMemo(() => {
     switch (activePage) {
       case 'overview':
         return <OverviewPage onNavigate={onSelectPage} />;
@@ -223,10 +96,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         return <DocumentsPage />;
       case 'settings':
         return <SettingsPage />;
+      default:
+        return <OverviewPage onNavigate={onSelectPage} />;
     }
-  };
+  }, [activePage, onSelectPage]);
 
-  const sidebarContent = (
+    const sidebarContent = (
     <div className="crm-sidebar flex h-full flex-col justify-between bg-white border-r border-slate-200/80">
       <div>
         {/* Brand Header */}
@@ -372,47 +247,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
           {/* Search + Notifications + User Profile */}
           <div className="flex items-center gap-3 flex-1 justify-end max-w-xl">
-            {/* Global Search */}
-            <div className="relative flex-1 max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={globalSearch}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => window.setTimeout(() => setSearchFocused(false), 160)}
-                onChange={(e) => setGlobalSearch(e.target.value)}
-                placeholder="Search clients, creators, assets..."
-                className="w-full rounded-md border border-slate-200 bg-[#f7f9fd] py-2 pl-9 pr-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
-              />
-              {searchFocused && globalSearch.trim() !== '' && (
-                <div className="absolute left-0 right-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_14px_36px_rgba(15,29,58,0.12)]">
-                  {searchResults.length === 0 ? (
-                    <p className="px-3.5 py-3 text-xs text-slate-500">
-                      No matching records found.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-slate-100">
-                      {searchResults.map((res) => (
-                        <button
-                          key={`${res.category}_${res.id}`}
-                          type="button"
-                          onMouseDown={() => {
-                            onSelectPage(res.page);
-                            setGlobalSearch('');
-                          }}
-                          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs hover:bg-blue-50/50"
-                        >
-                          <span className="font-medium text-slate-900 truncate">{res.label}</span>
-                          <span className="ml-2 text-[11px] text-slate-400 shrink-0">
-                            {res.category}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <GlobalSearch onSelectPage={onSelectPage} />
 
             {/* Notifications */}
             <div className="relative">
@@ -593,7 +428,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 </span>
               </div>
             )}
-            {renderPage()}
+            {pageContent}
           </div>
         </main>
       </div>
