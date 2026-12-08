@@ -886,3 +886,30 @@
     background-position:50% 50% !important;
   }
 }
+
+/* Keep animated background layers above section backgrounds and below content.
+   Explicitly reset legacy direct-child layout rules on these decorative wrappers. */
+.crm-marketing .crm-hero > div[aria-hidden="true"],
+.crm-marketing .crm-final-section > div[aria-hidden="true"] {
+  position:absolute !important;
+  inset:0 !important;
+  z-index:1 !important;
+  display:block !important;
+  width:100% !important;
+  max-width:none !important;
+  min-height:0 !important;
+  height:100% !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  pointer-events:none !important;
+}
+.crm-marketing .crm-hero > div[aria-hidden="true"] > *,
+.crm-marketing .crm-final-section > div[aria-hidden="true"] > * {
+  pointer-events:none !important;
+}
+.crm-marketing .crm-hero > div:not([aria-hidden="true"]),
+.crm-marketing .crm-final-section > div:not([aria-hidden="true"]) {
+  position:relative !important;
+  z-index:2 !important;
+}
