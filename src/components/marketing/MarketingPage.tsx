@@ -8,6 +8,7 @@ import {
   FileText,
   FolderOpen,
   Layers,
+  Mail,
   Menu,
   ShieldCheck,
   Users,
