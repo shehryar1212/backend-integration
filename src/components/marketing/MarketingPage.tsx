@@ -579,30 +579,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
           </div>
         </section>
 
-        {/* Features Section */}
-        <section id="features" className="crm-feature-section border-b border-slate-200 bg-slate-50/50 py-20">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="max-w-2xl">
-              <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
-                Manage creator content rights in one workspace.
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                Track permissions, licensing periods, Spark Ads codes, and campaign clearance.
-              </p>
-            </div>
-
-            <div className="mt-8">
-              <a
-                href="/features"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-              >
-                Explore all creator rights management features
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </div>
-          </div>
-        </section>
-
         {/* Pricing Section */}
         <section id="pricing" className="crm-pricing-section border-b border-slate-200 bg-slate-50/60 py-20">
           <div className="mx-auto max-w-7xl px-6">
