@@ -721,7 +721,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         {/* Final CTA */}
         <section className="crm-final-section border-b border-slate-200 bg-white py-20">
           <div className="mx-auto max-w-4xl px-6 text-center">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-blue-700 sm:text-3xl [text-wrap:balance]">
               Bring your creator content rights into one organized workspace.
             </h2>
             <p className="mt-3 text-sm text-slate-600">
