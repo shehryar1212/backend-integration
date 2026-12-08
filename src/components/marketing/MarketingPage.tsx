@@ -591,7 +591,82 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               </p>
             </div>
 
-imited brand clients',
+            <div className="mt-8">
+              <a
+                href="/features"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+              >
+                Explore all creator rights management features
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Rights and legal clarity */}
+        <section className="border-b border-slate-200 bg-slate-50/60 py-8">
+          <div className="mx-auto max-w-5xl px-6">
+            <p className="text-sm leading-relaxed text-slate-600">
+              Creator Rights Manager organizes the permissions and evidence your team records. It does not obtain or independently verify permissions or provide legal approval. Your team remains responsible for confirming the underlying agreements.
+            </p>
+          </div>
+        </section>
+
+        {/* Pricing Section */}
+        <section id="pricing" className="crm-pricing-section border-b border-slate-200 bg-slate-50/60 py-20">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="text-xs font-medium text-indigo-700">
+                  Planned introductory pricing · Online subscriptions are not available yet
+                </p>
+                <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  Transparent plans as your agency scales
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500 max-w-sm">
+                All introductory plans include per-asset rights records, expiry monitoring, and
+                campaign clearance checks.
+              </p>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {[
+                {
+                  name: 'Starter',
+                  audience: 'For boutique UGC & social teams',
+                  price: '$19',
+                  cadence: '/month',
+                  limits: [
+                    'Up to 3 brand clients',
+                    'Up to 25 creator profiles',
+                    '150 tracked content assets',
+                    '30-day & 7-day expiry alerts',
+                    '1 agency workspace',
+                  ],
+                  highlighted: false,
+                },
+                {
+                  name: 'Growth',
+                  audience: 'For scaling influencer agencies',
+                  price: '$49',
+                  cadence: '/month',
+                  limits: [
+                    'Up to 15 brand clients',
+                    'Up to 150 creator profiles',
+                    '1,000 tracked content assets',
+                    'Full campaign clearance checklist',
+                    '5 team seats included',
+                  ],
+                  highlighted: true,
+                },
+                {
+                  name: 'Agency',
+                  audience: 'For multi-brand agency operations',
+                  price: '$99',
+                  cadence: '/month',
+                  limits: [
+                    'Unlimited brand clients',
                     'Unlimited creator profiles',
                     'Unlimited content & document records',
                     'Dedicated private client workspaces',
