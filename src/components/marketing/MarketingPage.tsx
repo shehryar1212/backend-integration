@@ -720,12 +720,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
 
         {/* Final CTA */}
         <section className="crm-final-section border-b border-blue-800 bg-blue-700 py-20">
-          <div className="mx-auto max-w-4xl px-6 text-center">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl [text-wrap:balance]">
-              Bring your creator content rights into one organized workspace.
+          <div className="mx-auto flex max-w-4xl flex-col items-center px-6 text-center">
+            <h2 className="w-full text-center font-display text-2xl font-bold tracking-tight text-white sm:text-3xl [text-wrap:balance]">
+              Make creator rights clear before content goes live.
             </h2>
-            <p className="mt-3 text-sm text-blue-100">
-              Create an account to organize your creator rights records, or request a walkthrough of the workflow.
+            <p className="mt-3 w-full max-w-2xl text-center text-sm text-blue-100">
+              Keep creator permissions, usage terms, and expiry dates organized in one place. Start free and know what your team has recorded before publishing.
             </p>
             <div className="mt-7 flex justify-center">
               <button
@@ -733,7 +733,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                 onClick={() => onOpenAuth('signup')}
                 className="crm-start-free-button inline-flex items-center gap-2 rounded-md bg-indigo-600 px-8 py-4 text-base font-semibold text-white transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap"
               >
-                <span>Start free</span>
+                <span>Get started free</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
