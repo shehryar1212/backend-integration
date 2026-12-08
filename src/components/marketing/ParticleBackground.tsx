@@ -36,8 +36,9 @@ export const ParticleBackground: React.FC<ParticleBackgroundProps> = ({
   const options: ISourceOptions = useMemo(
     () => ({
       fullScreen: { enable: false },
-      fpsLimit: 45,
+      fpsLimit: 60,
       detectRetina: true,
+      background: { color: { value: 'transparent' } },
       particles: {
         number: {
           value: density,
@@ -47,21 +48,37 @@ export const ParticleBackground: React.FC<ParticleBackgroundProps> = ({
         links: {
           enable: true,
           color: '#bfdbfe',
-          distance: 150,
-          opacity: 0.22,
+          distance: 165,
+          opacity: 0.3,
           width: 1,
         },
         move: {
           enable: true,
-          speed: 0.65,
+          speed: 1.15,
           direction: 'none',
           random: true,
           straight: false,
           outModes: { default: 'out' },
         },
-        opacity: { value: { min: 0.18, max: 0.58 } },
+        opacity: {
+          value: { min: 0.2, max: 0.8 },
+          animation: {
+            enable: true,
+            speed: 0.8,
+            minimumValue: 0.15,
+            sync: false,
+          },
+        },
         shape: { type: 'circle' },
-        size: { value: { min: 1, max: 2.6 } },
+        size: {
+          value: { min: 1.2, max: 3 },
+          animation: {
+            enable: true,
+            speed: 2,
+            minimumValue: 0.8,
+            sync: false,
+          },
+        },
       },
       interactivity: {
         events: {
@@ -70,8 +87,8 @@ export const ParticleBackground: React.FC<ParticleBackgroundProps> = ({
         },
         modes: {
           grab: {
-            distance: 145,
-            links: { opacity: 0.32 },
+            distance: 165,
+            links: { opacity: 0.5 },
           },
         },
       },
@@ -82,10 +99,12 @@ export const ParticleBackground: React.FC<ParticleBackgroundProps> = ({
   if (!ready) return null;
 
   return (
-    <Particles
-      id={id}
-      className="h-full w-full"
-      options={options}
-    />
+    <div className="crm-particle-layer" aria-hidden="true">
+      <Particles
+        id={id}
+        className="crm-particle-canvas"
+        options={options}
+      />
+    </div>
   );
 };
