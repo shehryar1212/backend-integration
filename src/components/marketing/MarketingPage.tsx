@@ -303,7 +303,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         {/* Hero Section */}
         <section id="product" className="crm-hero relative isolate overflow-hidden border-b border-blue-950 bg-[#071b49]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            <ParticleBackground id="crm-hero-particles" density={64} />
+            <ParticleBackground id="crm-hero-particles" density={28} />
             <div className="absolute inset-0 bg-gradient-to-b from-[#071b49]/5 via-transparent to-[#071b49]/65" />
           </div>
           <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center px-6 pb-16 pt-16 text-center lg:pb-24 lg:pt-24">
@@ -758,7 +758,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         {/* Final CTA */}
         <section className="crm-final-section relative isolate overflow-hidden border-b border-blue-950 bg-[#0b2b70] py-20">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            <ParticleBackground id="crm-cta-particles" density={34} />
+            <ParticleBackground id="crm-cta-particles" density={14} />
             <div className="absolute inset-0 bg-gradient-to-b from-[#0b2b70]/10 via-transparent to-[#0b2b70]/55" />
           </div>
           <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 text-center">
