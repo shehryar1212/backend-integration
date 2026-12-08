@@ -66,6 +66,176 @@ interface GlobalSearchProps {
 
 const GlobalSearch: React.FC<GlobalSearchProps> = React.memo(({ onSelectPage }) => {
   const { state } = useWorkspace();
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  const searchResults = useMemo(() => {
+    const q = globalSearch.trim().toLowerCase();
+    if (!q) return [];
+    const results: Array<{ id: string; label: string; category: string; page: DashboardPage }> = [];
+
+    state.clients.forEach((client) => {
+      if (client.brandName.toLowerCase().includes(q) || client.industry.toLowerCase().includes(q)) {
+        results.push({ id: client.id, label: client.brandName, category: 'Client', page: 'clients' });
+      }
+    });
+    state.creators.forEach((creator) => {
+      if (creator.fullName.toLowerCase().includes(q) || creator.email.toLowerCase().includes(q)) {
+        results.push({ id: creator.id, label: creator.fullName, category: 'Creator', page: 'creators' });
+      }
+    });
+    state.contentAssets.forEach((asset) => {
+      if (asset.title.toLowerCase().includes(q)) {
+        results.push({ id: asset.id, label: asset.title, category: 'Content', page: 'content' });
+      }
+    });
+    state.campaigns.forEach((campaign) => {
+      if (campaign.name.toLowerCase().includes(q)) {
+        results.push({ id: campaign.id, label: campaign.name, category: 'Campaign', page: 'campaigns' });
+      }
+    });
+    return results.slice(0, 8);
+  }, [globalSearch, state.clients, state.creators, state.contentAssets, state.campaigns]);
+
+  return (
+    <div className="relative flex-1 max-w-xs">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+      <input
+        type="text"
+        value={globalSearch}
+        onFocus={() => setSearchFocused(true)}
+        onBlur={() => window.setTimeout(() => setSearchFocused(false), 160)}
+        onChange={(event) => setGlobalSearch(event.target.value)}
+        placeholder="Search clients, creators, assets..."
+        className="w-full rounded-md border border-slate-200 bg-[#f7f9fd] py-2 pl-9 pr-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+      />
+      {searchFocused && globalSearch.trim() !== '' && (
+        <div className="absolute left-0 right-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_14px_36px_rgba(15,29,58,0.12)]">
+          {searchResults.length === 0 ? (
+            <p className="px-3.5 py-3 text-xs text-slate-500">No matching records found.</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {searchResults.map((result) => (
+                <button
+                  key={`${result.category}_${result.id}`}
+                  type="button"
+                  onMouseDown={() => {
+                    onSelectPage(result.page);
+                    setGlobalSearch('');
+                  }}
+                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs hover:bg-blue-50/50"
+                >
+                  <span className="font-medium text-slate-900 truncate">{result.label}</span>
+                  <span className="ml-2 text-[11px] text-slate-400 shrink-0">{result.category}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});
+
+
+export const DashboardShell: React.FC<DashboardShellProps> = ({
+  activePage,
+  onSelectPage,
+  onExitToMarketing,
+  onLogOut,
+}) => {
+  const {
+    state,
+    currentRole,
+    isReadOnly,
+    availableWorkspaces,
+    switchWorkspace,
+    notifications,
+    unreadCount,
+    notificationsLoading,
+    notificationError,
+    markNotificationRead,
+    markAllNotificationsRead,
+  } = useWorkspace();
+
+  const roleMeta = WORKSPACE_ROLE_META[currentRole];
+
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [ownerName, setOwnerName] = useState('Workspace Owner');
+  const [signOutError, setSignOutError] = useState('');
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogOut = async () => {
+    if (!onLogOut || isLoggingOut) return;
+
+    setSignOutError('');
+    setIsLoggingOut(true);
+    try {
+      await onLogOut();
+    } catch (error) {
+      console.error('Sign out failed:', error);
+      setSignOutError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to sign out. Please try again.'
+      );
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
+  const handleReturnToMarketing = () => {
+    if (onLogOut) {
+      void handleLogOut();
+    } else {
+      onExitToMarketing();
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+
+    const loadOwnerName = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (error) throw error;
+
+      if (!data.user) {
+        if (active) setOwnerName('Claire Sutton');
+        return;
+      }
+
+      const name = [
+        data.user.user_metadata?.full_name,
+        data.user.user_metadata?.name,
+        data.user.user_metadata?.display_name,
+      ].find(
+        (value): value is string =>
+          typeof value === 'string' && value.trim().length > 0
+      );
+
+      if (active) setOwnerName(name?.trim() || 'Workspace Owner');
+    };
+
+    void loadOwnerName().catch((error: unknown) => {
+      if (!active) return;
+      console.error('Unable to load the workspace owner name:', error);
+      setOwnerName('Workspace Owner');
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const attentionCount = useMemo(() => {
+    const windowDays = state.settings.expiringSoonWindowDays;
+    return state.usageRights.filter((r) => {
+      const s = computeEffectiveStatus(r, windowDays, REFERENCE_TODAY);
+      return s === 'Expiring Soon' || s === 'Expired';
+    }).length;
+  }, [state.usageRights, state.settings.expiringSoonWindowDays]);
 
   const activeLabel = NAV_ITEMS.find((n) => n.id === activePage)?.label ?? 'Overview';
 
@@ -76,28 +246,17 @@ const GlobalSearch: React.FC<GlobalSearchProps> = React.memo(({ onSelectPage }) 
 
   const pageContent = useMemo(() => {
     switch (activePage) {
-      case 'overview':
-        return <OverviewPage onNavigate={onSelectPage} />;
-      case 'clients':
-        return <ClientsPage />;
-      case 'creators':
-        return <CreatorsPage />;
-      case 'content':
-        return <ContentLibraryPage />;
-      case 'rights':
-        return <UsageRightsPage />;
-      case 'spark-codes':
-        return <SparkCodesPage />;
-      case 'campaigns':
-        return <CampaignsPage />;
-      case 'expiring':
-        return <ExpiringSoonPage />;
-      case 'documents':
-        return <DocumentsPage />;
-      case 'settings':
-        return <SettingsPage />;
-      default:
-        return <OverviewPage onNavigate={onSelectPage} />;
+      case 'overview': return <OverviewPage onNavigate={onSelectPage} />;
+      case 'clients': return <ClientsPage />;
+      case 'creators': return <CreatorsPage />;
+      case 'content': return <ContentLibraryPage />;
+      case 'rights': return <UsageRightsPage />;
+      case 'spark-codes': return <SparkCodesPage />;
+      case 'campaigns': return <CampaignsPage />;
+      case 'expiring': return <ExpiringSoonPage />;
+      case 'documents': return <DocumentsPage />;
+      case 'settings': return <SettingsPage />;
+      default: return <OverviewPage onNavigate={onSelectPage} />;
     }
   }, [activePage, onSelectPage]);
 
