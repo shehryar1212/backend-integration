@@ -36,49 +36,35 @@ export const ParticleBackground: React.FC<ParticleBackgroundProps> = ({
   const options: ISourceOptions = useMemo(
     () => ({
       fullScreen: { enable: false },
-      fpsLimit: 60,
+      fpsLimit: 30,
+      pauseOnBlur: true,
+      pauseOnOutsideViewport: true,
       detectRetina: true,
       background: { color: { value: 'transparent' } },
       particles: {
         number: {
           value: density,
-          density: { enable: true, width: 1000, height: 700 },
+          density: { enable: true, width: 1200, height: 850 },
         },
         color: { value: ['#ffffff', '#93c5fd', '#67e8f9'] },
         links: {
           enable: true,
           color: '#bfdbfe',
-          distance: 165,
+          distance: 125,
           opacity: 0.3,
           width: 1,
         },
         move: {
           enable: true,
-          speed: 1.15,
+          speed: 0.55,
           direction: 'none',
           random: true,
           straight: false,
           outModes: { default: 'out' },
         },
-        opacity: {
-          value: { min: 0.2, max: 0.8 },
-          animation: {
-            enable: true,
-            speed: 0.8,
-            minimumValue: 0.15,
-            sync: false,
-          },
-        },
+        opacity: { value: { min: 0.25, max: 0.65 } },
         shape: { type: 'circle' },
-        size: {
-          value: { min: 1.2, max: 3 },
-          animation: {
-            enable: true,
-            speed: 2,
-            minimumValue: 0.8,
-            sync: false,
-          },
-        },
+        size: { value: { min: 1, max: 2.4 } },
       },
       interactivity: {
         events: {
@@ -87,7 +73,7 @@ export const ParticleBackground: React.FC<ParticleBackgroundProps> = ({
         },
         modes: {
           grab: {
-            distance: 165,
+            distance: 125,
             links: { opacity: 0.5 },
           },
         },
