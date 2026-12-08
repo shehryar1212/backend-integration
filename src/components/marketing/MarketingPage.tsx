@@ -27,6 +27,7 @@ import {
 } from '../../utils/rightsEngine';
 import { Modal } from '../ui/Modal';
 import { StatusTag } from '../ui/StatusTag';
+import { ParticleBackground } from './ParticleBackground';
 
 interface MarketingPageProps {
   onEnterDashboard: (page?: DashboardPage) => void;
@@ -302,26 +303,8 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         {/* Hero Section */}
         <section id="product" className="crm-hero relative isolate overflow-hidden border-b border-blue-950 bg-[#071b49]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            <motion.div
-              className="absolute -left-48 -top-64 h-[36rem] w-[36rem] rounded-full blur-[90px]"
-              style={{ background: 'radial-gradient(circle, rgba(48,119,255,.78) 0%, rgba(48,119,255,.18) 48%, transparent 72%)' }}
-              animate={prefersReducedMotion ? { x: 0, y: 0, scale: 1 } : { x: [0, 150, 70, 0], y: [0, 90, 180, 0], scale: [1, 1.18, .92, 1] }}
-              transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
-            />
-            <motion.div
-              className="absolute -right-56 top-[-10rem] h-[42rem] w-[42rem] rounded-full blur-[100px]"
-              style={{ background: 'radial-gradient(circle, rgba(35,199,255,.48) 0%, rgba(58,116,255,.18) 45%, transparent 72%)' }}
-              animate={prefersReducedMotion ? { x: 0, y: 0, scale: 1 } : { x: [0, -170, -70, 0], y: [0, 130, 220, 0], scale: [1, .88, 1.14, 1] }}
-              transition={{ duration: 29, repeat: Infinity, ease: 'easeInOut' }}
-            />
-            <motion.div
-              className="absolute bottom-[-25rem] left-[28%] h-[42rem] w-[42rem] rounded-full blur-[110px]"
-              style={{ background: 'radial-gradient(circle, rgba(72,91,255,.42) 0%, rgba(72,91,255,.12) 48%, transparent 72%)' }}
-              animate={prefersReducedMotion ? { x: 0, y: 0 } : { x: [0, 140, -100, 0], y: [0, -120, -40, 0] }}
-              transition={{ duration: 32, repeat: Infinity, ease: 'easeInOut' }}
-            />
-            <div className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.16) 1px, transparent 1px)', backgroundSize: '56px 56px', maskImage: 'linear-gradient(to bottom, black, transparent 92%)' }} />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#071b49]/10 via-transparent to-[#071b49]/75" />
+            <ParticleBackground id="crm-hero-particles" density={64} />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#071b49]/5 via-transparent to-[#071b49]/65" />
           </div>
           <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center px-6 pb-16 pt-16 text-center lg:pb-24 lg:pt-24">
             <div className="crm-hero-copy mx-auto w-full max-w-4xl">
@@ -775,19 +758,8 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         {/* Final CTA */}
         <section className="crm-final-section relative isolate overflow-hidden border-b border-blue-950 bg-[#0b2b70] py-20">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            <motion.div
-              className="absolute -left-40 -top-64 h-[34rem] w-[34rem] rounded-full blur-[90px]"
-              style={{ background: 'radial-gradient(circle, rgba(73,143,255,.72) 0%, rgba(73,143,255,.16) 48%, transparent 72%)' }}
-              animate={prefersReducedMotion ? { x: 0, y: 0 } : { x: [0, 150, 60, 0], y: [0, 70, 160, 0] }}
-              transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-            />
-            <motion.div
-              className="absolute -right-48 -bottom-80 h-[42rem] w-[42rem] rounded-full blur-[100px]"
-              style={{ background: 'radial-gradient(circle, rgba(20,205,255,.46) 0%, rgba(70,105,255,.14) 48%, transparent 72%)' }}
-              animate={prefersReducedMotion ? { x: 0, y: 0 } : { x: [0, -150, -60, 0], y: [0, -100, -190, 0] }}
-              transition={{ duration: 27, repeat: Infinity, ease: 'easeInOut' }}
-            />
-            <div className="absolute inset-0 opacity-[0.1]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.2) 1px, transparent 1px)', backgroundSize: '52px 52px' }} />
+            <ParticleBackground id="crm-cta-particles" density={34} />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0b2b70]/10 via-transparent to-[#0b2b70]/55" />
           </div>
           <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 text-center">
             <h2 className="w-full text-center font-display text-2xl font-bold tracking-tight text-white sm:text-3xl [text-wrap:balance]">
