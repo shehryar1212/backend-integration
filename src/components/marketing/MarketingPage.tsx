@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -7,6 +8,7 @@ import {
   FileText,
   FolderOpen,
   Layers,
+  Mail,
   Menu,
   ShieldCheck,
   Users,
@@ -25,6 +27,7 @@ import {
 } from '../../utils/rightsEngine';
 import { Modal } from '../ui/Modal';
 import { StatusTag } from '../ui/StatusTag';
+import { ParticleBackground } from './ParticleBackground';
 
 interface MarketingPageProps {
   onEnterDashboard: (page?: DashboardPage) => void;
@@ -52,10 +55,11 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
       onOpenAuth('signup');
     }
   }, []);
+  const prefersReducedMotion = useReducedMotion();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [infoModal, setInfoModal] = useState<InfoModalType>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
-  const [contactForm, setContactForm] = useState({ name: '', email: '', agency: '', message: '' });
+  const [contactForm, setContactForm] = useState({ name: '', email: '', agency: '', companyType: '', creatorVolume: '', message: '' });
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [contactSubmitting, setContactSubmitting] = useState(false);
   const [contactError, setContactError] = useState('');
@@ -130,7 +134,13 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
     const name = contactForm.name.trim();
     const email = contactForm.email.trim();
     const agency = contactForm.agency.trim();
-    const message = contactForm.message.trim();
+    const companyType = contactForm.companyType.trim();
+    const creatorVolume = contactForm.creatorVolume.trim();
+    const message = [
+      contactForm.message.trim(),
+      companyType ? `Company type: ${companyType}` : '',
+      creatorVolume ? `Creators managed: ${creatorVolume}` : '',
+    ].filter(Boolean).join('\n\n');
 
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setContactError('Please enter your name and a valid work email address.');
@@ -176,13 +186,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
 
           {/* Zone 2: Clean single-line text links */}
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <button
-              type="button"
-              onClick={() => scrollToSection('product')}
-              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Product
-            </button>
             <a
               href="/features"
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
@@ -223,7 +226,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             <button
               type="button"
               onClick={() => onOpenAuth('signup')}
-              className="hidden sm:inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
+              className="crm-start-free-button hidden sm:inline-flex items-center justify-center rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
             >
               Start free
             </button>
@@ -242,13 +245,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         {mobileMenuOpen && (
           <div className="border-t border-slate-200 bg-white px-6 py-4 md:hidden">
             <div className="flex flex-col gap-3 text-sm font-medium text-slate-700">
-              <button
-                type="button"
-                onClick={() => scrollToSection('product')}
-                className="text-left py-1.5 hover:text-slate-900"
-              >
-                Product
-              </button>
               <a
               href="/features"
               className="text-left py-1.5 hover:text-slate-900"
@@ -294,7 +290,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                   setMobileMenuOpen(false);
                   onOpenAuth('signup');
                 }}
-                className="mt-2 inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="crm-start-free-button mt-2 inline-flex items-center justify-center rounded-md bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 ease-out"
               >
                 Start free
               </button>
@@ -305,383 +301,342 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
 
       <main id="top">
         {/* Hero Section */}
-        <section id="product" className="crm-hero border-b border-slate-200 bg-slate-50/60">
-          <div className="mx-auto max-w-7xl px-6 py-16 lg:py-24">
-            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
-              <div className="crm-hero-copy lg:col-span-5">
-                <p className="text-xs font-medium text-indigo-700">
-                  Creator usage rights software for influencer and UGC agencies
-                </p>
-                <h1 className="mt-3 font-display text-[clamp(2.15rem,3.6vw,3.15rem)] font-bold leading-[1.12] tracking-tight text-slate-900 [text-wrap:balance]">
-                  Know exactly where your <span className="crm-hero-accent">creator content</span> can be used.
-                </h1>
-                <p className="mt-5 text-base leading-relaxed text-slate-600">
-                  Creator Rights Manager is creator usage rights software for influencer and UGC agencies. Organize creator agreements, UGC content, usage permissions and license expiration dates in one workspace, then review recorded rights before content is used in a campaign.
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => onOpenAuth('signup')}
-                    className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
-                  >
-                    <span>Get started</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onEnterDashboard('overview')}
-                    className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap shrink-0"
-                  >
-                    <span>Explore dashboard</span>
-                  </button>
-                </div>
-
-                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200 pt-5 text-xs text-slate-500">
-                  <span>Per-asset rights records</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Automated expiry tracking</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Pre-launch campaign clearance</span>
-                </div>
-              </div>
-
-              {/* Polished Live Workspace Preview */}
-              <div className="lg:col-span-7">
-                <div className="crm-product-preview overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                  <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-                    <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
-                      <ShieldCheck className="h-4 w-4 text-indigo-600" />
-                      <span>Northbridge Social</span>
-                      <span className="text-slate-400">/</span>
-                      <span className="text-slate-500">Rights Overview</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onEnterDashboard('overview')}
-                      className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
-                    >
-                      Open live workspace
-                    </button>
-                  </div>
-
-                  <div className="p-5 space-y-5">
-                    {/* Summary KPI strip */}
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      <div className="rounded-md border border-slate-200 bg-white p-3">
-                        <p className="text-[11px] font-medium text-slate-500">Content Assets</p>
-                        <p className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
-                          {previewStats.totalAssets}
-                        </p>
-                      </div>
-                      <div className="rounded-md border border-slate-200 bg-white p-3">
-                        <p className="text-[11px] font-medium text-slate-500">Active Rights</p>
-                        <p className="mt-1 font-mono text-xl font-semibold text-emerald-700 tabular-nums">
-                          {previewStats.active}
-                        </p>
-                      </div>
-                      <div className="rounded-md border border-slate-200 bg-white p-3">
-                        <p className="text-[11px] font-medium text-slate-500">Expiring Soon</p>
-                        <p className="mt-1 font-mono text-xl font-semibold text-amber-700 tabular-nums">
-                          {previewStats.expiring}
-                        </p>
-                      </div>
-                      <div className="rounded-md border border-slate-200 bg-white p-3">
-                        <p className="text-[11px] font-medium text-slate-500">Expired</p>
-                        <p className="mt-1 font-mono text-xl font-semibold text-red-700 tabular-nums">
-                          {previewStats.expired}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Expiring Permissions Preview Table */}
-                    <div>
-                      <div className="flex items-center justify-between pb-2">
-                        <h3 className="text-xs font-semibold text-slate-900">
-                          Upcoming &amp; Lapsed Permissions
-                        </h3>
-                        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                          As of Nov 25, 2026
-                        </span>
-                      </div>
-                      <div className="overflow-x-auto rounded-md border border-slate-200">
-                        <table className="w-full text-left text-xs">
-                          <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                            <tr>
-                              <th className="px-3 py-2 font-medium">Content Asset</th>
-                              <th className="px-3 py-2 font-medium">Client</th>
-                              <th className="px-3 py-2 font-medium">Expires</th>
-                              <th className="px-3 py-2 font-medium">Status</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-200">
-                            {previewStats.expiringRows.map((row) => (
-                              <tr key={row.id} className="hover:bg-slate-50/80">
-                                <td className="px-3 py-2.5">
-                                  <div className="font-medium text-slate-900 truncate max-w-[180px]">
-                                    {row.assetTitle}
-                                  </div>
-                                  <div className="text-[11px] text-slate-500">{row.creatorName}</div>
-                                </td>
-                                <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">
-                                  {row.clientName}
-                                </td>
-                                <td className="px-3 py-2.5 font-mono text-[11px] text-slate-700 tabular-nums whitespace-nowrap">
-                                  {formatDisplayDate(row.expirationDate)}
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <StatusTag status={row.status} compact />
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    {/* Campaign Clearance Preview */}
-                    <div className="border-t border-slate-200 pt-4">
-                      <h3 className="text-xs font-semibold text-slate-900 mb-2.5">
-                        Campaign Clearance Checks
-                      </h3>
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        {previewStats.clearancePreview.map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => onEnterDashboard('campaigns')}
-                            className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100/70"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-xs font-medium text-slate-900 truncate">
-                                {item.name}
-                              </p>
-                              <p className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
-                                {item.summary}
-                              </p>
-                            </div>
-                            <StatusTag
-                              status={item.isCleared ? 'Cleared' : 'Action Required'}
-                              compact
-                            />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <section id="product" className="crm-hero relative isolate overflow-hidden border-b border-blue-950 bg-[#071b49]">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+            <ParticleBackground id="crm-hero-particles" density={28} />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#071b49]/5 via-transparent to-[#071b49]/65" />
           </div>
-        </section>
-
-        {/* Problem Section */}
-        <section className="crm-story-section border-b border-slate-200 bg-white py-20">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-              <div className="lg:col-span-5">
-                <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
-                  Creator permissions shouldn&apos;t live in scattered spreadsheets.
-                </h2>
-                <p className="mt-4 text-sm leading-relaxed text-slate-600">
-                  When agencies run paid social, organic reposts, and whitelisting across multiple
-                  brands, manual tracking breaks down fast. One overlooked expiry date or missing
-                  paid-media clause exposes both agency and client.
-                </p>
+          <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center px-6 pb-16 pt-16 text-center lg:pb-24 lg:pt-24">
+            <div className="crm-hero-copy mx-auto w-full max-w-4xl">
+              <h1 className="mt-5 font-display text-[clamp(2.65rem,6vw,5.25rem)] font-bold leading-[1.02] tracking-[-0.045em] [word-spacing:0.08em] text-slate-950 [text-wrap:balance]">
+                Know what your team is cleared to publish.
+              </h1>
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+                Stop chasing creator permissions across spreadsheets and inboxes. We manage which content your team can use, what each license allows, and which rights need attention before a campaign goes live.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signup')}
+                  className="crm-start-free-button inline-flex items-center gap-2 rounded-md bg-indigo-600 px-8 py-4 text-base font-semibold text-white shadow-sm transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                >
+                  <span>Start free</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
               </div>
-
-              <div className="lg:col-span-7">
-                <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-slate-50/40">
-                  {[
-                    {
-                      title: 'Contracts stored across multiple folders',
-                      detail:
-                        'SOWs, talent releases, and email addendums end up split across Drive folders, Slack threads, and account manager inboxes.',
-                    },
-                    {
-                      title: 'Usage rights tracked manually',
-                      detail:
-                        'Spreadsheet columns go stale as soon as a campaign changes territory, platform scope, or media spend.',
-                    },
-                    {
-                      title: 'Unclear permission expiration dates',
-                      detail:
-                        'Media buyers keep running paid ads after a 90-day or 6-month usage window has quietly lapsed.',
-                    },
-                    {
-                      title: 'Difficulty confirming paid advertising approval',
-                      detail:
-                        'Organic repost permissions get mistaken for paid Meta, TikTok, or YouTube whitelisting approval.',
-                    },
-                    {
-                      title: 'No central record of content licensing across clients',
-                      detail:
-                        'Account leads waste hours auditing past campaigns before renewing or repurposing top-performing UGC.',
-                    },
-                  ].map((item, idx) => (
-                    <div key={item.title} className="flex items-start gap-4 px-5 py-4">
-                      <span className="mt-0.5 font-mono text-xs font-medium text-slate-400 tabular-nums">
-                        0{idx + 1}.
-                      </span>
-                      <div>
-                        <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.detail}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Features Section */}
-        <section id="features" className="crm-feature-section border-b border-slate-200 bg-slate-50/50 py-20">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="max-w-2xl">
-              <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
-                Every asset, contract, and campaign check in one system.
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                Structured around how influencer and UGC teams actually license, organize, and
-                clear creator content before launch.
+              <p className="mt-4 text-xs text-slate-500">
+                For UGC agencies, influencer marketing teams, and brands managing creator content.
               </p>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {[
-                {
-                  icon: Users,
-                  title: 'Creator Management',
-                  description:
-                    'Store creator profiles, contact details, social accounts and collaboration history across every brand client.',
-                  target: 'creators' as DashboardPage,
-                },
-                {
-                  icon: FolderOpen,
-                  title: 'Content Library',
-                  description:
-                    'Organize creator videos, images, post URLs and content associated with each client in a searchable catalog.',
-                  target: 'content' as DashboardPage,
-                },
-                {
-                  icon: ShieldCheck,
-                  title: 'Usage Rights Tracking',
-                  description:
-                    'Record allowed platforms, usage type, geographic territory, start date, end date and licensing conditions.',
-                  target: 'rights' as DashboardPage,
-                },
-                {
-                  icon: FileText,
-                  title: 'Contract & Evidence Storage',
-                  description:
-                    'Attach contracts, agreements, screenshots and permission documentation directly to each content record.',
-                  target: 'documents' as DashboardPage,
-                },
-                {
-                  icon: CalendarClock,
-                  title: 'Expiry Monitoring',
-                  description:
-                    'Identify permissions approaching expiration and show expired rights clearly before ads stay live past term.',
-                  target: 'expiring' as DashboardPage,
-                },
-                {
-                  icon: Layers,
-                  title: 'Campaign Clearance',
-                  description:
-                    'Check whether content has valid permissions for platform, usage type, territory, and dates before launch.',
-                  target: 'campaigns' as DashboardPage,
-                },
-              ].map((feature) => {
-                const Icon = feature.icon;
-                return (
-                  <div
-                    key={feature.title}
-                    className="crm-feature-card flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6"
-                  >
-                    <div>
-                      <div className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-indigo-600">
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <h3 className="mt-4 text-base font-semibold text-slate-900">
-                        {feature.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                        {feature.description}
-                      </p>
+            {/* Full-width product preview beneath the centered hero copy */}
+            <div className="mx-auto mt-14 max-w-6xl text-left sm:mt-16">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
+                  <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
+                  Rights records and campaign checks
+                </span>
+              </div>
+              <div className="crm-product-preview overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_28px_90px_-36px_rgba(15,23,42,0.38)]">
+                <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                      <ShieldCheck className="h-4 w-4" />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onEnterDashboard(feature.target)}
-                      className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 w-fit"
-                    >
-                      <span>View in dashboard</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
+                    <div>
+                      <p className="text-xs font-semibold text-slate-900">Northbridge Social</p>
+                      <p className="text-[10px] text-slate-500">Agency workspace</p>
+                    </div>
                   </div>
-                );
-              })}
-            </div>
-            <div className="mt-8">
-              <a
-                href="/features"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-              >
-                Explore all creator rights management features
-                <ArrowRight className="h-4 w-4" />
-              </a>
+                </div>
+
+                <div className="grid min-h-[570px] grid-cols-1 bg-slate-50/70 md:grid-cols-[176px_minmax(0,1fr)]">
+                  <aside className="hidden border-r border-slate-200 bg-white p-3 md:block">
+                    <p className="px-2 pb-2 pt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">Workspace</p>
+                    <div className="space-y-1 text-[11px]">
+                      <div className="flex items-center gap-2 rounded-md bg-indigo-50 px-2.5 py-2 font-semibold text-indigo-700"><Layers className="h-3.5 w-3.5" /> Overview</div>
+                      <div className="flex items-center gap-2 px-2.5 py-2 text-slate-500"><Users className="h-3.5 w-3.5" /> Creators & clients</div>
+                      <div className="flex items-center gap-2 px-2.5 py-2 text-slate-500"><FolderOpen className="h-3.5 w-3.5" /> Content library</div>
+                      <div className="flex items-center gap-2 px-2.5 py-2 text-slate-500"><ShieldCheck className="h-3.5 w-3.5" /> Usage rights</div>
+                      <div className="flex items-center gap-2 px-2.5 py-2 text-slate-500"><CalendarClock className="h-3.5 w-3.5" /> Expiring soon</div>
+                      <div className="flex items-center gap-2 px-2.5 py-2 text-slate-500"><CheckCircle2 className="h-3.5 w-3.5" /> Campaigns</div>
+                      <div className="flex items-center gap-2 px-2.5 py-2 text-slate-500"><FileText className="h-3.5 w-3.5" /> Documents</div>
+                    </div>
+                    <div className="mt-6 border-t border-slate-100 pt-4">
+                      <p className="px-2 pb-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">Operations</p>
+                      <div className="space-y-1 text-[11px]">
+                        <div className="flex items-center gap-2 px-2.5 py-2 text-slate-500"><ShieldCheck className="h-3.5 w-3.5" /> Spark Ads codes</div>
+                        <div className="flex items-center gap-2 px-2.5 py-2 text-slate-500"><Users className="h-3.5 w-3.5" /> Team members</div>
+                      </div>
+                    </div>
+                    <div className="mt-8 rounded-lg bg-slate-50 p-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-[9px] font-bold text-indigo-700">CS</div>
+                        <div><p className="text-[10px] font-semibold text-slate-800">Claire Sutton</p><p className="text-[9px] text-slate-500">Workspace owner</p></div>
+                      </div>
+                    </div>
+                  </aside>
+
+                  <div className="min-w-0 p-3 sm:p-5">
+                    <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                      <div><p className="text-[10px] font-medium text-slate-500">MONDAY, DECEMBER 7</p><h3 className="mt-1 text-base font-semibold tracking-tight text-slate-900 sm:text-lg">Rights at a glance</h3><p className="mt-1 text-[11px] text-slate-500">Your creator content, permissions and campaign readiness.</p></div>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Workspace up to date</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+                      <div className="rounded-lg border border-slate-200 bg-white p-3"><div className="flex items-center justify-between"><p className="text-[10px] text-slate-500">Content assets</p><FolderOpen className="h-3.5 w-3.5 text-slate-400" /></div><p className="mt-2 text-xl font-semibold tracking-tight text-slate-900">{previewStats.totalAssets}</p><p className="mt-1 text-[9px] text-slate-500">In your library</p></div>
+                      <div className="rounded-lg border border-slate-200 bg-white p-3"><div className="flex items-center justify-between"><p className="text-[10px] text-slate-500">Active rights</p><ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /></div><p className="mt-2 text-xl font-semibold tracking-tight text-emerald-700">{previewStats.active}</p><p className="mt-1 text-[9px] text-slate-500">Currently in term</p></div>
+                      <div className="rounded-lg border border-slate-200 bg-white p-3"><div className="flex items-center justify-between"><p className="text-[10px] text-slate-500">Expiring soon</p><CalendarClock className="h-3.5 w-3.5 text-amber-600" /></div><p className="mt-2 text-xl font-semibold tracking-tight text-amber-700">{previewStats.expiring}</p><p className="mt-1 text-[9px] text-slate-500">Renewal attention</p></div>
+                      <div className="rounded-lg border border-slate-200 bg-white p-3"><div className="flex items-center justify-between"><p className="text-[10px] text-slate-500">Expired rights</p><AlertTriangle className="h-3.5 w-3.5 text-rose-600" /></div><p className="mt-2 text-xl font-semibold tracking-tight text-rose-700">{previewStats.expired}</p><p className="mt-1 text-[9px] text-slate-500">Review before use</p></div>
+                    </div>
+
+                    <div className="mt-3.5 grid grid-cols-1 gap-3 xl:grid-cols-[1.35fr_0.9fr]">
+                      <section className="min-w-0 rounded-lg border border-slate-200 bg-white p-3">
+                        <div className="mb-3 flex items-center justify-between gap-2"><div><h4 className="text-[11px] font-semibold text-slate-900">Rights needing attention</h4><p className="mt-0.5 text-[9px] text-slate-500">Upcoming expirations and lapsed permissions</p></div><span className="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-medium text-amber-700">{previewStats.expiring + previewStats.expired} to review</span></div>
+                        <div className="space-y-2">
+                          {previewStats.expiringRows.length > 0 ? previewStats.expiringRows.map((row) => <div key={row.id} className="flex items-center justify-between gap-2 rounded-md bg-slate-50 px-2.5 py-2"><div className="min-w-0"><p className="truncate text-[10px] font-medium text-slate-800">{row.assetTitle}</p><p className="truncate text-[9px] text-slate-500">{row.creatorName} · {row.clientName}</p></div><div className="shrink-0 text-right"><p className="text-[9px] text-slate-600">{formatDisplayDate(row.expirationDate)}</p><StatusTag status={row.status} compact /></div></div>) : <div className="rounded-md bg-slate-50 px-3 py-4 text-center"><CheckCircle2 className="mx-auto h-4 w-4 text-emerald-600" /><p className="mt-1 text-[10px] font-medium text-slate-700">No sample rights need attention</p><p className="mt-0.5 text-[9px] text-slate-500">Expiring and expired records appear here.</p></div>}
+                        </div>
+                        <button type="button" onClick={() => onEnterDashboard('expiring')} className="mt-3 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">View expiry tracker <ArrowRight className="ml-1 inline h-3 w-3" /></button>
+                      </section>
+
+                      <section className="rounded-lg border border-slate-200 bg-white p-3">
+                        <div className="mb-3 flex items-center justify-between"><div><h4 className="text-[11px] font-semibold text-slate-900">Campaign clearance</h4><p className="mt-0.5 text-[9px] text-slate-500">Check rights against campaign plans</p></div><CheckCircle2 className="h-4 w-4 text-indigo-600" /></div>
+                        <div className="space-y-2">
+                          {previewStats.clearancePreview.length > 0 ? previewStats.clearancePreview.map((item) => <button key={item.id} type="button" onClick={() => onEnterDashboard('campaigns')} className="flex w-full items-center justify-between gap-2 rounded-md border border-slate-100 px-2.5 py-2 text-left hover:bg-slate-50"><div className="min-w-0"><p className="truncate text-[10px] font-medium text-slate-800">{item.name}</p><p className="mt-0.5 text-[9px] text-slate-500">{item.summary}</p></div><StatusTag status={item.isCleared ? 'Cleared' : 'Action Required'} compact /></button>) : <div className="rounded-md bg-slate-50 p-3 text-[10px] text-slate-500">Campaign checks show whether selected assets match recorded usage, platform, territory and dates.</div>}
+                        </div>
+                        <button type="button" onClick={() => onEnterDashboard('campaigns')} className="mt-3 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Review campaigns <ArrowRight className="ml-1 inline h-3 w-3" /></button>
+                      </section>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
+                      <section className="rounded-lg border border-slate-200 bg-white p-3">
+                        <div className="flex items-center gap-2"><div className="rounded-md bg-slate-100 p-1.5"><ShieldCheck className="h-3.5 w-3.5 text-slate-600" /></div><h4 className="text-[10px] font-semibold text-slate-900">Spark Ads authorizations</h4></div>
+                        <div className="mt-3 flex items-center justify-between"><div><p className="text-base font-semibold text-slate-900">TikTok</p><p className="text-[9px] text-slate-500">Code & authorization dates</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-medium text-emerald-700">Tracked</span></div>
+                        <button type="button" onClick={() => onEnterDashboard('spark-codes')} className="mt-3 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Manage Spark Codes <ArrowRight className="ml-1 inline h-3 w-3" /></button>
+                      </section>
+                      <section className="rounded-lg border border-slate-200 bg-white p-3">
+                        <div className="flex items-center gap-2"><div className="rounded-md bg-slate-100 p-1.5"><FileText className="h-3.5 w-3.5 text-slate-600" /></div><h4 className="text-[10px] font-semibold text-slate-900">Permission evidence</h4></div>
+                        <p className="mt-3 text-[10px] leading-relaxed text-slate-600">Keep creator agreements, usage addendums and approval records alongside the rights they support.</p>
+                        <button type="button" onClick={() => onEnterDashboard('documents')} className="mt-2 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Open documents <ArrowRight className="ml-1 inline h-3 w-3" /></button>
+                      </section>
+                      <section className="rounded-lg border border-slate-200 bg-white p-3">
+                        <div className="flex items-center gap-2"><div className="rounded-md bg-slate-100 p-1.5"><Users className="h-3.5 w-3.5 text-slate-600" /></div><h4 className="text-[10px] font-semibold text-slate-900">Team access</h4></div>
+                        <div className="mt-3 flex items-center -space-x-1.5"><span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-indigo-100 text-[8px] font-semibold text-indigo-700">CS</span><span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-emerald-100 text-[8px] font-semibold text-emerald-700">JT</span><span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-amber-100 text-[8px] font-semibold text-amber-700">AM</span></div>
+                        <p className="mt-2 text-[9px] text-slate-500">Role-based workspace access</p>
+                        <button type="button" onClick={() => onEnterDashboard('settings')} className="mt-2 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Manage team <ArrowRight className="ml-1 inline h-3 w-3" /></button>
+                      </section>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2.5">
+                      <div className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-indigo-600" /><p className="text-[10px] font-medium text-slate-700">Creator approval links keep permission requests connected to the workspace.</p></div>
+                      <span className="text-[9px] font-medium text-indigo-700">Approval workflow</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-500">
+                Preview data is illustrative. Actual rights and clearance decisions depend on the records entered and maintained by your team.
+              </p>
             </div>
           </div>
         </section>
 
-        {/* How It Works */}
-        <section className="crm-workflow-section border-b border-slate-200 bg-white py-20">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="max-w-xl">
-              <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                How agencies clear content in four steps
-              </h2>
+        {/* Contact form directly below the hero */}
+        <section id="contact" className="relative isolate overflow-hidden border-b border-blue-200 bg-gradient-to-br from-[#eaf1ff] via-[#f4f7ff] to-[#e3edff] py-16 sm:py-20">
+          <div className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full bg-blue-300/30 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-32 -left-20 -z-10 h-72 w-72 rounded-full bg-indigo-200/30 blur-3xl" />
+          <div className="mx-auto max-w-5xl px-6">
+            <div className="mx-auto max-w-2xl text-center">
+              <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-3 py-1.5 text-xs font-semibold tracking-wide text-blue-700 shadow-sm">
+                <Mail className="h-3.5 w-3.5" /> GET IN TOUCH
+              </span>
+              <h2 className="mt-5 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Let’s talk about your creator rights workflow.</h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">Tell us where to reach you and what your team needs.</p>
             </div>
-
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {[
-                {
-                  step: '01.',
-                  title: 'Add your brand clients and creators',
-                  detail:
-                    'Set up each brand workspace with creator contact details, social handles, and market region.',
-                },
-                {
-                  step: '02.',
-                  title: 'Upload or register creator content',
-                  detail:
-                    'Log reels, TikToks, Shorts, and editorial stills with post URLs tied to their creator and client.',
-                },
-                {
-                  step: '03.',
-                  title: 'Record usage permissions and supporting documents',
-                  detail:
-                    'Define allowed platforms, paid vs. organic scope, territory, dates, and contract evidence.',
-                },
-                {
-                  step: '04.',
-                  title: 'Monitor expiry dates and campaign clearance',
-                  detail:
-                    'Spot upcoming renewals and verify every selected asset before launching paid campaigns.',
-                },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  className="rounded-lg border border-slate-200 bg-slate-50/40 p-5"
-                >
-                  <span className="font-mono text-xs font-semibold text-indigo-600 tabular-nums">
-                    {item.step}
-                  </span>
-                  <h3 className="mt-2.5 text-sm font-semibold text-slate-900">{item.title}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600">{item.detail}</p>
+            {contactSubmitted ? (
+              <div className="mx-auto mt-8 flex max-w-2xl items-start gap-3 rounded-2xl border border-emerald-200 bg-white p-6 text-left text-emerald-900 shadow-lg shadow-blue-900/5">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                <div>
+                  <p className="font-semibold">Thanks for getting in touch.</p>
+                  <p className="mt-1 text-sm text-emerald-800">Your message has been submitted. We’ll be in touch.</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            ) : (
+              <form onSubmit={handleContactSubmit} className="mx-auto mt-9 grid max-w-3xl grid-cols-1 gap-5 rounded-2xl border border-white/80 bg-white/95 p-6 shadow-[0_24px_70px_rgba(30,64,175,0.12)] backdrop-blur sm:grid-cols-2 sm:p-8">
+                {contactError && (
+                  <div className="sm:col-span-2 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>{contactError}</span>
+                  </div>
+                )}
+                <label className="block text-sm font-semibold text-slate-700">
+                  Your name
+                  <input required type="text" value={contactForm.name} onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })} placeholder="Your name" className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100" />
+                </label>
+                <label className="block text-sm font-semibold text-slate-700">
+                  Work email
+                  <input required type="email" value={contactForm.email} onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })} placeholder="you@company.com" className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100" />
+                </label>
+                <label className="block text-sm font-semibold text-slate-700 sm:col-span-2">
+                  Company or agency <span className="font-normal text-slate-400">(optional)</span>
+                  <input type="text" value={contactForm.agency} onChange={(e) => setContactForm({ ...contactForm, agency: e.target.value })} placeholder="Company name" className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100" />
+                </label>
+                <label className="block text-sm font-semibold text-slate-700 sm:col-span-2">
+                  Message <span className="font-normal text-slate-400">(optional)</span>
+                  <textarea rows={3} value={contactForm.message} onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })} placeholder="What would you like help with?" className="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100" />
+                </label>
+                <div className="sm:col-span-2 flex justify-end pt-1">
+                  <button type="submit" disabled={contactSubmitting} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-blue-700 bg-blue-700 px-7 py-3 text-sm font-semibold text-white shadow-md shadow-blue-900/15 transition duration-200 hover:-translate-y-0.5 hover:border-blue-900 hover:bg-blue-900 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60">
+                    {contactSubmitting ? 'Sending…' : 'Send message'}
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </section>
+
+        {/* Animated rights management intro */}
+        <section className="crm-rights-intro relative isolate overflow-hidden border-b border-slate-200 bg-[#f7f9ff] py-20 sm:py-24">
+          <div className="crm-rights-intro-glow pointer-events-none absolute -right-24 -top-32 -z-10 h-96 w-96 rounded-full bg-indigo-200/40 blur-3xl" />
+          <div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.22]" style={{ backgroundImage: 'radial-gradient(#8ba5d8 0.8px, transparent 0.8px)', backgroundSize: '22px 22px' }} />
+          <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 lg:grid-cols-[1fr_0.95fr] lg:gap-20">
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/80 px-3 py-1.5 text-xs font-semibold tracking-wide text-indigo-700 shadow-sm">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                CREATOR RIGHTS MANAGEMENT
+              </span>
+              <h2 className="mt-6 max-w-xl font-display text-3xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-4xl lg:text-5xl [text-wrap:balance]">
+                Every creator asset. Every usage right. One clear view.
+              </h2>
+              <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+                Keep content permissions, licensing dates, and campaign approvals connected across your clients.
+              </p>
+              <a href="/features" className="group mt-7 inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 transition-colors hover:text-indigo-900">
+                Explore creator rights features
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+              </a>
+              <div className="mt-9 grid max-w-xl grid-cols-2 gap-3">
+                {[
+                  { icon: ShieldCheck, title: 'Usage permissions', detail: 'Platforms, territory and paid usage' },
+                  { icon: CalendarClock, title: 'License tracking', detail: 'Expiry dates and renewals' },
+                  { icon: FolderOpen, title: 'Content records', detail: 'Assets and permission evidence' },
+                  { icon: CheckCircle2, title: 'Campaign checks', detail: 'Review rights before launch' },
+                ].map((item, index) => {
+                  const Icon = item.icon;
+                  return (
+                    <motion.div
+                      key={item.title}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.45, delay: prefersReducedMotion ? 0 : 0.12 + index * 0.09 }}
+                      whileHover={prefersReducedMotion ? undefined : { y: -5, scale: 1.015 }}
+                      className="group rounded-xl border border-white/90 bg-white/85 p-4 shadow-[0_5px_20px_rgba(36,65,120,0.05)] backdrop-blur-sm transition-shadow duration-300 hover:shadow-[0_14px_32px_rgba(36,65,120,0.12)]"
+                    >
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 transition-colors duration-200 group-hover:bg-indigo-600 group-hover:text-white">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <h3 className="mt-3 text-sm font-semibold text-slate-900">{item.title}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-500">{item.detail}</p>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 30, scale: 0.97 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.75, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+              className="relative mx-auto w-full max-w-xl"
+            >
+              <motion.div
+                aria-hidden="true"
+                className="absolute -inset-5 rounded-[2rem] bg-gradient-to-br from-indigo-200/50 via-blue-100/30 to-transparent blur-2xl"
+                animate={prefersReducedMotion ? undefined : { opacity: [0.45, 0.8, 0.45], scale: [0.98, 1.035, 0.98] }}
+                transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <div className="relative rounded-2xl border border-white bg-white/90 p-5 shadow-[0_24px_70px_rgba(31,55,105,0.14)] backdrop-blur-xl sm:p-6">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">RIGHTS WORKSPACE</p>
+                    <h3 className="mt-1 text-base font-semibold text-slate-900">Asset clearance</h3>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Live overview
+                  </span>
+                </div>
+                <div className="mt-5 grid grid-cols-3 gap-2.5">
+                  {[
+                    { label: 'Active rights', value: '128', color: 'text-slate-900' },
+                    { label: 'Expiring soon', value: '08', color: 'text-amber-600' },
+                    { label: 'Needs review', value: '03', color: 'text-rose-600' },
+                  ].map((stat, index) => (
+                    <motion.div key={stat.label} whileHover={prefersReducedMotion ? undefined : { y: -3 }} className="rounded-xl bg-slate-50 p-3">
+                      <p className="text-[10px] leading-tight text-slate-500 sm:text-xs">{stat.label}</p>
+                      <p className={`mt-2 text-2xl font-bold tracking-tight ${stat.color}`}>{stat.value}</p>
+                    </motion.div>
+                  ))}
+                </div>
+                <div className="mt-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-semibold text-slate-900">Recent permission records</h4>
+                    <span className="text-[11px] text-slate-400">Illustrative data</span>
+                  </div>
+                  {[
+                    { name: 'Summer skincare campaign', meta: 'TikTok · Paid usage', status: 'Cleared', tone: 'bg-emerald-50 text-emerald-700', width: 'w-[82%]' },
+                    { name: 'Everyday essentials UGC', meta: 'Meta · Organic + paid', status: 'Review date', tone: 'bg-amber-50 text-amber-700', width: 'w-[58%]' },
+                    { name: 'New product testimonial', meta: 'Instagram · Organic', status: 'Needs review', tone: 'bg-rose-50 text-rose-700', width: 'w-[34%]' },
+                  ].map((record, index) => (
+                    <motion.div
+                      key={record.name}
+                      initial={prefersReducedMotion ? false : { opacity: 0, x: 16 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.4, delay: prefersReducedMotion ? 0 : 0.35 + index * 0.12 }}
+                      className="rounded-xl border border-slate-100 bg-white p-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-slate-800 sm:text-sm">{record.name}</p>
+                          <p className="mt-1 text-[10px] text-slate-500 sm:text-xs">{record.meta}</p>
+                        </div>
+                        <span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold sm:text-[10px] ${record.tone}`}>{record.status}</span>
+                      </div>
+                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                        <motion.div
+                          className={`h-full rounded-full bg-indigo-500 ${record.width}`}
+                          initial={prefersReducedMotion ? false : { scaleX: 0 }}
+                          whileInView={{ scaleX: 1 }}
+                          viewport={{ once: true }}
+                          style={{ transformOrigin: 'left' }}
+                          transition={{ duration: 0.8, delay: prefersReducedMotion ? 0 : 0.5 + index * 0.12 }}
+                        />
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+                <div className="mt-4 flex items-center gap-2 rounded-xl bg-indigo-50/80 px-3.5 py-3 text-xs text-indigo-900">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-600" />
+                  <span>Review recorded permissions before your campaign goes live.</span>
+                </div>
+              </div>
+              <motion.div
+                aria-hidden="true"
+                className="absolute -right-3 -top-4 hidden rounded-xl border border-white bg-white px-3 py-2 text-xs font-semibold text-indigo-700 shadow-lg sm:flex"
+                animate={prefersReducedMotion ? undefined : { y: [0, -7, 0] }}
+                transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <ShieldCheck className="mr-2 h-4 w-4" /> Rights organized
+              </motion.div>
+            </motion.div>
           </div>
         </section>
 
@@ -801,21 +756,25 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         </section>
 
         {/* Final CTA */}
-        <section className="crm-final-section border-b border-slate-200 bg-white py-20">
-          <div className="mx-auto max-w-4xl px-6 text-center">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
-              Bring your creator content rights into one organized workspace.
+        <section className="crm-final-section relative isolate overflow-hidden border-b border-blue-950 bg-[#0b2b70] py-20">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+            <ParticleBackground id="crm-cta-particles" density={14} />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0b2b70]/10 via-transparent to-[#0b2b70]/55" />
+          </div>
+          <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 text-center">
+            <h2 className="w-full text-center font-display text-2xl font-bold tracking-tight text-white sm:text-3xl [text-wrap:balance]">
+              Make creator rights clear before content goes live.
             </h2>
-            <p className="mt-3 text-sm text-slate-600">
-              Explore the interactive workspace with sample US, UK, and Australian agency data.
+            <p className="mt-3 w-full max-w-2xl text-center text-sm text-blue-100">
+              Keep creator permissions, usage terms, and expiry dates organized in one place. Start free and know what your team has recorded before publishing.
             </p>
             <div className="mt-7 flex justify-center">
               <button
                 type="button"
-                onClick={() => onEnterDashboard('overview')}
-                className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap"
+                onClick={() => onOpenAuth('signup')}
+                className="crm-start-free-button inline-flex items-center gap-2 rounded-md bg-indigo-600 px-8 py-4 text-base font-semibold text-white transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 whitespace-nowrap"
               >
-                <span>Start managing your content rights</span>
+                <span>Get started free</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
@@ -1044,7 +1003,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         isOpen={infoModal === 'contact'}
         onClose={() => setInfoModal(null)}
         title="Contact Creator Rights Manager"
-        subtitle="Send a message to the Creator Rights Manager team."
+        subtitle="Tell us a little about your team. We’ll follow up about a product walkthrough."
       >
         {contactSubmitted ? (
           <div className="space-y-4 text-xs">
@@ -1106,12 +1065,42 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
               />
             </div>
             <div>
+              <label className="block font-medium text-slate-700 mb-1">Company Type</label>
+              <select
+                value={contactForm.companyType}
+                onChange={(e) => setContactForm({ ...contactForm, companyType: e.target.value })}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+              >
+                <option value="">Select your company type</option>
+                <option value="UGC agency">UGC agency</option>
+                <option value="Influencer marketing agency">Influencer marketing agency</option>
+                <option value="Performance marketing agency">Performance marketing agency</option>
+                <option value="Brand / in-house team">Brand / in-house team</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">Creators managed</label>
+              <select
+                value={contactForm.creatorVolume}
+                onChange={(e) => setContactForm({ ...contactForm, creatorVolume: e.target.value })}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+              >
+                <option value="">Select a range</option>
+                <option value="1-10">1–10</option>
+                <option value="11-50">11–50</option>
+                <option value="51-150">51–150</option>
+                <option value="151-500">151–500</option>
+                <option value="500+">500+</option>
+              </select>
+            </div>
+            <div>
               <label className="block font-medium text-slate-700 mb-1">How can we help?</label>
               <textarea
                 rows={3}
                 value={contactForm.message}
                 onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                placeholder="Tell us about your creator volume and brand clients..."
+                placeholder="What would you like to improve about your rights workflow?"
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
               />
             </div>

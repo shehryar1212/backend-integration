@@ -504,10 +504,16 @@
 .crm-marketing .crm-hero > div {
   min-height:inherit;
   display:flex;
+  flex-direction:column;
   align-items:center;
+  justify-content:flex-start;
+  gap:0;
   padding:clamp(76px,9vh,112px) clamp(22px,5vw,72px);
 }
-.crm-marketing .crm-hero > div > .grid { width:100%; }
+.crm-marketing .crm-hero > div > .crm-hero-copy { width:100%; flex:0 0 auto; }
+.crm-marketing .crm-hero > div > .crm-product-preview { width:100%; flex:0 0 auto; margin-top:clamp(44px,6vw,72px); }
+.crm-marketing .crm-hero-copy > p:nth-of-type(2) { color:#fff !important; }
+.crm-marketing .crm-hero-copy > p:last-child { color:rgba(247,250,255,.82) !important; }
 .crm-marketing .crm-hero-copy > p:first-child {
   color:#dce8ff !important;
   font-size:10px;
@@ -577,4 +583,273 @@
   .crm-marketing .crm-marketing-header > div { min-height:66px; }
   .crm-marketing .crm-hero > div { padding:68px 20px 58px; }
   .crm-marketing .crm-hero h1 { font-size:clamp(3.2rem,13vw,4.6rem); }
+}
+
+
+/* Keep the homepage hero copy centered independently of inherited layout styles. */
+.crm-marketing .crm-hero-copy {
+  width:100%;
+  max-width:64rem;
+  margin-inline:auto !important;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center !important;
+}
+.crm-marketing .crm-hero-copy h1 {
+  width:100%;
+  max-width:10ch;
+  margin-inline:auto !important;
+  text-align:center !important;
+}
+.crm-marketing .crm-hero-copy > p {
+  width:100%;
+  margin-inline:auto !important;
+  text-align:center !important;
+}
+.crm-marketing .crm-hero-copy > div {
+  justify-content:center;
+}
+
+
+/* Homepage hero subheading: the eyebrow was removed, so this is the first paragraph. */
+.crm-marketing .crm-hero-copy > p:first-of-type {
+  color:#fff !important;
+}
+
+
+/* Keep the homepage headline, supporting copy, and primary CTA within the first viewport. */
+.crm-marketing .crm-hero > div {
+  padding-top:clamp(28px,4vw,56px) !important;
+  padding-bottom:clamp(32px,4vw,52px) !important;
+}
+.crm-marketing .crm-hero-copy h1 {
+  margin-top:10px !important;
+  font-size:clamp(3rem,5.2vw,5rem) !important;
+}
+.crm-marketing .crm-hero-copy > p:first-of-type {
+  margin-top:16px !important;
+  line-height:1.6;
+}
+.crm-marketing .crm-hero-copy > div {
+  margin-top:20px !important;
+}
+.crm-marketing .crm-hero-copy > p:last-child {
+  margin-top:8px !important;
+}
+@media(max-width:640px) {
+  .crm-marketing .crm-hero > div {
+    padding:28px 20px 36px !important;
+  }
+  .crm-marketing .crm-hero-copy h1 {
+    font-size:clamp(2.7rem,11vw,4rem) !important;
+  }
+}
+
+
+/* Strong, explicit hover treatment for every Start Free CTA on the marketing site. */
+.crm-marketing .crm-start-free-button {
+  background-color:#315fce !important;
+  transition:background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease !important;
+}
+.crm-marketing .crm-start-free-button:hover {
+  background-color:#1e40af !important;
+  transform:translateY(-3px) scale(1.025) !important;
+  box-shadow:0 10px 24px rgba(30,64,175,.32) !important;
+}
+.crm-marketing .crm-start-free-button:active {
+  transform:translateY(0) scale(.99) !important;
+}
+
+
+/* Ensure Start Free styles win over older hero button rules. */
+.crm-marketing button.crm-start-free-button {
+  min-height:56px !important;
+  padding:15px 30px !important;
+  font-size:18px !important;
+  line-height:1.2 !important;
+  font-weight:700 !important;
+  color:#fff !important;
+  background:#315fce !important;
+  border:1px solid #315fce !important;
+  border-radius:8px !important;
+  box-shadow:0 4px 10px rgba(30,64,175,.18) !important;
+  transform:translateY(0) scale(1) !important;
+  transition:background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease !important;
+}
+.crm-marketing button.crm-start-free-button:hover {
+  background:#173b9b !important;
+  border-color:#173b9b !important;
+  color:#fff !important;
+  transform:translateY(-4px) scale(1.035) !important;
+  box-shadow:0 12px 26px rgba(23,59,155,.38) !important;
+}
+.crm-marketing button.crm-start-free-button:active {
+  transform:translateY(-1px) scale(.99) !important;
+}
+.crm-marketing .crm-marketing-header button.crm-start-free-button,
+.crm-marketing .crm-marketing-header a.crm-start-free-button {
+  min-height:48px !important;
+  padding:12px 22px !important;
+  font-size:16px !important;
+}
+
+
+/* Refined marketing navigation */
+.crm-marketing .crm-marketing-header {
+  min-height:84px !important;
+  background:rgba(255,255,255,.94) !important;
+  border-bottom:1px solid #e7edf6 !important;
+  box-shadow:0 5px 24px rgba(20,38,72,.055) !important;
+  backdrop-filter:blur(16px) saturate(160%) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(160%) !important;
+}
+.crm-marketing .crm-marketing-header > div {
+  min-height:84px !important;
+  gap:clamp(18px,2.5vw,40px) !important;
+}
+.crm-marketing .crm-marketing-header a[href="#top"] {
+  font-size:18px !important;
+  font-weight:800 !important;
+  letter-spacing:-.045em !important;
+  color:#14213d !important;
+  transition:color 180ms ease, transform 180ms ease !important;
+}
+.crm-marketing .crm-marketing-header a[href="#top"]:hover {
+  color:#315fce !important;
+  transform:translateY(-1px) !important;
+}
+.crm-marketing .crm-marketing-header nav {
+  align-items:center !important;
+  gap:clamp(5px,.65vw,12px) !important;
+}
+.crm-marketing .crm-marketing-header nav a,
+.crm-marketing .crm-marketing-header nav button {
+  position:relative !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  min-height:44px !important;
+  padding:10px 13px !important;
+  border-radius:9px !important;
+  color:#465570 !important;
+  font-size:15px !important;
+  line-height:1.2 !important;
+  font-weight:600 !important;
+  text-decoration:none !important;
+  transition:color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease !important;
+}
+.crm-marketing .crm-marketing-header nav a:hover,
+.crm-marketing .crm-marketing-header nav button:hover {
+  color:#244da9 !important;
+  background:#edf3ff !important;
+  transform:translateY(-2px) !important;
+  box-shadow:0 3px 10px rgba(49,95,206,.08) !important;
+}
+.crm-marketing .crm-marketing-header nav a:focus-visible,
+.crm-marketing .crm-marketing-header nav button:focus-visible {
+  outline:3px solid rgba(49,95,206,.28) !important;
+  outline-offset:2px !important;
+}
+.crm-marketing .crm-marketing-header button.crm-start-free-button {
+  min-height:50px !important;
+  padding:13px 24px !important;
+  font-size:16px !important;
+  border-radius:9px !important;
+}
+.crm-marketing .crm-marketing-header button.md\\:hidden {
+  min-width:44px !important;
+  min-height:44px !important;
+  border-radius:9px !important;
+  transition:background-color 180ms ease, border-color 180ms ease, color 180ms ease !important;
+}
+.crm-marketing .crm-marketing-header button.md\\:hidden:hover {
+  background:#edf3ff !important;
+  border-color:#c9d8f7 !important;
+  color:#244da9 !important;
+}
+.crm-marketing .crm-marketing-header > .border-t {
+  border-color:#e7edf6 !important;
+  box-shadow:0 12px 24px rgba(20,38,72,.07) !important;
+}
+.crm-marketing .crm-marketing-header > .border-t > div {
+  gap:7px !important;
+}
+.crm-marketing .crm-marketing-header > .border-t a,
+.crm-marketing .crm-marketing-header > .border-t button:not(.crm-start-free-button) {
+  min-height:44px !important;
+  padding:10px 12px !important;
+  border-radius:8px !important;
+  color:#465570 !important;
+  font-size:16px !important;
+  font-weight:600 !important;
+  transition:background-color 180ms ease, color 180ms ease, padding-left 180ms ease !important;
+}
+.crm-marketing .crm-marketing-header > .border-t a:hover,
+.crm-marketing .crm-marketing-header > .border-t button:not(.crm-start-free-button):hover {
+  color:#244da9 !important;
+  background:#edf3ff !important;
+  padding-left:16px !important;
+}
+@media (max-width:767px) {
+  .crm-marketing .crm-marketing-header,
+  .crm-marketing .crm-marketing-header > div {
+    min-height:70px !important;
+  }
+  .crm-marketing .crm-marketing-header a[href="#top"] {
+    font-size:16px !important;
+  }
+}
+
+/* Final CTA: keep the blue panel and its text high-contrast. */
+.crm-marketing .crm-final-section {
+  background:#2455b8 !important;
+  color:#fff !important;
+}
+.crm-marketing .crm-final-section h2,
+.crm-marketing .crm-final-section p {
+  color:#fff !important;
+}
+
+/* Final CTA button: white surface with blue label. */
+.crm-marketing .crm-final-section button.crm-start-free-button {
+  background:#fff !important;
+  border-color:#fff !important;
+  color:#2455b8 !important;
+  box-shadow:0 4px 12px rgba(8,30,75,.18) !important;
+}
+.crm-marketing .crm-final-section button.crm-start-free-button:hover {
+  background:#eaf1ff !important;
+  border-color:#eaf1ff !important;
+  color:#173b8a !important;
+}
+
+
+/* Ensure tsParticles has a real, visible canvas across both marketing backgrounds. */
+.crm-marketing .crm-particle-layer {
+  position:absolute !important;
+  inset:0 !important;
+  z-index:1 !important;
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  pointer-events:none !important;
+}
+.crm-marketing .crm-particle-layer > div,
+.crm-marketing .crm-particle-layer canvas {
+  position:absolute !important;
+  inset:0 !important;
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+.crm-marketing .crm-particle-layer canvas {
+  pointer-events:auto !important;
 }
