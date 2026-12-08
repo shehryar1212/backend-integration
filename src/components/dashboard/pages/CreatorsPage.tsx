@@ -92,6 +92,25 @@ export const CreatorsPage: React.FC = () => {
     });
   }, [state.creators, search, countryFilter, platformFilter]);
 
+  const creatorDirectoryLookup = useMemo(() => {
+    const clientNames = new Map(state.clients.map((client) => [client.id, client.brandName]));
+    const clientsByCreator = new Map<string, string>();
+    const assetCounts = new Map<string, number>();
+
+    state.creators.forEach((creator) => {
+      const names = creator.associatedClientIds
+        .map((clientId) => clientNames.get(clientId))
+        .filter((name): name is string => Boolean(name));
+      clientsByCreator.set(creator.id, names.join(', '));
+    });
+
+    state.contentAssets.forEach((asset) => {
+      assetCounts.set(asset.creatorId, (assetCounts.get(asset.creatorId) ?? 0) + 1);
+    });
+
+    return { clientsByCreator, assetCounts };
+  }, [state.clients, state.creators, state.contentAssets]);
+
   const selectedCreator = useMemo(
     () => state.creators.find((c) => c.id === selectedCreatorId) ?? null,
     [state.creators, selectedCreatorId]
@@ -484,13 +503,8 @@ export const CreatorsPage: React.FC = () => {
                 ]
                   .filter(Boolean)
                   .join(' · ');
-                const clients = state.clients
-                  .filter((cl) => creator.associatedClientIds.includes(cl.id))
-                  .map((cl) => cl.brandName)
-                  .join(', ');
-                const assetCount = state.contentAssets.filter(
-                  (a) => a.creatorId === creator.id
-                ).length;
+                const clients = creatorDirectoryLookup.clientsByCreator.get(creator.id) ?? '';
+                const assetCount = creatorDirectoryLookup.assetCounts.get(creator.id) ?? 0;
 
                 return (
                   <tr key={creator.id} className="hover:bg-slate-50/80">
