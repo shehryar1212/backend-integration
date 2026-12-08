@@ -326,9 +326,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             {/* Full-width product preview beneath the centered hero copy */}
             <div className="mx-auto mt-14 max-w-6xl text-left sm:mt-16">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1">
-                <div>
-                  <p className="text-sm font-semibold text-white">A clear view of your creator rights</p>
-                </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
                   <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
                   Rights records and campaign checks
