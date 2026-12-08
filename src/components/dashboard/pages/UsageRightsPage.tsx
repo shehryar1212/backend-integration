@@ -201,11 +201,15 @@ export const UsageRightsPage: React.FC = () => {
 
   const enrichedRights = useMemo(() => {
     const windowDays = state.settings.expiringSoonWindowDays;
+    const assetsById = new Map(state.contentAssets.map((asset) => [asset.id, asset] as const));
+    const creatorsById = new Map(state.creators.map((creator) => [creator.id, creator] as const));
+    const clientsById = new Map(state.clients.map((client) => [client.id, client] as const));
+
     return state.usageRights.map((right) => {
       const effectiveStatus = computeEffectiveStatus(right, windowDays, today);
-      const asset = state.contentAssets.find((a) => a.id === right.contentAssetId);
-      const creator = state.creators.find((c) => c.id === right.creatorId);
-      const client = state.clients.find((c) => c.id === right.clientId);
+      const asset = assetsById.get(right.contentAssetId);
+      const creator = creatorsById.get(right.creatorId);
+      const client = clientsById.get(right.clientId);
       return {
         right,
         effectiveStatus,
