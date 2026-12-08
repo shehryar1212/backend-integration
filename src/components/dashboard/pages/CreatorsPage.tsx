@@ -93,7 +93,9 @@ export const CreatorsPage: React.FC = () => {
   }, [state.creators, search, countryFilter, platformFilter]);
 
   const creatorDirectoryLookup = useMemo(() => {
-    const clientNames = new Map(state.clients.map((client) => [client.id, client.brandName]));
+    const clientNames = new Map<string, string>(
+      state.clients.map((client) => [client.id, client.brandName] as const)
+    );
     const clientsByCreator = new Map<string, string>();
     const assetCounts = new Map<string, number>();
 
