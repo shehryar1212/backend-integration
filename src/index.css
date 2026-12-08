@@ -823,3 +823,33 @@
   border-color:#eaf1ff !important;
   color:#173b8a !important;
 }
+
+
+/* Ensure tsParticles has a real, visible canvas across both marketing backgrounds. */
+.crm-marketing .crm-particle-layer {
+  position:absolute !important;
+  inset:0 !important;
+  z-index:1 !important;
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  pointer-events:none !important;
+}
+.crm-marketing .crm-particle-layer > div,
+.crm-marketing .crm-particle-layer canvas {
+  position:absolute !important;
+  inset:0 !important;
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+.crm-marketing .crm-particle-layer canvas {
+  pointer-events:auto !important;
+}
