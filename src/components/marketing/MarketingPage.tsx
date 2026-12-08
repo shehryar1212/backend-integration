@@ -434,6 +434,57 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
           </div>
         </section>
 
+        {/* Contact form directly below the hero */}
+        <section id="contact" className="border-b border-slate-200 bg-slate-50 py-14 sm:py-16">
+          <div className="mx-auto max-w-4xl px-6">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Let’s talk about your creator rights workflow.</h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">Tell us where to reach you and what your team needs.</p>
+            </div>
+            {contactSubmitted ? (
+              <div className="mx-auto mt-8 flex max-w-2xl items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-left text-emerald-900">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                <div>
+                  <p className="font-semibold">Thanks for getting in touch.</p>
+                  <p className="mt-1 text-sm text-emerald-800">Your message has been submitted. We’ll be in touch.</p>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleContactSubmit} className="mx-auto mt-8 grid max-w-2xl grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 sm:p-7">
+                {contactError && (
+                  <div className="sm:col-span-2 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>{contactError}</span>
+                  </div>
+                )}
+                <label className="block text-sm font-medium text-slate-700">
+                  Your name
+                  <input required type="text" value={contactForm.name} onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })} placeholder="Your name" className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  Work email
+                  <input required type="email" value={contactForm.email} onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })} placeholder="you@company.com" className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+                </label>
+                <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+                  Company or agency
+                  <input type="text" value={contactForm.agency} onChange={(e) => setContactForm({ ...contactForm, agency: e.target.value })} placeholder="Company name (optional)" className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+                </label>
+                <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+                  Message
+                  <textarea rows={3} value={contactForm.message} onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })} placeholder="What would you like help with? (optional)" className="mt-1.5 w-full resize-y rounded-lg border border-slate-300 px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+                </label>
+                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <p className="text-xs text-slate-500">We’ll only use these details to respond to your inquiry.</p>
+                  <button type="submit" disabled={contactSubmitting} className="crm-start-free-button inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">
+                    {contactSubmitting ? 'Sending…' : 'Send message'}
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </section>
+
         {/* Animated rights management intro */}
         <section className="crm-rights-intro relative isolate overflow-hidden border-b border-slate-200 bg-[#f7f9ff] py-20 sm:py-24">
           <div className="crm-rights-intro-glow pointer-events-none absolute -right-24 -top-32 -z-10 h-96 w-96 rounded-full bg-indigo-200/40 blur-3xl" />
