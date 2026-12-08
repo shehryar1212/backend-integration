@@ -800,3 +800,13 @@
     font-size:16px !important;
   }
 }
+
+/* Final CTA: keep the blue panel and its text high-contrast. */
+.crm-marketing .crm-final-section {
+  background:#2455b8 !important;
+  color:#fff !important;
+}
+.crm-marketing .crm-final-section h2,
+.crm-marketing .crm-final-section p {
+  color:#fff !important;
+}
