@@ -34,7 +34,7 @@ interface MarketingPageProps {
   onOpenAuth: (mode: 'signup' | 'signin') => void;
 }
 
-type InfoModalType = 'signin' | 'resources' | 'privacy' | 'terms' | 'contact' | 'pricing' | null;
+type InfoModalType = 'signin' | 'privacy' | 'terms' | 'contact' | 'pricing' | null;
 
 export const MarketingPage: React.FC<MarketingPageProps> = ({
   onEnterDashboard,
@@ -47,8 +47,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
 
     if (hash === '#pricing') {
       document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
-    } else if (hash === '#resources') {
-      setInfoModal('resources');
     } else if (hash === '#signin') {
       onOpenAuth('signin');
     } else if (hash === '#signup') {
@@ -207,13 +205,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setInfoModal('resources')}
-              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Resources
-            </button>
-            <button
-              type="button"
               onClick={() => onOpenAuth('signin')}
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
@@ -263,16 +254,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                 className="text-left py-1.5 hover:text-slate-900"
               >
                 Pricing
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setInfoModal('resources');
-                }}
-                className="text-left py-1.5 hover:text-slate-900"
-              >
-                Resources
               </button>
               <button
                 type="button"
@@ -849,7 +830,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
         </div>
       </footer>
 
-      {/* Contextual Modals for Sign In / Pricing / Resources / Legal / Contact */}
+      {/* Contextual Modals for Sign In / Pricing / Legal / Contact */}
       <Modal
         isOpen={infoModal === 'signin'}
         onClose={() => setInfoModal(null)}
@@ -926,43 +907,6 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
             >
               Explore Dashboard
             </button>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal
-        isOpen={infoModal === 'resources'}
-        onClose={() => setInfoModal(null)}
-        title="Agency Licensing Guides"
-        subtitle="Practical checklists for US, UK, and Australian creator partnerships"
-      >
-        <div className="divide-y divide-slate-200 text-xs">
-          <div className="py-3 first:pt-0">
-            <h4 className="font-semibold text-slate-900">
-              Paid Social Whitelisting vs. Organic Repost Rights
-            </h4>
-            <p className="mt-1 leading-relaxed text-slate-600">
-              Always log paid advertising separately from organic permissions, including exact
-              platforms (Meta Ads, TikTok Spark Ads, YouTube) and strict end dates.
-            </p>
-          </div>
-          <div className="py-3">
-            <h4 className="font-semibold text-slate-900">
-              Cross-Border Territory Clauses (US, UK, AU)
-            </h4>
-            <p className="mt-1 leading-relaxed text-slate-600">
-              Confirm regional licensing matches your media buying target before running multi-market
-              campaigns. Never assume domestic rights cover international paid spend.
-            </p>
-          </div>
-          <div className="py-3 last:pb-0">
-            <h4 className="font-semibold text-slate-900">
-              Pre-Flight Campaign Clearance Checklist
-            </h4>
-            <p className="mt-1 leading-relaxed text-slate-600">
-              Verify asset status, start/expiration coverage through campaign end date, and signed
-              permission evidence before sending deliverables to paid media teams.
-            </p>
           </div>
         </div>
       </Modal>
