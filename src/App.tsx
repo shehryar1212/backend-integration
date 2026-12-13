@@ -136,8 +136,12 @@ export default function App() {
   const [isTeamInvitePage, setIsTeamInvitePage] = useState(
     () => window.location.pathname === '/team-invite'
   );
-  const isPasswordReset = window.location.pathname === '/reset-password';
-  const isFeaturesPage = window.location.pathname === '/features';
+  const currentPath = window.location.pathname;
+  const isPasswordReset = currentPath === '/reset-password';
+  const isSignupPage = currentPath === '/signup';
+  const isSigninPage = currentPath === '/signin';
+  const isAuthRoute = isPasswordReset || isSignupPage || isSigninPage;
+  const isFeaturesPage = currentPath === '/features';
   const publicView = isFeaturesPage ? 'features' : 'marketing';
 
   useEffect(() => {
@@ -176,11 +180,11 @@ export default function App() {
   }, [isFeaturesPage]);
 
   const [view, setView] = useState<
-    'marketing' | 'features' | 'demo' | 'dashboard' | 'auth' | 'checking'
-  >(isPasswordReset ? 'auth' : publicView);
+    'marketing' | 'features' | 'dashboard' | 'auth' | 'checking'
+  >(isAuthRoute ? 'auth' : publicView);
 
   const [authMode, setAuthMode] = useState<AuthMode>(
-    isPasswordReset ? 'reset' : 'signup'
+    isPasswordReset ? 'reset' : isSigninPage ? 'signin' : 'signup'
   );
   const [dashboardPage, setDashboardPage] =
     useState<DashboardPage>(() => {
@@ -195,14 +199,9 @@ export default function App() {
     setDashboardPage(page);
   };
 
-  const enterDashboard = (page: DashboardPage = 'overview') => {
-    setDashboardPage(page);
-    setView('demo');
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
-
   const openAuth = (mode: AuthMode) => {
     setAuthMode(mode);
+    window.history.pushState({}, '', mode === 'signin' ? '/signin' : '/signup');
     setView('auth');
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
@@ -214,17 +213,20 @@ export default function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted || isTeamInvitePage) return;
+      const currentAuthRoute = ['/signup', '/signin', '/reset-password'].includes(window.location.pathname);
 
       if (event === 'SIGNED_OUT') {
         sessionStorage.removeItem('dashboardPage');
-        setView(publicView);
-      } else if (session && !isPasswordReset) {
+        if (!currentAuthRoute) setView(publicView);
+      } else if (session && !currentAuthRoute) {
         setView('dashboard');
       }
     });
 
     supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (!mounted || isPasswordReset || isCreatorApprovalPage || isTeamInvitePage) return;
+      if (!mounted || isCreatorApprovalPage || isTeamInvitePage) return;
+      const currentAuthRoute = ['/signup', '/signin', '/reset-password'].includes(window.location.pathname);
+      if (currentAuthRoute) return;
 
       if (error) {
         console.error('Session check failed:', error.message);
@@ -237,14 +239,30 @@ export default function App() {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [isPasswordReset, isCreatorApprovalPage, isTeamInvitePage, publicView]);
+  }, [isAuthRoute, isPasswordReset, isCreatorApprovalPage, isTeamInvitePage, publicView]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      if (path === '/signup' || path === '/signin' || path === '/reset-password') {
+        setAuthMode(path === '/reset-password' ? 'reset' : path === '/signin' ? 'signin' : 'signup');
+        setView('auth');
+      } else {
+        setView(path === '/features' ? 'features' : 'marketing');
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const exitToMarketing = () => {
+    window.history.pushState({}, '', isFeaturesPage ? '/features' : '/');
     setView(publicView);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleAuthenticated = () => {
+    window.history.replaceState({}, '', '/');
     sessionStorage.setItem('dashboardPage', 'overview');
     setDashboardPage('overview');
     setView('dashboard');
@@ -322,18 +340,6 @@ export default function App() {
         onBack={exitToMarketing}
         onAuthenticated={handleAuthenticated}
       />
-    );
-  }
-
-  if (view === 'demo') {
-    return (
-      <WorkspaceProvider key="demo-workspace">
-        <DashboardShell
-          activePage={dashboardPage}
-          onSelectPage={selectDashboardPage}
-          onExitToMarketing={exitToMarketing}
-        />
-      </WorkspaceProvider>
     );
   }
 
