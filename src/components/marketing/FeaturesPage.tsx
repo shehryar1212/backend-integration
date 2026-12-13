@@ -136,7 +136,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
               onClick={() => onOpenAuth('signup')}
               className="rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Explore dashboard
+              Get started
             </button>
           </div>
         </div>
@@ -170,7 +170,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
                     onClick={() => onOpenAuth('signup')}
                     className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700"
                   >
-                    View in dashboard <ArrowRight className="h-3.5 w-3.5" />
+                    Get started <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </article>
               );
