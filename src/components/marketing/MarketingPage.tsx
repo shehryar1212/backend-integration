@@ -374,7 +374,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                         <div className="space-y-2">
                           {previewStats.expiringRows.length > 0 ? previewStats.expiringRows.map((row) => <div key={row.id} className="flex items-center justify-between gap-2 rounded-md bg-slate-50 px-2.5 py-2"><div className="min-w-0"><p className="truncate text-[10px] font-medium text-slate-800">{row.assetTitle}</p><p className="truncate text-[9px] text-slate-500">{row.creatorName} · {row.clientName}</p></div><div className="shrink-0 text-right"><p className="text-[9px] text-slate-600">{formatDisplayDate(row.expirationDate)}</p><StatusTag status={row.status} compact /></div></div>) : <div className="rounded-md bg-slate-50 px-3 py-4 text-center"><CheckCircle2 className="mx-auto h-4 w-4 text-emerald-600" /><p className="mt-1 text-[10px] font-medium text-slate-700">No sample rights need attention</p><p className="mt-0.5 text-[9px] text-slate-500">Expiring and expired records appear here.</p></div>}
                         </div>
-                        <button type="button" onClick={() => onOpenAuth('signup')} className="mt-3 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">View expiry tracker <ArrowRight className="ml-1 inline h-3 w-3" /></button>
+                        <button type="button" onClick={() => onOpenAuth('signup')} className="mt-3 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Get started <ArrowRight className="ml-1 inline h-3 w-3" /></button>
                       </section>
 
                       <section className="rounded-lg border border-slate-200 bg-white p-3">
@@ -382,7 +382,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                         <div className="space-y-2">
                           {previewStats.clearancePreview.length > 0 ? previewStats.clearancePreview.map((item) => <button key={item.id} type="button" onClick={() => onOpenAuth('signup')} className="flex w-full items-center justify-between gap-2 rounded-md border border-slate-100 px-2.5 py-2 text-left hover:bg-slate-50"><div className="min-w-0"><p className="truncate text-[10px] font-medium text-slate-800">{item.name}</p><p className="mt-0.5 text-[9px] text-slate-500">{item.summary}</p></div><StatusTag status={item.isCleared ? 'Cleared' : 'Action Required'} compact /></button>) : <div className="rounded-md bg-slate-50 p-3 text-[10px] text-slate-500">Campaign checks show whether selected assets match recorded usage, platform, territory and dates.</div>}
                         </div>
-                        <button type="button" onClick={() => onOpenAuth('signup')} className="mt-3 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Review campaigns <ArrowRight className="ml-1 inline h-3 w-3" /></button>
+                        <button type="button" onClick={() => onOpenAuth('signup')} className="mt-3 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Get started <ArrowRight className="ml-1 inline h-3 w-3" /></button>
                       </section>
                     </div>
 
@@ -390,18 +390,18 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({
                       <section className="rounded-lg border border-slate-200 bg-white p-3">
                         <div className="flex items-center gap-2"><div className="rounded-md bg-slate-100 p-1.5"><ShieldCheck className="h-3.5 w-3.5 text-slate-600" /></div><h4 className="text-[10px] font-semibold text-slate-900">Spark Ads authorizations</h4></div>
                         <div className="mt-3 flex items-center justify-between"><div><p className="text-base font-semibold text-slate-900">TikTok</p><p className="text-[9px] text-slate-500">Code & authorization dates</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-medium text-emerald-700">Tracked</span></div>
-                        <button type="button" onClick={() => onOpenAuth('signup')} className="mt-3 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Manage Spark Codes <ArrowRight className="ml-1 inline h-3 w-3" /></button>
+                        <button type="button" onClick={() => onOpenAuth('signup')} className="mt-3 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Get started <ArrowRight className="ml-1 inline h-3 w-3" /></button>
                       </section>
                       <section className="rounded-lg border border-slate-200 bg-white p-3">
                         <div className="flex items-center gap-2"><div className="rounded-md bg-slate-100 p-1.5"><FileText className="h-3.5 w-3.5 text-slate-600" /></div><h4 className="text-[10px] font-semibold text-slate-900">Permission evidence</h4></div>
                         <p className="mt-3 text-[10px] leading-relaxed text-slate-600">Keep creator agreements, usage addendums and approval records alongside the rights they support.</p>
-                        <button type="button" onClick={() => onOpenAuth('signup')} className="mt-2 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Open documents <ArrowRight className="ml-1 inline h-3 w-3" /></button>
+                        <button type="button" onClick={() => onOpenAuth('signup')} className="mt-2 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Get started <ArrowRight className="ml-1 inline h-3 w-3" /></button>
                       </section>
                       <section className="rounded-lg border border-slate-200 bg-white p-3">
                         <div className="flex items-center gap-2"><div className="rounded-md bg-slate-100 p-1.5"><Users className="h-3.5 w-3.5 text-slate-600" /></div><h4 className="text-[10px] font-semibold text-slate-900">Team access</h4></div>
                         <div className="mt-3 flex items-center -space-x-1.5"><span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-indigo-100 text-[8px] font-semibold text-indigo-700">CS</span><span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-emerald-100 text-[8px] font-semibold text-emerald-700">JT</span><span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-amber-100 text-[8px] font-semibold text-amber-700">AM</span></div>
                         <p className="mt-2 text-[9px] text-slate-500">Role-based workspace access</p>
-                        <button type="button" onClick={() => onOpenAuth('signup')} className="mt-2 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Manage team <ArrowRight className="ml-1 inline h-3 w-3" /></button>
+                        <button type="button" onClick={() => onOpenAuth('signup')} className="mt-2 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700">Get started <ArrowRight className="ml-1 inline h-3 w-3" /></button>
                       </section>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2.5">
