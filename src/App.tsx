@@ -315,20 +315,14 @@ export default function App() {
 }
   if (view === 'features') {
     return (
-      <FeaturesPage
-        onEnterDashboard={enterDashboard}
-        onOpenAuth={openAuth}
-      />
+      <FeaturesPage onOpenAuth={openAuth} />
     );
   }
 
   if (view === 'marketing') {
   return (
     <WorkspaceProvider key="marketing-workspace">
-      <MarketingPage
-        onEnterDashboard={enterDashboard}
-        onOpenAuth={openAuth}
-      />
+      <MarketingPage onOpenAuth={openAuth} />
     </WorkspaceProvider>
   );
 }
