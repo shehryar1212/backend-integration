@@ -77,8 +77,8 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({
   return (
   <div className="crm-features min-h-screen bg-white text-slate-900">
     <header className="crm-marketing-header sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-8 px-6 py-3.5">
-        <a href="/" className="crm-brand-link font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-3.5">
+        <a href="#top" className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
           Creator Rights Manager
         </a>
         <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
