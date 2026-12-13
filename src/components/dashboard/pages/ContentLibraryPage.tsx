@@ -110,12 +110,22 @@ export const ContentLibraryPage: React.FC = () => {
 
   const enrichedAssets = useMemo(() => {
     const windowDays = state.settings.expiringSoonWindowDays;
+    const creatorsById = new Map(state.creators.map((creator) => [creator.id, creator] as const));
+    const clientsById = new Map(state.clients.map((client) => [client.id, client] as const));
+    const rightsByAssetId = new Map<string, typeof state.usageRights>();
+
+    state.usageRights.forEach((right) => {
+      const assetRights = rightsByAssetId.get(right.contentAssetId) ?? [];
+      assetRights.push(right);
+      rightsByAssetId.set(right.contentAssetId, assetRights);
+    });
+
     return state.contentAssets.map((asset) => {
-      const creator = state.creators.find((c) => c.id === asset.creatorId);
-      const client = state.clients.find((c) => c.id === asset.clientId);
+      const creator = creatorsById.get(asset.creatorId);
+      const client = clientsById.get(asset.clientId);
       const rightsStatus = getAssetRightsStatus(
         asset.id,
-        state.usageRights,
+        rightsByAssetId.get(asset.id) ?? [],
         windowDays,
         REFERENCE_TODAY
       );
