@@ -1,0 +1,216 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Campaign, Creator, CreatorDeliverable, CreatorWorkflowBundle } from '../../../types/domain';
+import {
+  createCreatorAssignment,
+  createCreatorDeliverable,
+  loadCreatorWorkflow,
+  recordAgencyDraftReview,
+  submitCreatorDraft,
+  transitionCreatorAssignment,
+  transitionCreatorDeliverable,
+} from '../../../services/supabase/creatorWorkflowService';
+
+interface Props {
+  creator: Creator;
+  campaigns: Campaign[];
+  canWrite: boolean;
+}
+
+const fieldClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-indigo-600 focus:outline-none';
+const buttonClass = 'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
+
+export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, canWrite }) => {
+  const [workflow, setWorkflow] = useState<CreatorWorkflowBundle>({
+    assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [campaignId, setCampaignId] = useState('');
+  const [newDeliverableAssignment, setNewDeliverableAssignment] = useState('');
+  const [deliverableTitle, setDeliverableTitle] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [draftUrls, setDraftUrls] = useState<Record<string, string>>({});
+  const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      setWorkflow(await loadCreatorWorkflow(creator.id));
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load creator workflows.');
+    } finally {
+      setLoading(false);
+    }
+  }, [creator.id]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const campaignNames = useMemo(
+    () => new Map(campaigns.map((campaign) => [campaign.id, campaign.name])),
+    [campaigns],
+  );
+
+  const run = async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The workflow action failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addAssignment = () => {
+    if (!campaignId) return;
+    void run(async () => {
+      await createCreatorAssignment(campaignId, creator.id);
+      setCampaignId('');
+    });
+  };
+
+  const addDeliverable = () => {
+    if (!newDeliverableAssignment || !deliverableTitle.trim()) return;
+    void run(async () => {
+      await createCreatorDeliverable(newDeliverableAssignment, deliverableTitle, dueDate || null);
+      setDeliverableTitle('');
+      setDueDate('');
+    });
+  };
+
+  const submitDraft = (deliverable: CreatorDeliverable) => {
+    void run(() => submitCreatorDraft(
+      deliverable.id,
+      draftUrls[deliverable.id] ?? '',
+      draftNotes[deliverable.id] ?? '',
+    ));
+  };
+
+  const latestDraftFor = (deliverableId: string) => workflow.drafts
+    .filter((draft) => draft.deliverableId === deliverableId)
+    .sort((a, b) => b.versionNumber - a.versionNumber)[0];
+
+  const reviewFor = (draftId: string) => workflow.reviews.find(
+    (review) => review.draftVersionId === draftId && review.reviewStage === 'Agency',
+  );
+
+  return (
+    <section className="rounded-lg border border-slate-200 bg-white">
+      <div className="border-b border-slate-200 px-5 py-4">
+        <h2 className="text-sm font-semibold text-slate-900">Creator assignments &amp; deliverables</h2>
+        <p className="mt-1 text-xs text-slate-500">Workflow states update from recorded actions. Draft approvals are attached to individual versions.</p>
+      </div>
+      <div className="space-y-4 p-5">
+        {error && <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+        {loading ? <p className="text-xs text-slate-500">Loading creator workflow…</p> : (
+          <>
+            {canWrite && (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <select className={fieldClass} value={campaignId} onChange={(e) => setCampaignId(e.target.value)}>
+                  <option value="">Assign to a campaign…</option>
+                  {campaigns.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}
+                </select>
+                <button type="button" className={buttonClass} disabled={busy || !campaignId} onClick={addAssignment}>Create assignment</button>
+              </div>
+            )}
+            {workflow.assignments.length === 0 ? (
+              <p className="rounded-md bg-slate-50 px-3 py-4 text-xs text-slate-500">This creator has no campaign assignments yet.</p>
+            ) : workflow.assignments.map((assignment) => {
+              const assignmentDeliverables = workflow.deliverables.filter((item) => item.assignmentId === assignment.id);
+              const assignmentContracts = workflow.contracts.filter((item) => item.assignmentId === assignment.id);
+              return (
+                <div key={assignment.id} className="rounded-lg border border-slate-200">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-900">{campaignNames.get(assignment.campaignId) ?? 'Campaign'}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">Assignment · {assignment.status}</p>
+                    </div>
+                    {canWrite && assignment.status === 'Draft' && (
+                      <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCreatorAssignment(assignment.id, 'Invited'))}>Record invitation sent</button>
+                    )}
+                  </div>
+                  <div className="space-y-3 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-slate-800">Deliverables ({assignmentDeliverables.length})</p>
+                      {canWrite && <button type="button" className={buttonClass} onClick={() => setNewDeliverableAssignment(assignment.id)}>Add deliverable</button>}
+                    </div>
+                    {newDeliverableAssignment === assignment.id && canWrite && (
+                      <div className="grid gap-2 rounded-md bg-slate-50 p-3 sm:grid-cols-[1fr_150px_auto]">
+                        <input className={fieldClass} value={deliverableTitle} onChange={(e) => setDeliverableTitle(e.target.value)} placeholder="Deliverable name" />
+                        <input className={fieldClass} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                        <div className="flex gap-2">
+                          <button type="button" className={buttonClass} disabled={busy || !deliverableTitle.trim()} onClick={addDeliverable}>Save</button>
+                          <button type="button" className={buttonClass} onClick={() => setNewDeliverableAssignment('')}>Cancel</button>
+                        </div>
+                      </div>
+                    )}
+                    {assignmentDeliverables.length === 0 ? <p className="text-[11px] text-slate-500">No deliverables have been added.</p> : assignmentDeliverables.map((deliverable) => {
+                      const latestDraft = latestDraftFor(deliverable.id);
+                      const agencyReview = latestDraft ? reviewFor(latestDraft.id) : undefined;
+                      return (
+                        <div key={deliverable.id} className="rounded-md border border-slate-100 p-3">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <p className="text-xs font-medium text-slate-900">{deliverable.title}</p>
+                              <p className="mt-0.5 text-[11px] text-slate-500">
+                                {deliverable.status}{deliverable.dueAt ? ` · Due ${new Date(deliverable.dueAt).toLocaleDateString()}` : ''}
+                              </p>
+                            </div>
+                            {canWrite && deliverable.status === 'Not Started' && (
+                              <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCreatorDeliverable(deliverable.id, 'In Progress'))}>Start work</button>
+                            )}
+                          </div>
+                          {latestDraft && (
+                            <div className="mt-3 rounded-md bg-slate-50 p-3 text-[11px]">
+                              <div className="flex flex-wrap justify-between gap-2">
+                                <span className="font-semibold text-slate-800">Draft v{latestDraft.versionNumber}</span>
+                                <a className="text-indigo-700 underline" href={latestDraft.draftUrl} target="_blank" rel="noreferrer">Open draft link</a>
+                              </div>
+                              {latestDraft.creatorNote && <p className="mt-1 text-slate-600">{latestDraft.creatorNote}</p>}
+                              {agencyReview && <p className="mt-2 text-slate-600">Agency decision: {agencyReview.decision}{agencyReview.note ? ` · ${agencyReview.note}` : ''}</p>}
+                            </div>
+                          )}
+                          {canWrite && ['In Progress', 'Changes Requested', 'Rejected'].includes(deliverable.status) && (
+                            <div className="mt-3 space-y-2">
+                              <input className={fieldClass} value={draftUrls[deliverable.id] ?? ''} onChange={(e) => setDraftUrls((current) => ({ ...current, [deliverable.id]: e.target.value }))} placeholder="Draft URL (Google Drive, Frame.io, review link…)" />
+                              <input className={fieldClass} value={draftNotes[deliverable.id] ?? ''} onChange={(e) => setDraftNotes((current) => ({ ...current, [deliverable.id]: e.target.value }))} placeholder="Creator note (optional)" />
+                              <button type="button" className={buttonClass} disabled={busy || !(draftUrls[deliverable.id] ?? '').trim()} onClick={() => submitDraft(deliverable)}>Record draft submission</button>
+                            </div>
+                          )}
+                          {canWrite && latestDraft && deliverable.status === 'Draft Submitted' && !agencyReview && (
+                            <div className="mt-3 space-y-2">
+                              <textarea className={fieldClass} rows={2} value={reviewNotes[latestDraft.id] ?? ''} onChange={(e) => setReviewNotes((current) => ({ ...current, [latestDraft.id]: e.target.value }))} placeholder="Agency review notes" />
+                              <div className="flex flex-wrap gap-2">
+                                <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => recordAgencyDraftReview(latestDraft.id, 'Approved for Client Review', reviewNotes[latestDraft.id] ?? ''))}>Approve for client review</button>
+                                <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => recordAgencyDraftReview(latestDraft.id, 'Changes Requested', reviewNotes[latestDraft.id] ?? ''))}>Request changes</button>
+                                <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => recordAgencyDraftReview(latestDraft.id, 'Rejected', reviewNotes[latestDraft.id] ?? ''))}>Reject draft</button>
+                              </div>
+                            </div>
+                          )}
+                          {canWrite && deliverable.status === 'Approved' && (
+                            <p className="mt-2 text-[11px] text-emerald-700">Agency approved this exact draft version. Client review is the next step.</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {canWrite && assignmentContracts.length === 0 && (
+                      <p className="text-[11px] text-slate-500">No contract record has been created for this assignment.</p>
+                    )}
+                    {assignmentContracts.map((contract) => (
+                      <p key={contract.id} className="text-[11px] text-slate-500">Contract · {contract.status}</p>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </>
+        )}
+      </div>
+    </section>
+  );
+};
