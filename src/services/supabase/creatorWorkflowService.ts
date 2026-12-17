@@ -244,6 +244,10 @@ export async function submitCreatorDraft(deliverableId: string, draftUrl: string
   return mapDraft(data);
 }
 
+export async function startAgencyDraftReview(deliverableId: string): Promise<void> {
+  await transitionCreatorDeliverable(deliverableId, 'Under Review');
+}
+
 export async function recordAgencyDraftReview(
   draftVersionId: string,
   decision: Extract<DraftReviewDecision, 'Approved for Client Review' | 'Changes Requested' | 'Rejected'>,
@@ -258,7 +262,7 @@ export async function recordAgencyDraftReview(
   const { data: deliverable, error: deliverableError } = await supabase.from('creator_deliverables')
     .select('id,status').eq('organization_id', organizationId).eq('id', draft.deliverable_id).single();
   if (deliverableError) throw deliverableError;
-  if (deliverable.status !== 'Draft Submitted') throw new Error('Only a newly submitted draft can enter agency review.');
+  if (deliverable.status !== 'Under Review') throw new Error('Start agency review before recording a decision.');
 
   const { error: decisionError } = await supabase.from('draft_review_decisions').insert({
     organization_id: organizationId,
