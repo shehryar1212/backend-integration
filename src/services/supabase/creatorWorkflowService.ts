@@ -95,7 +95,7 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
   const assignmentRows = assignmentResult.data ?? [];
   const assignmentIds = assignmentRows.map((row: any) => row.id);
   if (!assignmentIds.length) {
-    return { assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [] };
+    return { assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [], clientReviewRequests: [] };
   }
 
   const [contractResult, deliverableResult] = await Promise.all([
@@ -139,13 +139,7 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
     clientRequestRows = clientRequestResult.data ?? [];
   }
 
-  /* if (draftIds.length) {
-    const reviewResult = await supabase.from('draft_review_decisions').select('*')
-      .eq('organization_id', organizationId).in('draft_version_id', draftIds)
-      .order('decided_at', { ascending: false });
-    if (reviewResult.error) throw reviewResult.error;
-    reviewRows = reviewResult.data ?? [];
-  } */
+
 
   return {
     assignments: assignmentRows.map(mapAssignment),
