@@ -74,7 +74,7 @@ Deno.serve(async (request) => {
   });
 
   const nowIso = new Date().toISOString();
-  const [{ data: expiredContracts, error: contractExpiryError }, { data: expiredInvites, error: inviteExpiryError }, { error: clientReviewExpiryError }, { error: clientPortalExpiryError }] = await Promise.all([
+  const [{ data: expiredContracts, error: contractExpiryError }, { data: expiredInvites, error: inviteExpiryError }, { error: clientReviewExpiryError }, { error: clientPortalExpiryError }, { error: campaignApprovalExpiryError }] = await Promise.all([
     supabase.from('creator_contracts').update({ status: 'Expired' })
       .in('status', ['Sent', 'Viewed', 'Pending Signature']).lte('expires_at', nowIso).select('id'),
     supabase.from('creator_assignment_invites').update({ status: 'expired' })
@@ -83,10 +83,12 @@ Deno.serve(async (request) => {
       .eq('status', 'pending').lte('expires_at', nowIso),
     supabase.from('client_portal_invites').update({ status: 'Expired' })
       .eq('status', 'Invited').lte('expires_at', nowIso),
+    supabase.from('client_campaign_approval_requests').update({ status: 'expired' })
+      .eq('status', 'pending').lte('expires_at', nowIso),
   ]);
   if (contractExpiryError || inviteExpiryError || clientReviewExpiryError) {
     console.error('Unable to expire creator workflow records:',
-      contractExpiryError?.message ?? inviteExpiryError?.message ?? clientReviewExpiryError?.message ?? clientPortalExpiryError?.message);
+      contractExpiryError?.message ?? inviteExpiryError?.message ?? clientReviewExpiryError?.message ?? clientPortalExpiryError?.message ?? campaignApprovalExpiryError?.message);
   }
   for (const invite of expiredInvites ?? []) {
     await supabase.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
