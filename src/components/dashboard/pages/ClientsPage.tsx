@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { Client } from '../../../types/domain';
+import { ClientPortalAccessPanel } from './ClientPortalAccessPanel';
 import {
   computeEffectiveStatus,
   evaluateCampaignClearance,
@@ -41,7 +42,7 @@ const EMPTY_CLIENT_FORM: ClientFormState = {
 };
 
 export const ClientsPage: React.FC = () => {
-  const { state, addClient, updateClient, deleteClient } = useWorkspace();
+  const { state, addClient, updateClient, deleteClient, canWrite } = useWorkspace();
   const [search, setSearch] = useState('');
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -286,6 +287,8 @@ const handleSave = async (e: React.FormEvent) => {
             </div>
           </div>
         </div>
+
+        <ClientPortalAccessPanel clientId={selectedClient.id} contactEmail={selectedClient.contactEmail} canWrite={canWrite} />
 
         {/* Client Usage Rights & Campaigns */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
