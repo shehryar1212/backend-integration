@@ -44,6 +44,8 @@ Deno.serve(async (request) => {
   let body: {
     action?: string;
     assignmentId?: string;
+    contractId?: string;
+    signerName?: string;
     token?: string;
     decision?: string;
     note?: string;
@@ -58,7 +60,7 @@ Deno.serve(async (request) => {
 
   if (body.action === 'send_contract') {
     const authorization = request.headers.get('authorization');
-    if (!authorization || !body.assignmentId) return respond(401, { error: 'Sign in and select a creator assignment.' }, appUrl);
+    if (!authorization || !body.contractId) return respond(401, { error: 'Sign in and select a contract record.' }, appUrl);
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
@@ -67,7 +69,7 @@ Deno.serve(async (request) => {
     if (userError || !userData.user) return respond(401, { error: 'Your session is invalid.' }, appUrl);
     const { data: contract, error: contractError } = await userClient.from('creator_contracts')
       .select('id,organization_id,assignment_id,status,terms_snapshot')
-      .eq('id', body.assignmentId).maybeSingle();
+      .eq('id', body.contractId).maybeSingle();
     if (contractError || !contract) return respond(404, { error: 'Contract record not found.' }, appUrl);
     const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: contract.organization_id });
     if (writable !== true) return respond(403, { error: 'You do not have permission to send this contract.' }, appUrl);
