@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Campaign,
   CampaignIssue,
   CampaignIssueSeverity,
   CampaignTask,
@@ -13,7 +14,7 @@ import {
   saveCampaignImpressionTarget,
 } from '../../../services/supabase/campaignOperationsService';
 
-interface Props { campaignId: string; campaignStatus: Campaign['status']; effectiveStatus: Campaign['status']; clearanceIsCleared: boolean; canWrite: boolean; }
+interface Props { campaignId: string; campaignStatus: Campaign['status']; effectiveStatus: Campaign['status']; startDate: string; endDate: string; clearanceIsCleared: boolean; canWrite: boolean; }
 
 const fieldClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-indigo-600 focus:outline-none';
 const buttonClass = 'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
