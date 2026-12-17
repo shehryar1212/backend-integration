@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Campaign, ContentAsset, Creator, CreatorDeliverable } from '../../../types/domain';
 import {
   createCreatorAssignment,
+  createCreatorTask,
   linkFinalContentAsset,
   createCreatorContract,
   createCreatorDeliverable,
@@ -10,8 +11,10 @@ import {
   sendClientDraftReviewRequest,
   submitCreatorDraft,
   startAgencyDraftReview,
+  transitionCreatorTask,
   sendCreatorAssignmentInvitation,
   sendCreatorContractForSignature,
+  transitionCreatorDeliverable,
   transitionCreatorDeliverable,
   type CreatorWorkflowBundle,
 } from '../../../services/supabase/creatorWorkflowService';
@@ -41,6 +44,10 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [finalAssetIds, setFinalAssetIds] = useState<Record<string, string>>({});
+  const [newTaskAssignment, setNewTaskAssignment] = useState('');
+  const [creatorTaskTitle, setCreatorTaskTitle] = useState('');
+  const [creatorTaskDueDate, setCreatorTaskDueDate] = useState('');
+  const [creatorTaskDescription, setCreatorTaskDescription] = useState('');
   const [contractTerms, setContractTerms] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
@@ -80,6 +87,18 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
     void run(async () => {
       await createCreatorAssignment(campaignId, creator.id);
       setCampaignId('');
+    });
+  };
+
+  const addCreatorTask = () => {
+    if (!newTaskAssignment || !creatorTaskTitle.trim()) return;
+    void run(async () => {
+      const { createCreatorTask } = await import('../../../services/supabase/creatorWorkflowService');
+      await createCreatorTask(newTaskAssignment, creatorTaskTitle, creatorTaskDueDate || null, creatorTaskDescription);
+      setCreatorTaskTitle('');
+      setCreatorTaskDueDate('');
+      setCreatorTaskDescription('');
+      setNewTaskAssignment('');
     });
   };
 
@@ -144,6 +163,36 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
                     )}
                   </div>
                   <div className="space-y-3 p-4">
+                    <div className="space-y-2 border-b border-slate-100 pb-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-slate-800">Creator tasks ({workflow.tasks.filter((task) => task.assignmentId === assignment.id).length})</p>
+                        {canWrite && <button type="button" className={buttonClass} onClick={() => setNewTaskAssignment(assignment.id)}>Add task</button>}
+                      </div>
+                      {newTaskAssignment === assignment.id && canWrite && (
+                        <div className="grid gap-2 rounded-md bg-slate-50 p-3 sm:grid-cols-[1fr_140px_auto]">
+                          <input className={fieldClass} value={creatorTaskTitle} onChange={(e) => setCreatorTaskTitle(e.target.value)} placeholder="Creator task" />
+                          <input className={fieldClass} type="date" value={creatorTaskDueDate} onChange={(e) => setCreatorTaskDueDate(e.target.value)} />
+                          <button type="button" className={buttonClass} disabled={busy || !creatorTaskTitle.trim()} onClick={addCreatorTask}>Save task</button>
+                          <textarea className={fieldClass + ' sm:col-span-3'} rows={2} value={creatorTaskDescription} onChange={(e) => setCreatorTaskDescription(e.target.value)} placeholder="Task details (optional)" />
+                        </div>
+                      )}
+                      {workflow.tasks.filter((task) => task.assignmentId === assignment.id).map((task) => (
+                        <div key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-100 p-2.5">
+                          <div>
+                            <p className="text-xs font-medium text-slate-800">{task.title}</p>
+                            <p className="text-[11px] text-slate-500">{task.status}{task.dueAt ? ` · Due ${new Date(task.dueAt).toLocaleDateString()}` : ''}</p>
+                            {task.status === 'Blocked' && task.blockedReason && <p className="text-[11px] text-amber-700">Blocked: {task.blockedReason}</p>}
+                          </div>
+                          {canWrite && <div className="flex flex-wrap gap-1">
+                            {task.status === 'Pending' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCreatorTask(task.id, 'In Progress'))}>Start</button>}
+                            {['Pending','In Progress'].includes(task.status) && <button type="button" className={buttonClass} disabled={busy} onClick={() => { const reason = window.prompt('Why is this creator task blocked?'); if (reason?.trim()) void run(() => transitionCreatorTask(task.id, 'Blocked', reason)); }}>Block</button>}
+                            {task.status === 'Blocked' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCreatorTask(task.id, 'In Progress'))}>Resume</button>}
+                            {task.status === 'In Progress' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCreatorTask(task.id, 'Completed'))}>Complete</button>}
+                            {['Pending','In Progress','Blocked'].includes(task.status) && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCreatorTask(task.id, 'Cancelled'))}>Cancel</button>}
+                          </div>}
+                        </div>
+                      ))}
+                    </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-semibold text-slate-800">Deliverables ({assignmentDeliverables.length})</p>
                       {canWrite && <button type="button" className={buttonClass} onClick={() => setNewDeliverableAssignment(assignment.id)}>Add deliverable</button>}
