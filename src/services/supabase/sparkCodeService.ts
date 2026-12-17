@@ -102,7 +102,7 @@ export async function createSparkCodeRecord(
       start_date: input.startDate,
       expiration_date: input.expirationDate,
       duration_days: input.durationDays,
-      status: input.status,
+      status: 'Active',
       notes: input.notes.trim() || null,
     })
     .select('*')
@@ -155,7 +155,7 @@ export async function updateSparkCodeRecord(
       start_date: updated.startDate,
       expiration_date: updated.expirationDate,
       duration_days: updated.durationDays,
-      status: updated.status,
+      status: current.status === 'Revoked' ? 'Revoked' : 'Active',
       notes: updated.notes.trim() || null,
     })
     .eq('id', id)
