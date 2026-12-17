@@ -8,7 +8,7 @@ import {
   submitCreatorDraft,
   transitionCreatorAssignment,
   transitionCreatorDeliverable,
-  CreatorWorkflowBundle,
+  type CreatorWorkflowBundle,
 } from '../../../services/supabase/creatorWorkflowService';
 
 interface Props {
@@ -193,8 +193,8 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, canW
                               </div>
                             </div>
                           )}
-                          {canWrite && deliverable.status === 'Approved' && (
-                            <p className="mt-2 text-[11px] text-emerald-700">Agency approved this exact draft version. Client review is the next step.</p>
+                          {canWrite && deliverable.status === 'Awaiting Client Review' && (
+                            <p className="mt-2 text-[11px] text-emerald-700">Agency approved this exact draft version. It is now waiting for client review.</p>
                           )}
                         </div>
                       );
