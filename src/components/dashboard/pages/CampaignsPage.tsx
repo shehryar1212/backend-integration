@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { CampaignOperationsPanel } from './CampaignOperationsPanel';
 import {
   CheckCircle2,
   Edit2,
@@ -53,7 +54,7 @@ interface CampaignFormState {
 }
 
 export const CampaignsPage: React.FC = () => {
-  const { state, addCampaign, updateCampaign, deleteCampaign } = useWorkspace();
+  const { state, addCampaign, updateCampaign, deleteCampaign, canWrite } = useWorkspace();
   const [selectedCampaignId, setSelectedCampaignId] = useState<string>(
     state.campaigns[0]?.id ?? ''
   );
@@ -847,6 +848,8 @@ const activeCampaignReport = useMemo(
                     </div>
                   )}
                 </div>
+
+                <CampaignOperationsPanel campaignId={activeCampaignReport.campaign.id} canWrite={canWrite} />
               </div>
             </div>
           )}
