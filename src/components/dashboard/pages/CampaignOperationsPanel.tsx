@@ -10,6 +10,7 @@ import {
   loadCampaignOperations,
   transitionCampaignIssue,
   transitionCampaignTask,
+  saveCampaignImpressionTarget,
 } from '../../../services/supabase/campaignOperationsService';
 
 interface Props { campaignId: string; campaignStatus: Campaign['status']; effectiveStatus: Campaign['status']; clearanceIsCleared: boolean; canWrite: boolean; }
@@ -17,7 +18,7 @@ interface Props { campaignId: string; campaignStatus: Campaign['status']; effect
 const fieldClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-indigo-600 focus:outline-none';
 const buttonClass = 'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
-export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignStatus, effectiveStatus, clearanceIsCleared, canWrite }) => {
+export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignStatus, effectiveStatus, startDate, endDate, clearanceIsCleared, canWrite }) => {
   const [tasks, setTasks] = useState<CampaignTask[]>([]);
   const [issues, setIssues] = useState<CampaignIssue[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +30,8 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
   const [issueTitle, setIssueTitle] = useState('');
   const [issueDescription, setIssueDescription] = useState('');
   const [issueSeverity, setIssueSeverity] = useState<CampaignIssueSeverity>('Medium');
+  const [targetImpressions, setTargetImpressions] = useState('');
+  const [actualImpressions, setActualImpressions] = useState('');
 
   const unresolvedIssues = issues.some((issue) => !['Resolved','Closed'].includes(issue.status));
   const blockedTasks = tasks.some((task) => task.status === 'Blocked');
@@ -60,6 +63,8 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
       const result = await loadCampaignOperations(campaignId);
       setTasks(result.tasks);
       setIssues(result.issues);
+      setTargetImpressions(result.impressionTarget ? String(result.impressionTarget.targetImpressions) : '');
+      setActualImpressions(result.impressionTarget ? String(result.impressionTarget.actualImpressions) : '0');
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load campaign operations.');
@@ -102,6 +107,33 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
       setIssueSeverity('Medium');
     });
   };
+
+
+  const today = new Date().toISOString().slice(0, 10);
+  const targetValue = Number(targetImpressions);
+  const actualValue = Number(actualImpressions);
+  const elapsedRatio = Math.max(0, Math.min(1,
+    (new Date(`${today}T00:00:00`).getTime() - new Date(`${startDate}T00:00:00`).getTime()) /
+    Math.max(1, new Date(`${endDate}T00:00:00`).getTime() - new Date(`${startDate}T00:00:00`).getTime())
+  ));
+  const impressionProgress = targetValue > 0 ? actualValue / targetValue : 0;
+  const impressionStatus = !targetValue
+    ? 'Not Started'
+    : campaignStatus === 'Paused'
+      ? 'Paused'
+      : actualValue > targetValue
+        ? 'Exceeded'
+        : actualValue === targetValue
+          ? 'Achieved'
+          : campaignStatus === 'Completed' || campaignStatus === 'Cancelled' || today > endDate
+            ? 'Missed'
+            : today < startDate && actualValue === 0
+              ? 'Not Started'
+              : impressionProgress >= elapsedRatio
+                ? 'On Track'
+                : impressionProgress >= elapsedRatio * 0.75
+                  ? 'At Risk'
+                  : 'Behind';
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white">
@@ -162,6 +194,24 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
               )}
             </div>
 
+            <div className="space-y-3 border-t border-slate-100 pt-5">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold text-slate-800">Impression target</h4>
+                <span className="text-xs font-semibold text-slate-700">{impressionStatus}</span>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                <div>
+                  <label className="mb-1 block text-[11px] text-slate-500">Target impressions</label>
+                  <input className={fieldClass} type="number" min="1" step="1" value={targetImpressions} onChange={(e) => setTargetImpressions(e.target.value)} placeholder="e.g. 100000" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] text-slate-500">Actual impressions</label>
+                  <input className={fieldClass} type="number" min="0" step="1" value={actualImpressions} onChange={(e) => setActualImpressions(e.target.value)} placeholder="e.g. 42000" />
+                </div>
+                {canWrite && <button type="button" className={buttonClass + ' self-end'} disabled={busy || !(Number(targetImpressions) > 0) || !(Number(actualImpressions) >= 0)} onClick={() => void run(() => saveCampaignImpressionTarget(campaignId, Number(targetImpressions), Number(actualImpressions)))}>Save metrics</button>}
+              </div>
+              <p className="text-[11px] text-slate-500">Status is calculated from actual impressions, target and campaign dates. Behind means delivery is below 75% of the time-based pace; At Risk means below pace but at least 75% of it.</p>
+            </div>
             <div className="space-y-3 border-t border-slate-100 pt-5">
               <h4 className="text-xs font-semibold text-slate-800">Issues ({issues.length})</h4>
               {canWrite && (
