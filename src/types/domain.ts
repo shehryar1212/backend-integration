@@ -244,7 +244,7 @@ export type CreatorContractStatus =
 
 export type CreatorDeliverableStatus =
   | 'Not Started' | 'In Progress' | 'Draft Submitted' | 'Under Review'
-  | 'Changes Requested' | 'Approved' | 'Rejected' | 'Final Submitted' | 'Completed';
+  | 'Changes Requested' | 'Awaiting Client Review' | 'Approved' | 'Rejected' | 'Final Submitted' | 'Completed';
 
 export type DraftReviewStage = 'Agency' | 'Client';
 export type DraftReviewDecision =
