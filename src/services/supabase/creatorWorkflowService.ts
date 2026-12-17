@@ -173,6 +173,16 @@ export async function transitionCreatorAssignment(id: string, status: CreatorAss
   if (error) throw error;
 }
 
+
+export async function sendCreatorAssignmentInvitation(assignmentId: string): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('creator-workflow-portal', {
+    body: { action: 'send_invitation', assignmentId },
+  });
+  if (error || data?.error) {
+    throw new Error(data?.error || error?.message || 'Could not send the creator invitation.');
+  }
+}
+
 export async function createCreatorContract(assignmentId: string, termsSnapshot: Record<string, unknown>): Promise<CreatorContract> {
   const { organizationId, userId } = await requireWorkspaceWrite();
   const { data, error } = await supabase.from('creator_contracts')
