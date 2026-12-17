@@ -13,7 +13,6 @@ import {
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import {
   Campaign,
-  CampaignStatus,
   Platform,
   Territory,
   UsageType,
@@ -40,7 +39,6 @@ const TERRITORIES: Territory[] = [
   'US, UK & Australia',
   'Worldwide',
 ];
-const CAMPAIGN_STATUSES: CampaignStatus[] = ['Draft', 'Scheduled', 'Live', 'Paused', 'Completed'];
 
 interface CampaignFormState {
   name: string;
@@ -51,7 +49,6 @@ interface CampaignFormState {
   intendedUsageTypes: UsageType[];
   targetTerritory: Territory;
   selectedAssetIds: string[];
-  status: CampaignStatus;
   notes: string;
 }
 
@@ -103,7 +100,6 @@ export const CampaignsPage: React.FC = () => {
     intendedUsageTypes: ['paid advertising'],
     targetTerritory: 'United States',
     selectedAssetIds: [],
-    status: 'Draft',
     notes: '',
   });
 
@@ -477,11 +473,11 @@ export const CampaignsPage: React.FC = () => {
     setFormError('');
     try {
       if (editingCampaign) {
-        await updateCampaign(editingCampaign.id, { ...form, name: form.name.trim() });
+        await updateCampaign(editingCampaign.id, { ...form, status: editingCampaign.status, name: form.name.trim() });
         setSelectedCampaignId(editingCampaign.id);
         setSuccessMessage('Campaign updated successfully.');
       } else {
-        const created = await addCampaign({ ...form, name: form.name.trim() });
+        const created = await addCampaign({ ...form, status: 'Draft', name: form.name.trim() });
         setSelectedCampaignId(created.id);
         setSuccessMessage('Campaign created successfully.');
       }
@@ -877,18 +873,6 @@ export const CampaignsPage: React.FC = () => {
                 >
                   {state.clients.map((client) => (
                     <option key={client.id} value={client.id}>{client.brandName}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block font-medium text-slate-700">Campaign Status</label>
-                <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value as CampaignStatus })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-                >
-                  {CAMPAIGN_STATUSES.map((status) => (
-                    <option key={status} value={status}>{status}</option>
                   ))}
                 </select>
               </div>
