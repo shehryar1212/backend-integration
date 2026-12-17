@@ -48,19 +48,22 @@ Deno.serve(async (request) => {
     return Response.json({ error: 'Email reminder service is not fully configured.' }, { status: 500 });
   }
 
-  // Cron uses the project's service-role key. Verify it inside the function so
-  // this endpoint can accept the scheduled pg_net request even when the project
-  // uses a non-JWT secret key format.
-  const authorization = request.headers.get('authorization') ?? '';
-  const bearerToken = authorization.replace(/^Bearer\s+/i, '');
-  const apiKey = request.headers.get('apikey') ?? '';
-  if (!serviceRoleKey || (bearerToken !== serviceRoleKey && apiKey !== serviceRoleKey)) {
-    return Response.json({ error: 'Unauthorized.' }, { status: 401 });
-  }
-
+  // Verify the scheduled request against the secret stored in Supabase Vault.
+  // The Vault key may use a non-JWT format, so gateway JWT verification is disabled
+  // for this endpoint and this service-role-only RPC performs the authentication.
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const authorization = request.headers.get('authorization') ?? '';
+  const bearerToken = authorization.replace(/^Bearer\s+/i, '');
+  const { data: cronAuthorized, error: cronAuthError } = await supabase.rpc(
+    'verify_expiry_cron_token',
+    { p_token: bearerToken },
+  );
+  if (cronAuthError || cronAuthorized !== true) {
+    console.error('Expiry reminder request failed Vault token verification.');
+    return Response.json({ error: 'Unauthorized.' }, { status: 401 });
+  }
 
   const nowIso = new Date().toISOString();
   const [{ data: expiredContracts, error: contractExpiryError }, { data: expiredInvites, error: inviteExpiryError }, { error: clientReviewExpiryError }, { error: clientPortalExpiryError }, { error: campaignApprovalExpiryError }] = await Promise.all([
