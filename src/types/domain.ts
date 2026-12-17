@@ -373,6 +373,20 @@ export interface OrganizationInvite {
   acceptedAt?: string | null;
 }
 
+export type ClientPortalRole = 'Reviewer' | 'Viewer';
+export type ClientPortalInviteStatus = 'Invited' | 'Active' | 'Expired' | 'Revoked';
+
+export interface ClientPortalInvite {
+  id: string;
+  clientId: string;
+  email: string;
+  role: ClientPortalRole;
+  status: ClientPortalInviteStatus;
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt: string | null;
+}
+
 export interface WorkspaceSummary {
   organizationId: string;
   name: string;
