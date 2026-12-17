@@ -989,6 +989,7 @@ export const CampaignsPage: React.FC = () => {
                   state.contentAssets.filter((asset) => !asset.clientId || asset.clientId === form.clientId || form.selectedAssetIds.includes(asset.id)).map((asset) => {
                     const creator = state.creators.find((item) => item.id === asset.creatorId);
                     const checked = form.selectedAssetIds.includes(asset.id);
+                    const matchesClient = !asset.clientId || asset.clientId === form.clientId;
                     return (
                       <label key={asset.id} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 hover:bg-slate-50">
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -1001,6 +1002,7 @@ export const CampaignsPage: React.FC = () => {
                           <div className="min-w-0">
                             <p className="truncate font-medium text-slate-900">{asset.title}</p>
                             <p className="text-[11px] text-slate-500">{creator?.fullName ?? 'Unknown Creator'}</p>
+                            {!matchesClient && <p className="text-[11px] text-red-600">Assigned to another client. Unselect to continue.</p>}
                           </div>
                         </div>
                         <span className="whitespace-nowrap text-[11px] text-slate-400">{asset.platform}</span>
