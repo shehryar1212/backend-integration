@@ -233,6 +233,75 @@ export interface SparkCode {
   updatedAt: string;
 }
 
+
+export type CreatorAssignmentStatus =
+  | 'Draft' | 'Invited' | 'Pending Response' | 'Accepted'
+  | 'Declined' | 'Withdrawn' | 'Cancelled' | 'Completed';
+
+export type CreatorContractStatus =
+  | 'Draft' | 'Sent' | 'Viewed' | 'Pending Signature'
+  | 'Signed' | 'Rejected' | 'Expired' | 'Superseded' | 'Cancelled';
+
+export type CreatorDeliverableStatus =
+  | 'Not Started' | 'In Progress' | 'Draft Submitted' | 'Under Review'
+  | 'Changes Requested' | 'Approved' | 'Final Submitted' | 'Completed';
+
+export type DraftReviewStage = 'Agency' | 'Client';
+export type DraftReviewDecision =
+  | 'Approved for Client Review' | 'Changes Requested' | 'Rejected' | 'Approved';
+
+export interface CreatorAssignment {
+  id: string;
+  campaignId: string;
+  creatorId: string;
+  status: CreatorAssignmentStatus;
+  invitedAt: string | null;
+  respondedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatorContract {
+  id: string;
+  assignmentId: string;
+  status: CreatorContractStatus;
+  documentId: string | null;
+  termsSnapshot: Record<string, unknown>;
+  sentAt: string | null;
+  viewedAt: string | null;
+  signedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatorDeliverable {
+  id: string;
+  assignmentId: string;
+  title: string;
+  dueAt: string | null;
+  status: CreatorDeliverableStatus;
+  finalContentAssetId: string | null;
+  createdAt: string;
+}
+
+export interface CreatorDraftVersion {
+  id: string;
+  deliverableId: string;
+  versionNumber: number;
+  draftUrl: string;
+  creatorNote: string;
+  submittedAt: string;
+}
+
+export interface DraftReviewRecord {
+  id: string;
+  draftVersionId: string;
+  reviewStage: DraftReviewStage;
+  decision: DraftReviewDecision;
+  reviewerLabel: string;
+  note: string;
+  decidedAt: string;
+}
+
 export type WorkspaceRole = 'owner_admin' | 'account_manager' | 'media_buyer';
 
 export interface WorkspaceMember {
