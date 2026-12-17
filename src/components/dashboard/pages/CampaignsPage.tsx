@@ -849,7 +849,7 @@ const activeCampaignReport = useMemo(
                   )}
                 </div>
 
-                <CampaignOperationsPanel campaignId={activeCampaignReport.campaign.id} canWrite={canWrite} />
+                <CampaignOperationsPanel campaignId={activeCampaignReport.campaign.id} campaignStatus={activeCampaignReport.campaign.status} effectiveStatus={activeCampaignReport.effectiveStatus} clearanceIsCleared={activeCampaignReport.clearance.isCleared} canWrite={canWrite} />
               </div>
             </div>
           )}
