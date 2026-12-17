@@ -55,6 +55,94 @@ Deno.serve(async (request) => {
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
+
+  if (body.action === 'send_contract') {
+    const authorization = request.headers.get('authorization');
+    if (!authorization || !body.assignmentId) return respond(401, { error: 'Sign in and select a creator assignment.' }, appUrl);
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user) return respond(401, { error: 'Your session is invalid.' }, appUrl);
+    const { data: contract, error: contractError } = await userClient.from('creator_contracts')
+      .select('id,organization_id,assignment_id,status,terms_snapshot')
+      .eq('id', body.assignmentId).maybeSingle();
+    if (contractError || !contract) return respond(404, { error: 'Contract record not found.' }, appUrl);
+    const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: contract.organization_id });
+    if (writable !== true) return respond(403, { error: 'You do not have permission to send this contract.' }, appUrl);
+    if (contract.status !== 'Draft') return respond(409, { error: 'This contract has already entered its signing workflow.' }, appUrl);
+    const { data: assignment } = await userClient.from('campaign_creator_assignments')
+      .select('campaign_id,creator_id').eq('organization_id', contract.organization_id).eq('id', contract.assignment_id).single();
+    const [{ data: creator }, { data: campaign }] = await Promise.all([
+      userClient.from('creators').select('full_name,email').eq('organization_id', contract.organization_id).eq('id', assignment?.creator_id).single(),
+      userClient.from('campaigns').select('name').eq('organization_id', contract.organization_id).eq('id', assignment?.campaign_id).single(),
+    ]);
+    if (!creator?.email) return respond(400, { error: 'Add an email address to this creator before sending the contract.' }, appUrl);
+    const { data: pending } = await admin.from('creator_contract_signing_requests').select('id')
+      .eq('organization_id', contract.organization_id).eq('contract_id', contract.id)
+      .eq('status', 'pending').gt('expires_at', new Date().toISOString()).maybeSingle();
+    if (pending) return respond(409, { error: 'A contract request is already pending.' }, appUrl);
+
+    const token = makeToken();
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: signingRequest, error: requestError } = await admin.from('creator_contract_signing_requests').insert({
+      organization_id: contract.organization_id,
+      contract_id: contract.id,
+      token_hash: await sha256Hex(token),
+      created_by: userData.user.id,
+      expires_at: expiresAt,
+    }).select('id').single();
+    if (requestError || !signingRequest) return respond(500, { error: 'Could not create the contract request.' }, appUrl);
+
+    const { error: statusError } = await userClient.from('creator_contracts')
+      .update({ status: 'Sent', expires_at: expiresAt }).eq('organization_id', contract.organization_id).eq('id', contract.id);
+    if (statusError) {
+      await admin.from('creator_contract_signing_requests').update({ status: 'revoked' }).eq('id', signingRequest.id);
+      return respond(409, { error: statusError.message }, appUrl);
+    }
+
+    const mailKey = Deno.env.get('BREVO_API_KEY');
+    const senderEmail = Deno.env.get('BREVO_SENDER_EMAIL');
+    const senderName = Deno.env.get('BREVO_SENDER_NAME') || 'Creator Rights Manager';
+    if (!mailKey || !senderEmail) {
+      await admin.from('creator_contract_signing_requests').update({ status: 'revoked' }).eq('id', signingRequest.id);
+      await userClient.from('creator_contracts').update({ status: 'Cancelled' }).eq('organization_id', contract.organization_id).eq('id', contract.id);
+      return respond(500, { error: 'Email delivery is not configured.' }, appUrl);
+    }
+
+    const link = `${appUrl}/creator-contract?token=${encodeURIComponent(token)}`;
+    const terms = contract.terms_snapshot ?? {};
+    const termsText = String(terms.contractTerms ?? terms.summary ?? 'Please review the contract details with the agency.');
+    const html = `
+      <div style="font-family:Arial,sans-serif;color:#0f172a;max-width:600px;margin:0 auto;line-height:1.5">
+        <h2 style="font-size:22px">Creator contract for review</h2>
+        <p>Hello ${escapeHtml(creator.full_name)},</p>
+        <p>Please review the contract record for ${escapeHtml(campaign?.name ?? 'your campaign')}.</p>
+        <div style="padding:16px;background:#f8fafc;border-radius:8px;white-space:pre-wrap">${escapeHtml(termsText)}</div>
+        <p><a href="${escapeHtml(link)}" style="background:#4f46e5;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">Review contract</a></p>
+        <p style="font-size:12px;color:#64748b">This acknowledgement link expires in seven days. It records your response and does not provide identity verification or certified electronic signature services.</p>
+      </div>`;
+    const mail = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { accept: 'application/json', 'api-key': mailKey, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: creator.email, name: creator.full_name }],
+        subject: `Contract review: ${campaign?.name ?? 'Creator campaign'}`,
+        htmlContent: html,
+      }),
+    });
+    if (!mail.ok) {
+      const detail = await mail.text();
+      console.error('Creator contract email failed:', mail.status, detail.slice(0, 500));
+      await admin.from('creator_contract_signing_requests').update({ status: 'revoked' }).eq('id', signingRequest.id);
+      await userClient.from('creator_contracts').update({ status: 'Cancelled' }).eq('organization_id', contract.organization_id).eq('id', contract.id);
+      return respond(502, { error: 'The contract email could not be sent.' }, appUrl);
+    }
+    return respond(200, { sent: true, expiresAt }, appUrl);
+  }
+
   if (body.action === 'send_invitation') {
     const authorization = request.headers.get('authorization');
     if (!authorization) return respond(401, { error: 'Sign in to invite a creator.' }, appUrl);
@@ -150,6 +238,73 @@ Deno.serve(async (request) => {
     }
     return respond(200, { sent: true, expiresAt }, appUrl);
   }
+
+  if (body.action === 'get_contract' || body.action === 'respond_contract') {
+    if (!body.token || body.token.length < 64 || body.token.length > 128) return respond(400, { error: 'Invalid contract token.' }, appUrl);
+    const contractTokenHash = await sha256Hex(body.token);
+    const { data: signingRequest } = await admin.from('creator_contract_signing_requests')
+      .select('id,organization_id,contract_id,status,expires_at,response_note,signer_name')
+      .eq('token_hash', contractTokenHash).maybeSingle();
+    if (!signingRequest) return respond(404, { error: 'This contract link is invalid or unavailable.' }, appUrl);
+
+    if (body.action === 'respond_contract') {
+      if (!['signed','rejected'].includes(body.decision ?? '')) return respond(400, { error: 'Choose sign or reject.' }, appUrl);
+      if (body.signerName && body.signerName.length > 200) return respond(400, { error: 'Signer name is too long.' }, appUrl);
+      if ((body.note ?? '').length > 2000) return respond(400, { error: 'The note must be 2,000 characters or fewer.' }, appUrl);
+      const { data, error } = await admin.rpc('respond_to_creator_contract_request', {
+        p_token_hash: contractTokenHash,
+        p_decision: body.decision,
+        p_signer_name: body.signerName?.trim() || null,
+        p_note: body.note?.trim() || null,
+      });
+      if (error) return respond(409, { error: error.message }, appUrl);
+      return respond(200, { result: data }, appUrl);
+    }
+
+    if (signingRequest.status === 'pending' && new Date(signingRequest.expires_at).getTime() <= Date.now()) {
+      await admin.from('creator_contract_signing_requests').update({ status: 'expired' }).eq('id', signingRequest.id);
+      await admin.from('creator_contracts').update({ status: 'Expired' })
+        .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id)
+        .in('status', ['Sent','Viewed','Pending Signature']);
+      signingRequest.status = 'expired';
+    } else if (signingRequest.status === 'pending') {
+      const { data: contractRow } = await admin.from('creator_contracts').select('status')
+        .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id).single();
+      if (contractRow?.status === 'Sent') {
+        await admin.from('creator_contracts').update({ status: 'Viewed' })
+          .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id);
+        await admin.from('creator_contracts').update({ status: 'Pending Signature' })
+          .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id);
+      } else if (contractRow?.status === 'Viewed') {
+        await admin.from('creator_contracts').update({ status: 'Pending Signature' })
+          .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id);
+      }
+    }
+
+    const { data: contract } = await admin.from('creator_contracts')
+      .select('id,status,terms_snapshot,expires_at,signed_by_name,response_note,assignment_id')
+      .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id).single();
+    if (!contract) return respond(404, { error: 'Contract details are unavailable.' }, appUrl);
+    const { data: assignment } = await admin.from('campaign_creator_assignments')
+      .select('campaign_id,creator_id').eq('organization_id', signingRequest.organization_id).eq('id', contract.assignment_id).single();
+    const [{ data: creator }, { data: campaign }] = await Promise.all([
+      admin.from('creators').select('full_name').eq('organization_id', signingRequest.organization_id).eq('id', assignment?.creator_id).single(),
+      admin.from('campaigns').select('name').eq('organization_id', signingRequest.organization_id).eq('id', assignment?.campaign_id).single(),
+    ]);
+    return respond(200, {
+      request: {
+        status: signingRequest.status,
+        expiresAt: signingRequest.expires_at,
+        contractStatus: contract.status,
+        terms: contract.terms_snapshot ?? {},
+        creatorName: creator?.full_name ?? 'Creator',
+        campaignName: campaign?.name ?? 'Campaign',
+        signedByName: contract.signed_by_name,
+        responseNote: contract.response_note,
+      },
+    }, appUrl);
+  }
+
 
   if (!body.token || body.token.length < 64 || body.token.length > 128) return respond(400, { error: 'Invalid invitation token.' }, appUrl);
   const tokenHash = await sha256Hex(body.token);
