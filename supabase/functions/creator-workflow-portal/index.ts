@@ -97,7 +97,7 @@ Deno.serve(async (request) => {
     }).select('id').single();
     if (requestError || !signingRequest) return respond(500, { error: 'Could not create the contract request.' }, appUrl);
 
-    const { error: statusError } = await userClient.from('creator_contracts')
+    const { error: statusError } = await admin.from('creator_contracts')
       .update({ status: 'Sent', expires_at: expiresAt }).eq('organization_id', contract.organization_id).eq('id', contract.id);
     if (statusError) {
       await admin.from('creator_contract_signing_requests').update({ status: 'revoked' }).eq('id', signingRequest.id);
@@ -109,7 +109,7 @@ Deno.serve(async (request) => {
     const senderName = Deno.env.get('BREVO_SENDER_NAME') || 'Creator Rights Manager';
     if (!mailKey || !senderEmail) {
       await admin.from('creator_contract_signing_requests').update({ status: 'revoked' }).eq('id', signingRequest.id);
-      await userClient.from('creator_contracts').update({ status: 'Cancelled' }).eq('organization_id', contract.organization_id).eq('id', contract.id);
+      await admin.from('creator_contracts').update({ status: 'Cancelled' }).eq('organization_id', contract.organization_id).eq('id', contract.id);
       return respond(500, { error: 'Email delivery is not configured.' }, appUrl);
     }
 
@@ -187,13 +187,13 @@ Deno.serve(async (request) => {
     }).select('id').single();
     if (insertError || !invite) return respond(500, { error: 'Could not create the creator invitation.' }, appUrl);
 
-    const firstStatus = await userClient.from('campaign_creator_assignments').update({ status: 'Invited' })
+    const firstStatus = await admin.from('campaign_creator_assignments').update({ status: 'Invited' })
       .eq('organization_id', assignment.organization_id).eq('id', assignment.id);
     if (firstStatus.error) {
       await admin.from('creator_assignment_invites').update({ status: 'revoked' }).eq('id', invite.id);
       return respond(409, { error: firstStatus.error.message }, appUrl);
     }
-    const secondStatus = await userClient.from('campaign_creator_assignments').update({ status: 'Pending Response' })
+    const secondStatus = await admin.from('campaign_creator_assignments').update({ status: 'Pending Response' })
       .eq('organization_id', assignment.organization_id).eq('id', assignment.id);
     if (secondStatus.error) {
       await admin.from('creator_assignment_invites').update({ status: 'revoked' }).eq('id', invite.id);
@@ -205,7 +205,7 @@ Deno.serve(async (request) => {
     const senderName = Deno.env.get('BREVO_SENDER_NAME') || 'Creator Rights Manager';
     if (!mailKey || !senderEmail) {
       await admin.from('creator_assignment_invites').update({ status: 'revoked' }).eq('id', invite.id);
-      await userClient.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
+      await admin.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
         .eq('organization_id', assignment.organization_id).eq('id', assignment.id);
       return respond(500, { error: 'Email delivery is not configured.' }, appUrl);
     }
