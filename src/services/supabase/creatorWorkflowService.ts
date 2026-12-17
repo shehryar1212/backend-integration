@@ -222,9 +222,6 @@ export async function submitCreatorDraft(deliverableId: string, draftUrl: string
     }).select('*').single();
   if (error) throw error;
 
-  const { error: transitionError } = await supabase.from('creator_deliverables')
-    .update({ status: 'Draft Submitted' }).eq('organization_id', organizationId).eq('id', deliverableId);
-  if (transitionError) throw transitionError;
   return mapDraft(data);
 }
 
@@ -244,10 +241,6 @@ export async function recordAgencyDraftReview(
   if (deliverableError) throw deliverableError;
   if (deliverable.status !== 'Draft Submitted') throw new Error('Only a newly submitted draft can enter agency review.');
 
-  const { error: startReviewError } = await supabase.from('creator_deliverables')
-    .update({ status: 'Under Review' }).eq('organization_id', organizationId).eq('id', deliverable.id);
-  if (startReviewError) throw startReviewError;
-
   const { error: decisionError } = await supabase.from('draft_review_decisions').insert({
     organization_id: organizationId,
     draft_version_id: draftVersionId,
@@ -259,12 +252,6 @@ export async function recordAgencyDraftReview(
   });
   if (decisionError) throw decisionError;
 
-  const nextStatus: CreatorDeliverableStatus = decision === 'Approved for Client Review'
-    ? 'Awaiting Client Review'
-    : decision;
-  const { error: finishReviewError } = await supabase.from('creator_deliverables')
-    .update({ status: nextStatus }).eq('organization_id', organizationId).eq('id', deliverable.id);
-  if (finishReviewError) throw finishReviewError;
 }
 
 export async function markCreatorFinalSubmitted(deliverableId: string): Promise<void> {
