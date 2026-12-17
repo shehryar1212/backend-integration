@@ -72,7 +72,7 @@ export const ClientsPage: React.FC = () => {
       const activeCampaignsCount = state.campaigns.filter(
         (camp) =>
           camp.clientId === client.id &&
-          (camp.status === 'Live' || camp.status === 'Scheduled')
+          (camp.status !== 'Paused' && camp.endDate >= new Date().toISOString().slice(0, 10) && (camp.status !== 'Draft' || camp.startDate <= new Date().toISOString().slice(0, 10)))
       ).length;
 
       map.set(client.id, {
