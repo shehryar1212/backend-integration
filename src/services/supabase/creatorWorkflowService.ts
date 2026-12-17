@@ -8,6 +8,7 @@ import {
   CreatorDeliverable,
   CreatorDeliverableStatus,
   CreatorDraftVersion,
+  ClientDraftReviewRequest,
   DraftReviewDecision,
   DraftReviewRecord,
 } from '../../types/domain';
@@ -18,6 +19,7 @@ export interface CreatorWorkflowBundle {
   deliverables: CreatorDeliverable[];
   drafts: CreatorDraftVersion[];
   reviews: DraftReviewRecord[];
+  clientReviewRequests: ClientDraftReviewRequest[];
 }
 
 const mapAssignment = (row: any): CreatorAssignment => ({
@@ -111,6 +113,7 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
   const deliverableIds = deliverableRows.map((row: any) => row.id);
   let draftRows: any[] = [];
   let reviewRows: any[] = [];
+  let clientRequestRows: any[] = [];
 
   if (deliverableIds.length) {
     const draftResult = await supabase.from('creator_draft_versions').select('*')
@@ -122,12 +125,27 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
 
   const draftIds = draftRows.map((row: any) => row.id);
   if (draftIds.length) {
+    const [reviewResult, clientRequestResult] = await Promise.all([
+      supabase.from('draft_review_decisions').select('*')
+        .eq('organization_id', organizationId).in('draft_version_id', draftIds)
+        .order('decided_at', { ascending: false }),
+      supabase.from('client_draft_review_requests').select('*')
+        .eq('organization_id', organizationId).in('draft_version_id', draftIds)
+        .order('created_at', { ascending: false }),
+    ]);
+    if (reviewResult.error) throw reviewResult.error;
+    if (clientRequestResult.error) throw clientRequestResult.error;
+    reviewRows = reviewResult.data ?? [];
+    clientRequestRows = clientRequestResult.data ?? [];
+  }
+
+  /* if (draftIds.length) {
     const reviewResult = await supabase.from('draft_review_decisions').select('*')
       .eq('organization_id', organizationId).in('draft_version_id', draftIds)
       .order('decided_at', { ascending: false });
     if (reviewResult.error) throw reviewResult.error;
     reviewRows = reviewResult.data ?? [];
-  }
+  } */
 
   return {
     assignments: assignmentRows.map(mapAssignment),
@@ -135,6 +153,13 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
     deliverables: deliverableRows.map(mapDeliverable),
     drafts: draftRows.map(mapDraft),
     reviews: reviewRows.map(mapReview),
+    clientReviewRequests: clientRequestRows.map((row: any): ClientDraftReviewRequest => ({
+      id: row.id,
+      draftVersionId: row.draft_version_id,
+      status: row.status,
+      expiresAt: row.expires_at,
+      createdAt: row.created_at,
+    })),
   };
 }
 
@@ -252,6 +277,16 @@ export async function recordAgencyDraftReview(
   });
   if (decisionError) throw decisionError;
 
+}
+
+
+export async function sendClientDraftReviewRequest(deliverableId: string, draftVersionId: string): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('client-draft-review', {
+    body: { action: 'send', deliverableId, draftVersionId },
+  });
+  if (error || data?.error) {
+    throw new Error(data?.error || error?.message || 'Could not send the client review request.');
+  }
 }
 
 export async function markCreatorFinalSubmitted(deliverableId: string): Promise<void> {
