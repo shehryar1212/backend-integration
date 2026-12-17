@@ -1,2 +1,3 @@
 [functions.client-draft-review]
 verify_jwt = false
+\n[functions.creator-workflow-portal]\nverify_jwt = false\n
