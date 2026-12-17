@@ -329,7 +329,6 @@ export const CampaignsPage: React.FC = () => {
       intendedUsageTypes: camp.intendedUsageTypes,
       targetTerritory: camp.targetTerritory,
       selectedAssetIds: camp.selectedAssetIds,
-      status: camp.status,
       notes: camp.notes,
     });
     setFormError('');
