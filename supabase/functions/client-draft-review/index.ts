@@ -45,11 +45,132 @@ Deno.serve(async (request) => {
     return response(500, { error: 'Client review service is not configured.' }, origin, appUrl);
   }
 
-  let body: { action?: string; token?: string; deliverableId?: string; draftVersionId?: string; decision?: string; note?: string; clientId?: string; role?: 'Reviewer' | 'Viewer'; inviteId?: string; email?: string };
+  let body: { action?: string; token?: string; deliverableId?: string; draftVersionId?: string; decision?: string; note?: string; clientId?: string; role?: 'Reviewer' | 'Viewer'; inviteId?: string; email?: string; campaignId?: string };
   try { body = await request.json(); } catch { return response(400, { error: 'Invalid request body.' }, origin, appUrl); }
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
+
+
+  if (body.action === 'send_campaign_approval') {
+    const authorization = request.headers.get('authorization');
+    if (!authorization || !body.campaignId) return response(401, { error: 'Sign in and select a campaign.' }, origin, appUrl);
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user) return response(401, { error: 'Your session is invalid.' }, origin, appUrl);
+    const { data: campaign, error: campaignError } = await userClient.from('campaigns')
+      .select('id,organization_id,client_id,name,status,start_date,end_date,intended_platforms,intended_usage_types,target_territory')
+      .eq('id', body.campaignId).single();
+    if (campaignError || !campaign) return response(404, { error: 'Campaign not found.' }, origin, appUrl);
+    const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: campaign.organization_id });
+    if (writable !== true) return response(403, { error: 'You do not have permission to request client approval.' }, origin, appUrl);
+    if (campaign.status !== 'Awaiting Approval') return response(409, { error: 'The campaign must be submitted for approval before sending it to the client.' }, origin, appUrl);
+    const { data: client } = await userClient.from('clients').select('brand_name,contact_name,contact_email')
+      .eq('organization_id', campaign.organization_id).eq('id', campaign.client_id).single();
+    if (!client?.contact_email) return response(400, { error: 'Add a client contact email before requesting campaign approval.' }, origin, appUrl);
+    const { data: existing } = await admin.from('client_campaign_approval_requests').select('id')
+      .eq('organization_id', campaign.organization_id).eq('campaign_id', campaign.id)
+      .eq('status', 'pending').gt('expires_at', new Date().toISOString()).maybeSingle();
+    if (existing) return response(409, { error: 'A client approval request is already pending for this campaign.' }, origin, appUrl);
+
+    const token = makeToken();
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: approvalRequest, error: insertError } = await admin.from('client_campaign_approval_requests').insert({
+      organization_id: campaign.organization_id,
+      campaign_id: campaign.id,
+      client_id: campaign.client_id,
+      token_hash: await sha256Hex(token),
+      requested_by: userData.user.id,
+      expires_at: expiresAt,
+    }).select('id').single();
+    if (insertError || !approvalRequest) return response(500, { error: 'Could not create the client campaign approval request.' }, origin, appUrl);
+
+    const mailKey = Deno.env.get('BREVO_API_KEY');
+    const senderEmail = Deno.env.get('BREVO_SENDER_EMAIL');
+    const senderName = Deno.env.get('BREVO_SENDER_NAME') || 'Creator Rights Manager';
+    if (!mailKey || !senderEmail) {
+      await admin.from('client_campaign_approval_requests').update({ status: 'revoked' }).eq('id', approvalRequest.id);
+      return response(500, { error: 'Email delivery is not configured.' }, origin, appUrl);
+    }
+    const link = `${appUrl}/client-campaign-approval?token=${encodeURIComponent(token)}`;
+    const html = `
+      <div style="font-family:Arial,sans-serif;color:#0f172a;max-width:600px;margin:0 auto;line-height:1.5">
+        <h2 style="font-size:22px">Campaign approval requested</h2>
+        <p>Hello ${escapeHtml(client.contact_name || 'there')},</p>
+        <p>Please review the campaign plan for <strong>${escapeHtml(campaign.name)}</strong>.</p>
+        <p>Campaign period: ${escapeHtml(campaign.start_date)} to ${escapeHtml(campaign.end_date)}</p>
+        <p>Platforms: ${escapeHtml((campaign.intended_platforms ?? []).join(', '))}</p>
+        <p>Usage: ${escapeHtml((campaign.intended_usage_types ?? []).join(', '))}</p>
+        <p>Territory: ${escapeHtml(campaign.target_territory ?? 'Not specified')}</p>
+        <p><a href="${escapeHtml(link)}" style="background:#4f46e5;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">Review campaign</a></p>
+        <p style="font-size:12px;color:#64748b">This secure approval link expires in seven days.</p>
+      </div>`;
+    const mail = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { accept: 'application/json', 'api-key': mailKey, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: client.contact_email, name: client.contact_name || client.brand_name }],
+        subject: `Campaign approval requested: ${campaign.name}`,
+        htmlContent: html,
+      }),
+    });
+    if (!mail.ok) {
+      const detail = await mail.text();
+      console.error('Client campaign approval email failed:', mail.status, detail.slice(0, 500));
+      await admin.from('client_campaign_approval_requests').update({ status: 'revoked' }).eq('id', approvalRequest.id);
+      return response(502, { error: 'The campaign approval email could not be sent.' }, origin, appUrl);
+    }
+    return response(200, { sent: true, expiresAt }, origin, appUrl);
+  }
+
+  if (body.action === 'get_campaign_approval' || body.action === 'respond_campaign_approval') {
+    if (!body.token || body.token.length < 64 || body.token.length > 128) return response(400, { error: 'Invalid campaign approval token.' }, origin, appUrl);
+    const campaignTokenHash = await sha256Hex(body.token);
+    const { data: approvalRequest } = await admin.from('client_campaign_approval_requests')
+      .select('id,organization_id,campaign_id,client_id,status,expires_at,response_note')
+      .eq('token_hash', campaignTokenHash).maybeSingle();
+    if (!approvalRequest) return response(404, { error: 'This campaign approval link is invalid or unavailable.' }, origin, appUrl);
+    if (approvalRequest.status === 'pending' && new Date(approvalRequest.expires_at).getTime() <= Date.now()) {
+      await admin.from('client_campaign_approval_requests').update({ status: 'expired' }).eq('id', approvalRequest.id);
+      approvalRequest.status = 'expired';
+    }
+    if (body.action === 'respond_campaign_approval') {
+      if (!['approved','changes_requested','rejected'].includes(body.decision ?? '')) return response(400, { error: 'Choose approve, request changes, or reject.' }, origin, appUrl);
+      if ((body.note ?? '').length > 2000) return response(400, { error: 'The note must be 2,000 characters or fewer.' }, origin, appUrl);
+      const { data, error } = await admin.rpc('respond_to_client_campaign_approval_request', {
+        p_token_hash: campaignTokenHash,
+        p_decision: body.decision,
+        p_note: body.note?.trim() || null,
+      });
+      if (error) return response(409, { error: error.message }, origin, appUrl);
+      return response(200, { result: data }, origin, appUrl);
+    }
+    const [{ data: campaign }, { data: client }] = await Promise.all([
+      admin.from('campaigns').select('name,status,start_date,end_date,intended_platforms,intended_usage_types,target_territory')
+        .eq('organization_id', approvalRequest.organization_id).eq('id', approvalRequest.campaign_id).single(),
+      admin.from('clients').select('brand_name,contact_name')
+        .eq('organization_id', approvalRequest.organization_id).eq('id', approvalRequest.client_id).single(),
+    ]);
+    if (!campaign || !client) return response(404, { error: 'Campaign details are unavailable.' }, origin, appUrl);
+    return response(200, { request: {
+      status: approvalRequest.status,
+      expiresAt: approvalRequest.expires_at,
+      responseNote: approvalRequest.response_note,
+      campaignName: campaign.name,
+      campaignStatus: campaign.status,
+      startDate: campaign.start_date,
+      endDate: campaign.end_date,
+      platforms: campaign.intended_platforms ?? [],
+      usageTypes: campaign.intended_usage_types ?? [],
+      territory: campaign.target_territory ?? '',
+      clientName: client.brand_name,
+      contactName: client.contact_name,
+    } }, origin, appUrl);
+  }
 
   if (body.action === 'send_portal_invite') {
     const authorization = request.headers.get('authorization');
