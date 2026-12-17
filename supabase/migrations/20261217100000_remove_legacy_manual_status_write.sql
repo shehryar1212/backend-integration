@@ -77,6 +77,6 @@ begin
 
   return jsonb_build_object('status', p_decision, 'responded_at', now());
 end;
-$function$
+$function$;
 
 notify pgrst, 'reload schema';
