@@ -9,6 +9,7 @@ import {
   recordAgencyDraftReview,
   sendClientDraftReviewRequest,
   submitCreatorDraft,
+  startAgencyDraftReview,
   transitionCreatorAssignment,
   transitionCreatorDeliverable,
   type CreatorWorkflowBundle,
@@ -190,6 +191,9 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
                             </div>
                           )}
                           {canWrite && latestDraft && deliverable.status === 'Draft Submitted' && !agencyReview && (
+                            <button type="button" className={buttonClass + ' mt-3'} disabled={busy} onClick={() => void run(() => startAgencyDraftReview(deliverable.id))}>Start agency review</button>
+                          )}
+                          {canWrite && latestDraft && deliverable.status === 'Under Review' && !agencyReview && (
                             <div className="mt-3 space-y-2">
                               <textarea className={fieldClass} rows={2} value={reviewNotes[latestDraft.id] ?? ''} onChange={(e) => setReviewNotes((current) => ({ ...current, [latestDraft.id]: e.target.value }))} placeholder="Agency review notes" />
                               <div className="flex flex-wrap gap-2">
