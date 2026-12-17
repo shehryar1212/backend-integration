@@ -180,6 +180,7 @@ export const CampaignsPage: React.FC = () => {
       };
       return {
         campaign: camp,
+        effectiveStatus: getEffectiveCampaignStatus(camp),
         clientName: client?.brandName ?? 'Unknown Client',
         clearance,
         requiresSparkCode,
@@ -197,7 +198,15 @@ export const CampaignsPage: React.FC = () => {
     sparkCodes,
   ]);
 
-  const activeCampaignReport = useMemo(
+  function getEffectiveCampaignStatus(campaign: Campaign): Campaign['status'] {
+  const today = new Date().toISOString().slice(0, 10);
+  if (campaign.status === 'Paused') return 'Paused';
+  if (campaign.endDate < today) return 'Completed';
+  if (campaign.startDate > today) return campaign.status === 'Draft' ? 'Draft' : 'Scheduled';
+  return 'Live';
+}
+
+const activeCampaignReport = useMemo(
     () =>
       campaignReports.find((r) => r.campaign.id === selectedCampaignId) ??
       campaignReports[0] ??
@@ -490,6 +499,17 @@ export const CampaignsPage: React.FC = () => {
     }
   };
 
+  const handleCampaignScheduleAction = async (campaign: Campaign, action: 'schedule' | 'pause' | 'resume') => {
+    const nextStatus = action === 'pause' ? 'Paused' : action === 'schedule' ? 'Scheduled' : 'Scheduled';
+    try {
+      await updateCampaign(campaign.id, { status: nextStatus });
+      setSuccessMessage(action === 'pause' ? 'Campaign paused.' : action === 'schedule' ? 'Campaign scheduled. Its status will update automatically when its start date arrives.' : 'Campaign resumed. Its status will follow the campaign dates.');
+    } catch (error) {
+      setSuccessMessage('');
+      setDeleteError(error instanceof Error ? error.message : 'Could not update campaign workflow.');
+    }
+  };
+
   const handleDelete = async () => {
     if (!campaignToDelete || isDeleting) return;
 
@@ -625,7 +645,7 @@ export const CampaignsPage: React.FC = () => {
                     <h2 className="text-base font-bold text-slate-900">
                       {activeCampaignReport.campaign.name}
                     </h2>
-                    <StatusTag status={activeCampaignReport.campaign.status} compact />
+                    <StatusTag status={activeCampaignReport.effectiveStatus} compact />
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
                     {activeCampaignReport.clientName} ·{' '}
@@ -636,6 +656,15 @@ export const CampaignsPage: React.FC = () => {
                   </p>
                 </div>
 
+                {activeCampaignReport.effectiveStatus === 'Draft' && (
+                  <button type="button" onClick={() => void handleCampaignScheduleAction(activeCampaignReport.campaign, 'schedule')} className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Schedule Campaign</button>
+                )}
+                {activeCampaignReport.effectiveStatus === 'Live' && (
+                  <button type="button" onClick={() => void handleCampaignScheduleAction(activeCampaignReport.campaign, 'pause')} className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100">Pause Campaign</button>
+                )}
+                {activeCampaignReport.effectiveStatus === 'Paused' && (
+                  <button type="button" onClick={() => void handleCampaignScheduleAction(activeCampaignReport.campaign, 'resume')} className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Resume Campaign</button>
+                )}
                 <button
                   type="button"
                   onClick={handleGenerateReport}
