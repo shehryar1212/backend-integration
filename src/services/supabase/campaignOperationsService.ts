@@ -2,6 +2,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { getCurrentOrganization } from './workspaceService';
 import {
   CampaignIssue,
+  CampaignImpressionTarget,
   CampaignIssueSeverity,
   CampaignIssueStatus,
   CampaignTask,
@@ -39,20 +40,51 @@ const mapIssue = (row: any): CampaignIssue => ({
   createdAt: row.created_at,
 });
 
-export async function loadCampaignOperations(campaignId: string): Promise<{ tasks: CampaignTask[]; issues: CampaignIssue[] }> {
+export async function loadCampaignOperations(campaignId: string): Promise<{ tasks: CampaignTask[]; issues: CampaignIssue[]; impressionTarget: CampaignImpressionTarget | null }> {
   const { organizationId } = await getCurrentOrganization();
-  const [tasksResult, issuesResult] = await Promise.all([
+  const [tasksResult, issuesResult, impressionResult] = await Promise.all([
     supabase.from('campaign_tasks').select('*').eq('organization_id', organizationId)
       .eq('campaign_id', campaignId).order('created_at', { ascending: false }),
     supabase.from('campaign_issues').select('*').eq('organization_id', organizationId)
       .eq('campaign_id', campaignId).order('created_at', { ascending: false }),
+    supabase.from('campaign_impression_targets').select('*').eq('organization_id', organizationId)
+      .eq('campaign_id', campaignId).maybeSingle(),
   ]);
   if (tasksResult.error) throw tasksResult.error;
   if (issuesResult.error) throw issuesResult.error;
+  if (impressionResult.error) throw impressionResult.error;
+  const impressionTarget = impressionResult.data ? {
+    id: impressionResult.data.id,
+    campaignId: impressionResult.data.campaign_id,
+    targetImpressions: Number(impressionResult.data.target_impressions),
+    actualImpressions: Number(impressionResult.data.actual_impressions),
+    lastReportedAt: impressionResult.data.last_reported_at,
+  } : null;
   return {
     tasks: (tasksResult.data ?? []).map(mapTask),
     issues: (issuesResult.data ?? []).map(mapIssue),
+    impressionTarget,
   };
+}
+
+
+export async function saveCampaignImpressionTarget(
+  campaignId: string,
+  targetImpressions: number,
+  actualImpressions: number,
+): Promise<void> {
+  const { organizationId, userId } = await requireWriteWorkspace();
+  if (!Number.isSafeInteger(targetImpressions) || targetImpressions <= 0) throw new Error('Target impressions must be a positive whole number.');
+  if (!Number.isSafeInteger(actualImpressions) || actualImpressions < 0) throw new Error('Actual impressions must be zero or a positive whole number.');
+  const { error } = await supabase.from('campaign_impression_targets').upsert({
+    organization_id: organizationId,
+    campaign_id: campaignId,
+    target_impressions: targetImpressions,
+    actual_impressions: actualImpressions,
+    last_reported_at: new Date().toISOString(),
+    updated_by: userId,
+  }, { onConflict: 'organization_id,campaign_id' });
+  if (error) throw error;
 }
 
 export async function createCampaignTask(
