@@ -15,6 +15,7 @@ import { ClientDraftReviewPage } from './components/public/ClientDraftReviewPage
 import { CreatorWorkflowPortalPage } from './components/public/CreatorWorkflowPortalPage';
 import { CreatorContractPortalPage } from './components/public/CreatorContractPortalPage';
 import { ClientPortalPage } from './components/public/ClientPortalPage';
+import { ClientCampaignApprovalPage } from './components/public/ClientCampaignApprovalPage';
 import { TeamInvitePage } from './components/public/TeamInvitePage';
 
 type AuthMode = 'signup' | 'signin' | 'reset';
@@ -141,6 +142,7 @@ export default function App() {
   const isCreatorWorkflowPortalPage = window.location.pathname === '/creator-workflow';
   const isCreatorContractPortalPage = window.location.pathname === '/creator-contract';
   const isClientPortalPage = window.location.pathname === '/client-portal';
+  const isClientCampaignApprovalPage = window.location.pathname === '/client-campaign-approval';
   const [isTeamInvitePage, setIsTeamInvitePage] = useState(
     () => window.location.pathname === '/team-invite'
   );
@@ -232,7 +234,7 @@ export default function App() {
     });
 
     supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (!mounted || isCreatorApprovalPage || isClientDraftReviewPage || isCreatorWorkflowPortalPage || isCreatorContractPortalPage || isClientPortalPage || isTeamInvitePage) return;
+      if (!mounted || isCreatorApprovalPage || isClientDraftReviewPage || isCreatorWorkflowPortalPage || isCreatorContractPortalPage || isClientPortalPage || isClientCampaignApprovalPage || isTeamInvitePage) return;
       const currentAuthRoute = ['/signup', '/signin', '/reset-password'].includes(window.location.pathname);
       if (currentAuthRoute) return;
 
@@ -247,7 +249,7 @@ export default function App() {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [isAuthRoute, isPasswordReset, isCreatorApprovalPage, isClientDraftReviewPage, isCreatorWorkflowPortalPage, isCreatorContractPortalPage, isClientPortalPage, isTeamInvitePage, publicView]);
+  }, [isAuthRoute, isPasswordReset, isCreatorApprovalPage, isClientDraftReviewPage, isCreatorWorkflowPortalPage, isCreatorContractPortalPage, isClientPortalPage, isClientCampaignApprovalPage, isTeamInvitePage, publicView]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -309,6 +311,10 @@ export default function App() {
 
   if (isClientPortalPage) {
     return <ClientPortalPage />;
+  }
+
+  if (isClientCampaignApprovalPage) {
+    return <ClientCampaignApprovalPage />;
   }
 
   if (isTeamInvitePage) {
