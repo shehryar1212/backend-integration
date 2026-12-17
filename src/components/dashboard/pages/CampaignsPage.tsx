@@ -983,10 +983,10 @@ export const CampaignsPage: React.FC = () => {
                 <span className="text-slate-500">{form.selectedAssetIds.length} selected</span>
               </div>
               <div className="max-h-72 overflow-y-auto divide-y divide-slate-200 rounded-md border border-slate-200">
-                {state.contentAssets.filter((asset) => !asset.clientId || asset.clientId === form.clientId).length === 0 ? (
+                {state.contentAssets.filter((asset) => !asset.clientId || asset.clientId === form.clientId || form.selectedAssetIds.includes(asset.id)).length === 0 ? (
                   <p className="px-3 py-6 text-center text-slate-500">No content assets are available for this client yet.</p>
                 ) : (
-                  state.contentAssets.filter((asset) => !asset.clientId || asset.clientId === form.clientId).map((asset) => {
+                  state.contentAssets.filter((asset) => !asset.clientId || asset.clientId === form.clientId || form.selectedAssetIds.includes(asset.id)).map((asset) => {
                     const creator = state.creators.find((item) => item.id === asset.creatorId);
                     const checked = form.selectedAssetIds.includes(asset.id);
                     return (
