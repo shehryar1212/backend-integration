@@ -52,7 +52,7 @@ Deno.serve(async (request) => {
   // this endpoint can accept the scheduled pg_net request even when the project
   // uses a non-JWT secret key format.
   const authorization = request.headers.get('authorization') ?? '';
-  const bearerToken = authorization.replace(/^Bearer\\s+/i, '');
+  const bearerToken = authorization.replace(/^Bearer\s+/i, '');
   const apiKey = request.headers.get('apikey') ?? '';
   if (!serviceRoleKey || (bearerToken !== serviceRoleKey && apiKey !== serviceRoleKey)) {
     return Response.json({ error: 'Unauthorized.' }, { status: 401 });
