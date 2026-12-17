@@ -28,6 +28,7 @@ export const ClientPortalAccessPanel: React.FC<Props> = ({ clientId, contactEmai
   }, [clientId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { setInviteEmail(contactEmail); }, [contactEmail]);
 
   const run = async (action: () => Promise<void>, success: string) => {
     setBusy(true);
