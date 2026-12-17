@@ -6,6 +6,7 @@ import {
   CreatorContract,
   CreatorContractStatus,
   CreatorDeliverable,
+  CreatorTask,
   CreatorDeliverableStatus,
   CreatorDraftVersion,
   ClientDraftReviewRequest,
@@ -20,6 +21,7 @@ export interface CreatorWorkflowBundle {
   drafts: CreatorDraftVersion[];
   reviews: DraftReviewRecord[];
   clientReviewRequests: ClientDraftReviewRequest[];
+  tasks: CreatorTask[];
 }
 
 const mapAssignment = (row: any): CreatorAssignment => ({
@@ -45,6 +47,17 @@ const mapContract = (row: any): CreatorContract => ({
   responseNote: row.response_note,
   expiresAt: row.expires_at,
   createdAt: row.created_at,
+});
+
+const mapCreatorTask = (row: any): CreatorTask => ({
+  id: row.id,
+  assignmentId: row.assignment_id,
+  title: row.title,
+  description: row.description ?? '',
+  dueAt: row.due_at,
+  status: row.status,
+  blockedReason: row.blocked_reason ?? '',
+  completedAt: row.completed_at,
 });
 
 const mapDeliverable = (row: any): CreatorDeliverable => ({
@@ -97,19 +110,23 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
   const assignmentRows = assignmentResult.data ?? [];
   const assignmentIds = assignmentRows.map((row: any) => row.id);
   if (!assignmentIds.length) {
-    return { assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [], clientReviewRequests: [] };
+    return { assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [], clientReviewRequests: [], tasks: [] };
   }
 
-  const [contractResult, deliverableResult] = await Promise.all([
+  const [contractResult, deliverableResult, taskResult] = await Promise.all([
     supabase.from('creator_contracts').select('*')
       .eq('organization_id', organizationId).in('assignment_id', assignmentIds)
       .order('created_at', { ascending: false }),
     supabase.from('creator_deliverables').select('*')
       .eq('organization_id', organizationId).in('assignment_id', assignmentIds)
       .order('created_at', { ascending: false }),
+    supabase.from('creator_tasks').select('*')
+      .eq('organization_id', organizationId).in('assignment_id', assignmentIds)
+      .order('created_at', { ascending: false }),
   ]);
   if (contractResult.error) throw contractResult.error;
   if (deliverableResult.error) throw deliverableResult.error;
+  if (taskResult.error) throw taskResult.error;
 
   const deliverableRows = deliverableResult.data ?? [];
   const deliverableIds = deliverableRows.map((row: any) => row.id);
@@ -149,6 +166,7 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
     deliverables: deliverableRows.map(mapDeliverable),
     drafts: draftRows.map(mapDraft),
     reviews: reviewRows.map(mapReview),
+    tasks: (taskResult.data ?? []).map(mapCreatorTask),
     clientReviewRequests: clientRequestRows.map((row: any): ClientDraftReviewRequest => ({
       id: row.id,
       draftVersionId: row.draft_version_id,
@@ -209,6 +227,36 @@ export async function sendCreatorContractForSignature(contractId: string): Promi
   if (error || data?.error) {
     throw new Error(data?.error || error?.message || 'Could not send the creator contract.');
   }
+}
+
+
+export async function createCreatorTask(
+  assignmentId: string,
+  title: string,
+  dueAt: string | null,
+  description: string,
+): Promise<CreatorTask> {
+  const { organizationId, userId } = await requireWorkspaceWrite();
+  const { data, error } = await supabase.from('creator_tasks').insert({
+    organization_id: organizationId,
+    assignment_id: assignmentId,
+    title: title.trim(),
+    due_at: dueAt,
+    description: description.trim() || null,
+    created_by: userId,
+  }).select('*').single();
+  if (error) throw error;
+  return mapCreatorTask(data);
+}
+
+export async function transitionCreatorTask(id: string, status: CreatorTask['status'], blockedReason?: string): Promise<void> {
+  const { organizationId } = await requireWorkspaceWrite();
+  const patch: Record<string, unknown> = { status };
+  if (status === 'Blocked') patch.blocked_reason = blockedReason?.trim() || '';
+  if (status === 'In Progress') patch.blocked_reason = null;
+  const { error } = await supabase.from('creator_tasks').update(patch)
+    .eq('organization_id', organizationId).eq('id', id);
+  if (error) throw error;
 }
 
 export async function createCreatorDeliverable(assignmentId: string, title: string, dueAt: string | null): Promise<CreatorDeliverable> {
