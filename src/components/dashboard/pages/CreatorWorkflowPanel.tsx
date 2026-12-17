@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Campaign, Creator, CreatorDeliverable, CreatorWorkflowBundle } from '../../../types/domain';
+import { Campaign, Creator, CreatorDeliverable } from '../../../types/domain';
 import {
   createCreatorAssignment,
   createCreatorDeliverable,
@@ -8,6 +8,7 @@ import {
   submitCreatorDraft,
   transitionCreatorAssignment,
   transitionCreatorDeliverable,
+  CreatorWorkflowBundle,
 } from '../../../services/supabase/creatorWorkflowService';
 
 interface Props {
