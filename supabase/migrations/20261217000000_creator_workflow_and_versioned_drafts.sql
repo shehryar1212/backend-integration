@@ -443,6 +443,8 @@ create index client_draft_review_requests_org_created_idx
   on public.client_draft_review_requests(organization_id, created_at desc);
 create index client_draft_review_requests_pending_expiry_idx
   on public.client_draft_review_requests(expires_at) where status = 'pending';
+create unique index client_draft_review_requests_one_pending_per_version_idx
+  on public.client_draft_review_requests(organization_id, draft_version_id) where status = 'pending';
 
 alter table public.client_draft_review_requests enable row level security;
 create policy client_draft_review_requests_workspace_read
@@ -562,6 +564,8 @@ create index creator_assignment_invites_org_created_idx
   on public.creator_assignment_invites(organization_id, created_at desc);
 create index creator_assignment_invites_pending_expiry_idx
   on public.creator_assignment_invites(expires_at) where status = 'pending';
+create unique index creator_assignment_invites_one_pending_per_assignment_idx
+  on public.creator_assignment_invites(organization_id, assignment_id) where status = 'pending';
 
 alter table public.creator_assignment_invites enable row level security;
 create policy creator_assignment_invites_workspace_read
@@ -652,6 +656,8 @@ create index creator_contract_signing_requests_org_created_idx
   on public.creator_contract_signing_requests(organization_id, created_at desc);
 create index creator_contract_signing_requests_pending_expiry_idx
   on public.creator_contract_signing_requests(expires_at) where status = 'pending';
+create unique index creator_contract_signing_requests_one_pending_per_contract_idx
+  on public.creator_contract_signing_requests(organization_id, contract_id) where status = 'pending';
 
 alter table public.creator_contract_signing_requests enable row level security;
 create policy creator_contract_signing_requests_workspace_read
