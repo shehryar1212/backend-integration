@@ -32,8 +32,10 @@ const emptyForm = (assetId = '', rightId = ''): FormState => ({
 
 function getEffectiveStatus(code: SparkCode): SparkCodeStatus {
   if (code.status === 'Revoked') return 'Revoked';
-  if (code.expirationDate < new Date().toISOString().slice(0, 10)) return 'Expired';
-  return code.status;
+  const today = new Date().toISOString().slice(0, 10);
+  if (code.expirationDate < today) return 'Expired';
+  if (code.startDate > today) return 'Upcoming';
+  return 'Active';
 }
 
 function getErrorMessage(error: unknown): string {
@@ -205,7 +207,7 @@ export const SparkCodesPage: React.FC = () => {
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter Spark Codes by status"
           className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700">
           <option value="ALL">All statuses</option>
-          <option value="Active">Active</option>
+          <option value="Upcoming">Upcoming</option><option value="Active">Active</option>
           <option value="Expired">Expired</option>
           <option value="Revoked">Revoked</option>
         </select>
