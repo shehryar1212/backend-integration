@@ -199,6 +199,16 @@ export async function transitionCreatorContract(id: string, status: CreatorContr
   if (error) throw error;
 }
 
+
+export async function sendCreatorContractForSignature(contractId: string): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('creator-workflow-portal', {
+    body: { action: 'send_contract', contractId },
+  });
+  if (error || data?.error) {
+    throw new Error(data?.error || error?.message || 'Could not send the creator contract.');
+  }
+}
+
 export async function createCreatorDeliverable(assignmentId: string, title: string, dueAt: string | null): Promise<CreatorDeliverable> {
   const { organizationId, userId } = await requireWorkspaceWrite();
   const { data, error } = await supabase.from('creator_deliverables')
