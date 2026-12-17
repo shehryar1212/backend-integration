@@ -420,7 +420,7 @@ const activeCampaignReport = useMemo(
   const draftClearance = useMemo(
     () =>
       evaluateCampaignClearance(
-        { ...form, id: editingCampaign?.id ?? 'draft-campaign' },
+        { ...form, id: editingCampaign?.id ?? 'draft-campaign', status: editingCampaign?.status ?? 'Draft' },
         state.contentAssets,
         state.creators,
         state.usageRights,
@@ -677,7 +677,7 @@ const activeCampaignReport = useMemo(
                 {activeCampaignReport.effectiveStatus === 'Completed' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'archive')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Archive</button>}
                 <button
                   type="button"
-                  onClick={handleGenerateReport}
+                  onClick={() => handleGenerateReport()}
                   disabled={activeCampaignReport.requiresSparkCode && (sparkCodesLoading || !!sparkCodesError)}
                   className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
                 >
