@@ -302,6 +302,14 @@ export interface DraftReviewRecord {
   decidedAt: string;
 }
 
+export interface ClientDraftReviewRequest {
+  id: string;
+  draftVersionId: string;
+  status: 'pending' | 'approved' | 'changes_requested' | 'rejected' | 'expired' | 'revoked';
+  expiresAt: string;
+  createdAt: string;
+}
+
 export type WorkspaceRole = 'owner_admin' | 'account_manager' | 'media_buyer';
 
 export interface WorkspaceMember {
