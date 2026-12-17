@@ -15,7 +15,6 @@ import {
   sendCreatorAssignmentInvitation,
   sendCreatorContractForSignature,
   transitionCreatorDeliverable,
-  transitionCreatorDeliverable,
   type CreatorWorkflowBundle,
 } from '../../../services/supabase/creatorWorkflowService';
 
@@ -93,7 +92,6 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
   const addCreatorTask = () => {
     if (!newTaskAssignment || !creatorTaskTitle.trim()) return;
     void run(async () => {
-      const { createCreatorTask } = await import('../../../services/supabase/creatorWorkflowService');
       await createCreatorTask(newTaskAssignment, creatorTaskTitle, creatorTaskDueDate || null, creatorTaskDescription);
       setCreatorTaskTitle('');
       setCreatorTaskDueDate('');
