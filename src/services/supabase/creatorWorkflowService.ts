@@ -150,7 +150,7 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
     clientReviewRequests: clientRequestRows.map((row: any): ClientDraftReviewRequest => ({
       id: row.id,
       draftVersionId: row.draft_version_id,
-      status: row.status,
+      status: row.status === 'pending' && new Date(row.expires_at).getTime() <= Date.now() ? 'expired' : row.status,
       expiresAt: row.expires_at,
       createdAt: row.created_at,
     })),
