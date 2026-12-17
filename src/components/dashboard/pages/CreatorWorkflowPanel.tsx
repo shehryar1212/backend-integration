@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Campaign, Creator, CreatorDeliverable } from '../../../types/domain';
+import { Campaign, ContentAsset, Creator, CreatorDeliverable } from '../../../types/domain';
 import {
   createCreatorAssignment,
+  linkFinalContentAsset,
   createCreatorContract,
   createCreatorDeliverable,
   loadCreatorWorkflow,
@@ -16,13 +17,14 @@ import {
 interface Props {
   creator: Creator;
   campaigns: Campaign[];
+  contentAssets: ContentAsset[];
   canWrite: boolean;
 }
 
 const fieldClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-indigo-600 focus:outline-none';
 const buttonClass = 'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
 
-export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, canWrite }) => {
+export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, contentAssets, canWrite }) => {
   const [workflow, setWorkflow] = useState<CreatorWorkflowBundle>({
     assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [],
   });
@@ -36,6 +38,7 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, canW
   const [draftUrls, setDraftUrls] = useState<Record<string, string>>({});
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+  const [finalAssetIds, setFinalAssetIds] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -195,6 +198,18 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, canW
                                 <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => recordAgencyDraftReview(latestDraft.id, 'Rejected', reviewNotes[latestDraft.id] ?? ''))}>Reject draft</button>
                               </div>
                             </div>
+                          )}
+                          {canWrite && deliverable.status === 'Approved' && (
+                            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                              <select className={fieldClass} value={finalAssetIds[deliverable.id] ?? ''} onChange={(e) => setFinalAssetIds((current) => ({ ...current, [deliverable.id]: e.target.value }))}>
+                                <option value="">Link final Content Library asset…</option>
+                                {contentAssets.filter((asset) => asset.creatorId === creator.id).map((asset) => <option key={asset.id} value={asset.id}>{asset.title}</option>)}
+                              </select>
+                              <button type="button" className={buttonClass} disabled={busy || !finalAssetIds[deliverable.id]} onClick={() => void run(() => linkFinalContentAsset(deliverable.id, finalAssetIds[deliverable.id]))}>Record final submission</button>
+                            </div>
+                          )}
+                          {canWrite && deliverable.status === 'Final Submitted' && (
+                            <button type="button" className={buttonClass + ' mt-3'} disabled={busy} onClick={() => void run(() => transitionCreatorDeliverable(deliverable.id, 'Completed'))}>Complete deliverable</button>
                           )}
                           {canWrite && deliverable.status === 'Awaiting Client Review' && latestDraft && (
                             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-indigo-50 px-3 py-2">
