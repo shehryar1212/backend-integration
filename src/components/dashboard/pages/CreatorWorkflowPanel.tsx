@@ -10,7 +10,7 @@ import {
   sendClientDraftReviewRequest,
   submitCreatorDraft,
   startAgencyDraftReview,
-  transitionCreatorAssignment,
+  sendCreatorAssignmentInvitation,
   transitionCreatorDeliverable,
   type CreatorWorkflowBundle,
 } from '../../../services/supabase/creatorWorkflowService';
@@ -138,7 +138,7 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
                       <p className="mt-0.5 text-[11px] text-slate-500">Assignment · {assignment.status}</p>
                     </div>
                     {canWrite && assignment.status === 'Draft' && (
-                      <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCreatorAssignment(assignment.id, 'Invited'))}>Record invitation sent</button>
+                      <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => sendCreatorAssignmentInvitation(assignment.id))}>Send invitation</button>
                     )}
                   </div>
                   <div className="space-y-3 p-4">
