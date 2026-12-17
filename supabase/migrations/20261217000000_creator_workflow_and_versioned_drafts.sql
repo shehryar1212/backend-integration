@@ -140,6 +140,13 @@ as $function$
 declare
   v_allowed boolean := false;
 begin
+  if tg_table_name = 'creator_deliverables'
+     and old.final_content_asset_id is null
+     and new.final_content_asset_id is not null
+     and old.status = 'Approved' then
+    new.status := 'Final Submitted';
+  end if;
+
   if new.status is not distinct from old.status then
     return new;
   end if;
@@ -193,7 +200,7 @@ before update of status on public.creator_contracts
 for each row execute function public.enforce_workflow_status_transition();
 
 create trigger creator_deliverable_transition
-before update of status on public.creator_deliverables
+before update of status, final_content_asset_id on public.creator_deliverables
 for each row execute function public.enforce_workflow_status_transition();
 
 create or replace function public.prevent_immutable_workflow_record_mutation()
