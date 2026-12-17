@@ -150,6 +150,16 @@ export type CampaignTaskStatus = 'Pending' | 'In Progress' | 'Blocked' | 'Comple
 export type CampaignIssueStatus = 'Open' | 'Investigating' | 'Action Required' | 'Resolved' | 'Closed';
 export type CampaignIssueSeverity = 'Low' | 'Medium' | 'High' | 'Critical';
 
+export type CampaignImpressionStatus = 'Not Started' | 'On Track' | 'At Risk' | 'Behind' | 'Achieved' | 'Exceeded' | 'Missed' | 'Paused';
+
+export interface CampaignImpressionTarget {
+  id: string;
+  campaignId: string;
+  targetImpressions: number;
+  actualImpressions: number;
+  lastReportedAt: string;
+}
+
 export interface CampaignTask {
   id: string;
   campaignId: string;
