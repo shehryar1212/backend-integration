@@ -30,7 +30,7 @@ const buttonClass = 'rounded-md border border-slate-300 bg-white px-3 py-1.5 tex
 
 export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, contentAssets, canWrite }) => {
   const [workflow, setWorkflow] = useState<CreatorWorkflowBundle>({
-    assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [],
+    assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [], clientReviewRequests: [], tasks: [],
   });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
