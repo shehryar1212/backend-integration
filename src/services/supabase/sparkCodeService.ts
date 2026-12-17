@@ -2,9 +2,8 @@ import { supabase } from '../../lib/supabaseClient';
 import { getCurrentOrganization } from './workspaceService';
 import { SparkCode, SparkCodeStatus } from '../../types/domain';
 
-type SparkCodeInput = Omit<SparkCode, 'id' | 'createdAt' | 'updatedAt'>;
+type SparkCodeInput = Omit<SparkCode, 'id' | 'createdAt' | 'updatedAt' | 'status'>;
 
-const SPARK_CODE_STATUSES: SparkCodeStatus[] = ['Active', 'Expired', 'Revoked'];
 
 function mapSparkCodeRow(row: any): SparkCode {
   return {
@@ -15,7 +14,7 @@ function mapSparkCodeRow(row: any): SparkCode {
     startDate: row.start_date,
     expirationDate: row.expiration_date,
     durationDays: row.duration_days,
-    status: row.status,
+    status: row.status === 'Revoked' ? 'Revoked' : row.expiration_date < new Date().toISOString().slice(0, 10) ? 'Expired' : row.start_date > new Date().toISOString().slice(0, 10) ? 'Upcoming' : 'Active',
     notes: row.notes ?? '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -38,9 +37,6 @@ function validateSparkCode(input: SparkCodeInput): void {
   }
   if (!Number.isInteger(input.durationDays) || input.durationDays <= 0) {
     throw new Error('Duration must be a positive whole number of days.');
-  }
-  if (!SPARK_CODE_STATUSES.includes(input.status)) {
-    throw new Error('Choose a valid Spark Code status.');
   }
 }
 
@@ -141,7 +137,6 @@ export async function updateSparkCodeRecord(
     startDate: patch.startDate ?? current.startDate,
     expirationDate: patch.expirationDate ?? current.expirationDate,
     durationDays: patch.durationDays ?? current.durationDays,
-    status: patch.status ?? current.status,
     notes: patch.notes ?? current.notes,
   };
   validateSparkCode(updated);
@@ -170,6 +165,21 @@ export async function updateSparkCodeRecord(
 
   if (error) throw error;
   if (!data) throw new Error('Spark Code could not be updated or you do not have permission.');
+  return mapSparkCodeRow(data);
+}
+
+export async function revokeSparkCodeRecord(id: string): Promise<SparkCode> {
+  const { organizationId } = await getCurrentOrganization();
+  const { data, error } = await supabase
+    .from('spark_codes')
+    .update({ status: 'Revoked' })
+    .eq('id', id)
+    .eq('organization_id', organizationId)
+    .neq('status', 'Revoked')
+    .select('*')
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('Spark Code is already revoked or could not be found.');
   return mapSparkCodeRow(data);
 }
 
