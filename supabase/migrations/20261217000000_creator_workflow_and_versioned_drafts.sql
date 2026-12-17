@@ -537,5 +537,94 @@ $function$;
 revoke all on function public.respond_to_client_draft_review_request(text,text,text) from public, anon, authenticated;
 grant execute on function public.respond_to_client_draft_review_request(text,text,text) to service_role;
 
+
+create table public.creator_assignment_invites (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  assignment_id uuid not null,
+  token_hash text not null unique,
+  status text not null default 'pending',
+  created_by uuid not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  responded_at timestamptz,
+  response_note text,
+  constraint creator_assignment_invites_status_check
+    check (status in ('pending','accepted','declined','expired','revoked')),
+  constraint creator_assignment_invites_expiry_check check (expires_at > created_at),
+  constraint creator_assignment_invites_assignment_org_fkey
+    foreign key (organization_id, assignment_id)
+    references public.campaign_creator_assignments(organization_id, id) on delete cascade
+);
+
+create index creator_assignment_invites_org_created_idx
+  on public.creator_assignment_invites(organization_id, created_at desc);
+create index creator_assignment_invites_pending_expiry_idx
+  on public.creator_assignment_invites(expires_at) where status = 'pending';
+
+alter table public.creator_assignment_invites enable row level security;
+create policy creator_assignment_invites_workspace_read
+  on public.creator_assignment_invites for select to authenticated
+  using (public.is_org_member(organization_id) is true);
+grant select on public.creator_assignment_invites to authenticated;
+revoke all on public.creator_assignment_invites from public, anon;
+revoke insert, update, delete on public.creator_assignment_invites from authenticated;
+
+create or replace function public.respond_to_creator_assignment_invite(
+  p_token_hash text,
+  p_decision text,
+  p_note text default null
+)
+returns jsonb
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_invite public.creator_assignment_invites%rowtype;
+  v_next_status text;
+begin
+  if p_token_hash is null or length(p_token_hash) <> 64 then
+    raise exception 'This creator invitation link is invalid or unavailable.';
+  end if;
+  if p_decision not in ('accepted','declined') then
+    raise exception 'Choose accept or decline.';
+  end if;
+  if length(coalesce(p_note,'')) > 2000 then
+    raise exception 'The note must be 2,000 characters or fewer.';
+  end if;
+
+  select * into v_invite
+    from public.creator_assignment_invites
+   where token_hash = p_token_hash
+   for update;
+
+  if v_invite.id is null or v_invite.status <> 'pending' or v_invite.expires_at <= now() then
+    raise exception 'This creator invitation is invalid, expired, or already answered.';
+  end if;
+
+  v_next_status := case p_decision when 'accepted' then 'Accepted' else 'Declined' end;
+  update public.campaign_creator_assignments
+     set status = v_next_status
+   where organization_id = v_invite.organization_id
+     and id = v_invite.assignment_id
+     and status = 'Pending Response';
+
+  if not found then
+    raise exception 'This assignment is no longer awaiting a creator response.';
+  end if;
+
+  update public.creator_assignment_invites
+     set status = p_decision,
+         responded_at = now(),
+         response_note = nullif(btrim(p_note),'')
+   where id = v_invite.id;
+
+  return jsonb_build_object('status', p_decision, 'responded_at', now());
+end;
+$function$;
+
+revoke all on function public.respond_to_creator_assignment_invite(text,text,text) from public, anon, authenticated;
+grant execute on function public.respond_to_creator_assignment_invite(text,text,text) to service_role;
+
 notify pgrst, 'reload schema';
 commit;
