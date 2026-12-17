@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { CreatorWorkflowPanel } from './CreatorWorkflowPanel';
 import { ArrowLeft, Edit2, Mail, Plus, Search, Trash2, Users } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { Country, Creator, Platform } from '../../../types/domain';
@@ -60,7 +61,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 export const CreatorsPage: React.FC = () => {
-  const { state, addCreator, updateCreator, deleteCreator } = useWorkspace();
+  const { state, addCreator, updateCreator, deleteCreator, canWrite } = useWorkspace();
   const [search, setSearch] = useState('');
   const [countryFilter, setCountryFilter] = useState<string>('ALL');
   const [platformFilter, setPlatformFilter] = useState<string>('ALL');
@@ -348,6 +349,8 @@ export const CreatorsPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        <CreatorWorkflowPanel creator={selectedCreator} campaigns={state.campaigns} canWrite={canWrite} />
 
         {/* Permission History Table */}
         <div className="rounded-lg border border-slate-200 bg-white">
