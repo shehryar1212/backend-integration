@@ -1,0 +1,2 @@
+[functions.client-draft-review]
+verify_jwt = false
