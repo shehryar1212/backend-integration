@@ -199,12 +199,12 @@ export const CampaignsPage: React.FC = () => {
   ]);
 
   function getEffectiveCampaignStatus(campaign: Campaign): Campaign['status'] {
-  const today = new Date().toISOString().slice(0, 10);
-  if (campaign.status === 'Paused') return 'Paused';
-  if (campaign.endDate < today) return 'Completed';
-  if (campaign.startDate > today) return campaign.status === 'Draft' ? 'Draft' : 'Scheduled';
-  return 'Live';
-}
+    const today = new Date().toISOString().slice(0, 10);
+    if (campaign.status === 'Cancelled' || campaign.status === 'Archived' || campaign.status === 'Completed' || campaign.status === 'Paused' || campaign.status === 'Planning' || campaign.status === 'Awaiting Approval' || campaign.status === 'Draft') return campaign.status;
+    if (campaign.endDate < today) return 'Completed';
+    if (campaign.startDate > today) return 'Ready to Launch';
+    return 'Live';
+  }
 
 const activeCampaignReport = useMemo(
     () =>
@@ -499,11 +499,21 @@ const activeCampaignReport = useMemo(
     }
   };
 
-  const handleCampaignScheduleAction = async (campaign: Campaign, action: 'schedule' | 'pause' | 'resume') => {
-    const nextStatus = action === 'pause' ? 'Paused' : action === 'schedule' ? 'Scheduled' : 'Scheduled';
+  const handleCampaignWorkflowAction = async (campaign: Campaign, action: 'startPlanning' | 'submitForApproval' | 'approveForLaunch' | 'pause' | 'resume' | 'complete' | 'cancel' | 'archive') => {
+    const nextStatus = {
+      startPlanning: 'Planning',
+      submitForApproval: 'Awaiting Approval',
+      approveForLaunch: 'Ready to Launch',
+      pause: 'Paused',
+      resume: 'Ready to Launch',
+      complete: 'Completed',
+      cancel: 'Cancelled',
+      archive: 'Archived',
+    }[action] as Campaign['status'];
     try {
       await updateCampaign(campaign.id, { status: nextStatus });
-      setSuccessMessage(action === 'pause' ? 'Campaign paused.' : action === 'schedule' ? 'Campaign scheduled. Its status will update automatically when its start date arrives.' : 'Campaign resumed. Its status will follow the campaign dates.');
+      setSuccessMessage('Campaign workflow updated. Dates will control the automatic Live and Completed transitions.');
+      setDeleteError('');
     } catch (error) {
       setSuccessMessage('');
       setDeleteError(error instanceof Error ? error.message : 'Could not update campaign workflow.');
@@ -656,15 +666,14 @@ const activeCampaignReport = useMemo(
                   </p>
                 </div>
 
-                {activeCampaignReport.effectiveStatus === 'Draft' && (
-                  <button type="button" onClick={() => void handleCampaignScheduleAction(activeCampaignReport.campaign, 'schedule')} className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Schedule Campaign</button>
-                )}
-                {activeCampaignReport.effectiveStatus === 'Live' && (
-                  <button type="button" onClick={() => void handleCampaignScheduleAction(activeCampaignReport.campaign, 'pause')} className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100">Pause Campaign</button>
-                )}
-                {activeCampaignReport.effectiveStatus === 'Paused' && (
-                  <button type="button" onClick={() => void handleCampaignScheduleAction(activeCampaignReport.campaign, 'resume')} className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Resume Campaign</button>
-                )}
+                {activeCampaignReport.effectiveStatus === 'Draft' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'startPlanning')} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Start Planning</button>}
+                {activeCampaignReport.effectiveStatus === 'Planning' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'submitForApproval')} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Submit for Approval</button>}
+                {activeCampaignReport.effectiveStatus === 'Awaiting Approval' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'approveForLaunch')} className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Approve for Launch</button>}
+                {activeCampaignReport.effectiveStatus === 'Live' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'pause')} className="rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100">Pause Campaign</button>}
+                {activeCampaignReport.effectiveStatus === 'Paused' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'resume')} className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Resume Campaign</button>}
+                {['Live', 'Paused'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'complete')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Complete</button>}
+                {!['Completed', 'Cancelled', 'Archived'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'cancel')} className="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100">Cancel</button>}
+                {activeCampaignReport.effectiveStatus === 'Completed' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'archive')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Archive</button>}
                 <button
                   type="button"
                   onClick={handleGenerateReport}
