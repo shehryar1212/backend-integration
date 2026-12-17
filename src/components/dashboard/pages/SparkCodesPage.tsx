@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Edit2, ExternalLink, KeyRound, Plus, Search, Trash2 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
-import { SparkCode, SparkCodeStatus } from '../../../types/domain';
+import { SparkCode } from '../../../types/domain';
 import {
   createSparkCodeRecord,
   deleteSparkCodeRecord,
   listSparkCodesRecord,
   updateSparkCodeRecord,
+  revokeSparkCodeRecord,
 } from '../../../services/supabase/sparkCodeService';
 
 type FormState = {
@@ -16,7 +17,6 @@ type FormState = {
   startDate: string;
   expirationDate: string;
   durationDays: string;
-  status: SparkCodeStatus;
   notes: string;
 };
 
@@ -27,7 +27,6 @@ const emptyForm = (assetId = '', rightId = ''): FormState => ({
   startDate: new Date().toISOString().slice(0, 10),
   expirationDate: '',
   durationDays: '30',
-  status: 'Active',
   notes: '',
 });
 
@@ -118,7 +117,6 @@ export const SparkCodesPage: React.FC = () => {
       startDate: code.startDate,
       expirationDate: code.expirationDate,
       durationDays: String(code.durationDays),
-      status: code.status,
       notes: code.notes,
     });
     setFormError('');
@@ -157,6 +155,17 @@ export const SparkCodesPage: React.FC = () => {
       setFormError(getErrorMessage(error));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const revoke = async (code: SparkCode) => {
+    if (code.status === 'Revoked' || !window.confirm('Revoke this Spark Code authorization? This cannot be undone.')) return;
+    setPageError('');
+    try {
+      const updated = await revokeSparkCodeRecord(code.id);
+      setCodes((current) => current.map((item) => item.id === updated.id ? updated : item));
+    } catch (error) {
+      setPageError(getErrorMessage(error));
     }
   };
 
@@ -278,10 +287,8 @@ export const SparkCodesPage: React.FC = () => {
                 <div><label className="mb-1 block text-xs font-medium text-slate-700">Start date</label><input type="date" required value={form.startDate} onChange={(e) => setForm((current) => ({ ...current, startDate: e.target.value }))} className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs" /></div>
                 <div><label className="mb-1 block text-xs font-medium text-slate-700">Expiration date</label><input type="date" required value={form.expirationDate} onChange={(e) => setForm((current) => ({ ...current, expirationDate: e.target.value }))} className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs" /></div>
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div><label className="mb-1 block text-xs font-medium text-slate-700">Authorization duration (days)</label><input type="number" min="1" step="1" required value={form.durationDays} onChange={(e) => setForm((current) => ({ ...current, durationDays: e.target.value }))} className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs" /></div>
-                <div><label className="mb-1 block text-xs font-medium text-slate-700">Status</label><select value={form.status} onChange={(e) => setForm((current) => ({ ...current, status: e.target.value as SparkCodeStatus }))} className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs"><option>Active</option><option>Expired</option><option>Revoked</option></select></div>
-              </div>
+              <div><label className="mb-1 block text-xs font-medium text-slate-700">Authorization duration (days)</label><input type="number" min="1" step="1" required value={form.durationDays} onChange={(e) => setForm((current) => ({ ...current, durationDays: e.target.value }))} className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs" /></div>
+              <p className="text-[11px] text-slate-500">Status is calculated from the authorization dates. Revocation is recorded as a separate action.</p>
               <div><label className="mb-1 block text-xs font-medium text-slate-700">Notes</label><textarea rows={3} value={form.notes} onChange={(e) => setForm((current) => ({ ...current, notes: e.target.value }))} className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs" placeholder="Optional internal notes" /></div>
               {formError && <p role="alert" className="text-xs text-red-600">{formError}</p>}
               <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
