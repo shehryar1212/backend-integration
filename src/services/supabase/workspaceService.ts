@@ -32,11 +32,8 @@ import {
 } from '../../utils/rightsEngine';
 
 const CAMPAIGN_STATUSES: CampaignStatus[] = [
-  'Draft',
-  'Scheduled',
-  'Live',
-  'Paused',
-  'Completed',
+  'Draft', 'Planning', 'Awaiting Approval', 'Ready to Launch', 'Scheduled',
+  'Live', 'Paused', 'Completed', 'Cancelled', 'Archived',
 ];
 const DOCUMENTS_BUCKET = 'creator-rights-documents';
 const DOCUMENT_URL_TTL_SECONDS = 300;
