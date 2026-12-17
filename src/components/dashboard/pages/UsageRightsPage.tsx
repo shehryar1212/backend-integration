@@ -907,11 +907,11 @@ export const UsageRightsPage: React.FC = () => {
                 <label className="mb-1 block font-medium text-slate-700">Content Asset *</label>
                 <select required value={form.contentAssetId} onChange={(e) => setForm({ ...form, contentAssetId: e.target.value })} className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none">
                   <option value="">Select a content asset</option>
-                  {state.contentAssets.filter((asset) => asset.creatorId === form.creatorId && asset.clientId === form.clientId).map((asset) => (
+                  {state.contentAssets.filter((asset) => asset.creatorId === form.creatorId && (!asset.clientId || asset.clientId === form.clientId)).map((asset) => (
                     <option key={asset.id} value={asset.id}>{asset.title}</option>
                   ))}
                 </select>
-                {form.creatorId && form.clientId && !state.contentAssets.some((asset) => asset.creatorId === form.creatorId && asset.clientId === form.clientId) && (
+                {form.creatorId && form.clientId && !state.contentAssets.some((asset) => asset.creatorId === form.creatorId && (!asset.clientId || asset.clientId === form.clientId)) && (
                   <p className="mt-2 text-amber-700">No content assets are linked to this creator and client yet. Add or update an asset in Content Library first.</p>
                 )}
               </div>
