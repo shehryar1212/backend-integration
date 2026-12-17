@@ -41,6 +41,8 @@ const mapContract = (row: any): CreatorContract => ({
   sentAt: row.sent_at,
   viewedAt: row.viewed_at,
   signedAt: row.signed_at,
+  signedByName: row.signed_by_name,
+  responseNote: row.response_note,
   expiresAt: row.expires_at,
   createdAt: row.created_at,
 });
