@@ -215,6 +215,126 @@ create trigger draft_review_decisions_immutable
 before update or delete on public.draft_review_decisions
 for each row execute function public.prevent_immutable_workflow_record_mutation();
 
+-- Submission and review records are the events that advance deliverable status.
+-- The client never supplies a status value for these transitions.
+create or replace function public.sync_deliverable_after_draft_submission()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_status text;
+begin
+  select status into v_status
+    from public.creator_deliverables
+   where organization_id = new.organization_id and id = new.deliverable_id
+   for update;
+
+  if v_status = 'Rejected' then
+    update public.creator_deliverables
+       set status = 'In Progress'
+     where organization_id = new.organization_id and id = new.deliverable_id;
+    v_status := 'In Progress';
+  end if;
+
+  if v_status not in ('In Progress','Changes Requested') then
+    raise exception 'A draft can only be submitted while work is in progress or changes are requested.';
+  end if;
+
+  update public.creator_deliverables
+     set status = 'Draft Submitted'
+   where organization_id = new.organization_id and id = new.deliverable_id;
+  return new;
+end;
+$function$;
+
+create trigger creator_draft_submission_advances_deliverable
+after insert on public.creator_draft_versions
+for each row execute function public.sync_deliverable_after_draft_submission();
+
+create or replace function public.sync_deliverable_after_draft_review()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_deliverable_id uuid;
+  v_status text;
+  v_latest_version_id uuid;
+  v_next_status text;
+begin
+  select dv.deliverable_id into v_deliverable_id
+    from public.creator_draft_versions dv
+   where dv.organization_id = new.organization_id and dv.id = new.draft_version_id;
+
+  if v_deliverable_id is null then
+    raise exception 'Draft version not found.';
+  end if;
+
+  select dv.id into v_latest_version_id
+    from public.creator_draft_versions dv
+   where dv.organization_id = new.organization_id
+     and dv.deliverable_id = v_deliverable_id
+   order by dv.version_number desc
+   limit 1;
+
+  if v_latest_version_id <> new.draft_version_id then
+    raise exception 'Only the latest draft version can be reviewed.';
+  end if;
+
+  select status into v_status
+    from public.creator_deliverables
+   where organization_id = new.organization_id and id = v_deliverable_id
+   for update;
+
+  if new.review_stage = 'Agency' then
+    if v_status <> 'Draft Submitted' then
+      raise exception 'Agency review can only be recorded for a newly submitted draft.';
+    end if;
+    update public.creator_deliverables
+       set status = 'Under Review'
+     where organization_id = new.organization_id and id = v_deliverable_id;
+    v_next_status := case new.decision
+      when 'Approved for Client Review' then 'Awaiting Client Review'
+      when 'Changes Requested' then 'Changes Requested'
+      when 'Rejected' then 'Rejected'
+      else null end;
+  else
+    if v_status <> 'Awaiting Client Review' then
+      raise exception 'Client review requires agency approval of this exact draft version.';
+    end if;
+    if not exists (
+      select 1 from public.draft_review_decisions prior
+       where prior.organization_id = new.organization_id
+         and prior.draft_version_id = new.draft_version_id
+         and prior.review_stage = 'Agency'
+         and prior.decision = 'Approved for Client Review'
+    ) then
+      raise exception 'Agency approval is required before client review.';
+    end if;
+    v_next_status := case new.decision
+      when 'Approved' then 'Approved'
+      when 'Changes Requested' then 'Changes Requested'
+      when 'Rejected' then 'Rejected'
+      else null end;
+  end if;
+
+  if v_next_status is null then
+    raise exception 'Invalid review decision for this stage.';
+  end if;
+
+  update public.creator_deliverables
+     set status = v_next_status
+   where organization_id = new.organization_id and id = v_deliverable_id;
+  return new;
+end;
+$function$;
+
+create trigger draft_review_decision_advances_deliverable
+after insert on public.draft_review_decisions
+for each row execute function public.sync_deliverable_after_draft_review();
+
+
 -- Workspace members may read workflow records. Writes are limited to users
 -- with workspace write permission. Database triggers enforce valid transitions.
 do $policies$
