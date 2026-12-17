@@ -40,6 +40,7 @@ create table public.creator_contracts (
   sent_at timestamptz,
   viewed_at timestamptz,
   signed_at timestamptz,
+  signed_by_name text,
   expires_at timestamptz,
   response_note text,
   created_by uuid not null default auth.uid(),
@@ -625,6 +626,104 @@ $function$;
 
 revoke all on function public.respond_to_creator_assignment_invite(text,text,text) from public, anon, authenticated;
 grant execute on function public.respond_to_creator_assignment_invite(text,text,text) to service_role;
+
+
+create table public.creator_contract_signing_requests (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  contract_id uuid not null,
+  token_hash text not null unique,
+  status text not null default 'pending',
+  created_by uuid not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  responded_at timestamptz,
+  signer_name text,
+  response_note text,
+  constraint creator_contract_signing_requests_status_check
+    check (status in ('pending','signed','rejected','expired','revoked')),
+  constraint creator_contract_signing_requests_expiry_check check (expires_at > created_at),
+  constraint creator_contract_signing_requests_contract_org_fkey
+    foreign key (organization_id, contract_id)
+    references public.creator_contracts(organization_id, id) on delete cascade
+);
+
+create index creator_contract_signing_requests_org_created_idx
+  on public.creator_contract_signing_requests(organization_id, created_at desc);
+create index creator_contract_signing_requests_pending_expiry_idx
+  on public.creator_contract_signing_requests(expires_at) where status = 'pending';
+
+alter table public.creator_contract_signing_requests enable row level security;
+create policy creator_contract_signing_requests_workspace_read
+  on public.creator_contract_signing_requests for select to authenticated
+  using (public.is_org_member(organization_id) is true);
+grant select on public.creator_contract_signing_requests to authenticated;
+revoke all on public.creator_contract_signing_requests from public, anon;
+revoke insert, update, delete on public.creator_contract_signing_requests from authenticated;
+
+create or replace function public.respond_to_creator_contract_request(
+  p_token_hash text,
+  p_decision text,
+  p_signer_name text default null,
+  p_note text default null
+)
+returns jsonb
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_request public.creator_contract_signing_requests%rowtype;
+  v_next_status text;
+begin
+  if p_token_hash is null or length(p_token_hash) <> 64 then
+    raise exception 'This contract link is invalid or unavailable.';
+  end if;
+  if p_decision not in ('signed','rejected') then
+    raise exception 'Choose sign or reject.';
+  end if;
+  if p_decision = 'signed' and length(btrim(coalesce(p_signer_name,''))) < 2 then
+    raise exception 'Enter your full name to record the acknowledgement.';
+  end if;
+  if length(coalesce(p_note,'')) > 2000 then
+    raise exception 'The note must be 2,000 characters or fewer.';
+  end if;
+
+  select * into v_request
+    from public.creator_contract_signing_requests
+   where token_hash = p_token_hash
+   for update;
+
+  if v_request.id is null or v_request.status <> 'pending' or v_request.expires_at <= now() then
+    raise exception 'This contract link is invalid, expired, or already answered.';
+  end if;
+
+  v_next_status := case p_decision when 'signed' then 'Signed' else 'Rejected' end;
+  update public.creator_contracts
+     set status = v_next_status,
+         signed_at = case when p_decision = 'signed' then now() else signed_at end,
+         signed_by_name = case when p_decision = 'signed' then btrim(p_signer_name) else signed_by_name end,
+         response_note = nullif(btrim(p_note),'')
+   where organization_id = v_request.organization_id
+     and id = v_request.contract_id
+     and status = 'Pending Signature';
+
+  if not found then
+    raise exception 'This contract is no longer awaiting a creator response.';
+  end if;
+
+  update public.creator_contract_signing_requests
+     set status = p_decision,
+         responded_at = now(),
+         signer_name = case when p_decision = 'signed' then btrim(p_signer_name) else null end,
+         response_note = nullif(btrim(p_note),'')
+   where id = v_request.id;
+
+  return jsonb_build_object('status', p_decision, 'responded_at', now());
+end;
+$function$;
+
+revoke all on function public.respond_to_creator_contract_request(text,text,text,text) from public, anon, authenticated;
+grant execute on function public.respond_to_creator_contract_request(text,text,text,text) to service_role;
 
 notify pgrst, 'reload schema';
 commit;
