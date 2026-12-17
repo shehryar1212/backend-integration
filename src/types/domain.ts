@@ -115,7 +115,7 @@ export interface UsageRight {
   documentName: string;
   permissionEvidence: string;
   internalNotes: string;
-  manualStatus: PermissionStatus | '';
+  manualStatus?: PermissionStatus | '';
   updatedAt: string;
 }
 
