@@ -198,6 +198,7 @@ export const UsageRightsPage: React.FC = () => {
   };
 
   const [form, setForm] = useState<RightFormState>(buildDefaultForm);
+  const [formStep, setFormStep] = useState(0);
 
   const enrichedRights = useMemo(() => {
     const windowDays = state.settings.expiringSoonWindowDays;
@@ -248,6 +249,7 @@ export const UsageRightsPage: React.FC = () => {
   }, [enrichedRights, search, statusFilter, clientFilter, usageFilter]);
 
   const openAddModal = () => {
+    setFormStep(0);
     setEditingRight(null);
     setForm(buildDefaultForm());
     setFormError('');
@@ -255,6 +257,7 @@ export const UsageRightsPage: React.FC = () => {
   };
 
   const openEditModal = (right: UsageRight) => {
+    setFormStep(0);
     setEditingRight(right);
     setForm({
       creatorId: right.creatorId,
@@ -843,305 +846,218 @@ export const UsageRightsPage: React.FC = () => {
         subtitle="Permissions are recorded per content asset with mandatory validity dates"
         maxWidthClass="max-w-2xl"
       >
-        <form onSubmit={handleSave} noValidate className="space-y-4 text-xs">
+        <form onSubmit={handleSave} noValidate className="space-y-5 text-xs">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-semibold text-slate-900">Step {formStep + 1} of 5</p>
+              <p className="text-slate-500">{['Creator & Client', 'Content Asset', 'Usage Scope', 'License Period', 'Evidence & Review'][formStep]}</p>
+            </div>
+            <div className="flex gap-1.5" aria-label="Form progress">
+              {[0, 1, 2, 3, 4].map((step) => (
+                <div key={step} className={\`h-1.5 flex-1 rounded-full \${step <= formStep ? 'bg-indigo-600' : 'bg-slate-200'}\`} />
+              ))}
+            </div>
+          </div>
+
           {formError && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+            <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
               {formError}
             </div>
           )}
 
-          {dateWillForceExpired && (
+          {dateWillForceExpired && formStep === 3 && (
             <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                Expiration date is prior to today ({formatDisplayDate(today)}). This
-                permission will be displayed as <strong>Expired</strong> and blocked from campaign
-                clearance.
+                Expiration date is prior to today ({formatDisplayDate(today)}). This permission will be displayed as <strong>Expired</strong> and blocked from campaign clearance.
               </span>
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <label className="block font-medium text-slate-700 mb-1">Content Asset *</label>
-              <select
-                required
-                value={form.contentAssetId}
-                onChange={(e) => handleAssetChange(e.target.value)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-              >
-                <option value="">Select a content asset</option>
-                {state.contentAssets.map((asset) => (
-                  <option key={asset.id} value={asset.id}>
-                    {asset.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Status Override</label>
-              <select
-                value={form.manualStatus}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    manualStatus: e.target.value as PermissionStatus | '',
-                  })
-                }
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-              >
-                <option value="">Select status</option>
-                {MANUAL_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Creator *</label>
-              <select
-                required
-                value={form.creatorId}
-                onChange={(e) => setForm({ ...form, creatorId: e.target.value })}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-              >
-                <option value="">Select a creator</option>
-                {state.creators.map((cr) => (
-                  <option key={cr.id} value={cr.id}>
-                    {cr.fullName}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Brand / Client *</label>
-              <select
-                required
-                value={form.clientId}
-                onChange={(e) => setForm({ ...form, clientId: e.target.value })}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-              >
-                <option value="">Select a client</option>
-                {state.clients.map((cl) => (
-                  <option key={cl.id} value={cl.id}>
-                    {cl.brandName}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Permission Type</label>
-              <input
-                type="text"
-                required
-                value={form.permissionType}
-                onChange={(e) => setForm({ ...form, permissionType: e.target.value })}
-                placeholder="e.g., Paid Social & Whitelisting License"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">
-                Geographic Territory
-              </label>
-              <select
-                required
-                value={form.territory}
-                onChange={(e) =>
-                  setForm({ ...form, territory: e.target.value as Territory | '' })
-                }
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-              >
-                <option value="">Select a territory</option>
-                {TERRITORIES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block font-medium text-slate-700 mb-1.5">
-                Allowed Platforms *
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {PLATFORMS.map((platform) => {
-                  const active = form.allowedPlatforms.includes(platform);
-                  return (
-                    <button
-                      key={platform}
-                      type="button"
-                      onClick={() => togglePlatform(platform)}
-                      className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
-                        active
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-800'
-                          : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      {platform}
-                    </button>
-                  );
-                })}
+          {formStep === 0 && (
+            <section className="space-y-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">Who is this permission for?</h3>
+                <p className="mt-1 text-slate-500">Choose the creator and the brand client before selecting an asset.</p>
               </div>
-            </div>
-
-            <div>
-              <label className="block font-medium text-slate-700 mb-1.5">Usage Type *</label>
-              <div className="flex flex-wrap gap-1.5">
-                {USAGE_TYPES.map((usage) => {
-                  const active = form.usageTypes.includes(usage);
-                  return (
-                    <button
-                      key={usage}
-                      type="button"
-                      onClick={() => toggleUsageType(usage)}
-                      className={`rounded border px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
-                        active
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-800'
-                          : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      {usage}
-                    </button>
-                  );
-                })}
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Creator *</label>
+                <select required value={form.creatorId} onChange={(e) => setForm({ ...form, creatorId: e.target.value, contentAssetId: '' })} className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none">
+                  <option value="">Select a creator</option>
+                  {state.creators.map((creator) => <option key={creator.id} value={creator.id}>{creator.fullName}</option>)}
+                </select>
               </div>
-            </div>
-          </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Brand / Client *</label>
+                <select required value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value, contentAssetId: '' })} className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none">
+                  <option value="">Select a client</option>
+                  {state.clients.map((client) => <option key={client.id} value={client.id}>{client.brandName}</option>)}
+                </select>
+              </div>
+            </section>
+          )}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Start Date *</label>
-              <input
-                type="date"
-                required
-                value={form.startDate}
-                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Expiration Date *</label>
-              <input
-                type="date"
-                required
-                value={form.expirationDate}
-                onChange={(e) => setForm({ ...form, expirationDate: e.target.value })}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none"
-              />
-            </div>
-          </div>
+          {formStep === 1 && (
+            <section className="space-y-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">Select the content asset</h3>
+                <p className="mt-1 text-slate-500">Only assets assigned to the selected creator and client are shown.</p>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Content Asset *</label>
+                <select required value={form.contentAssetId} onChange={(e) => setForm({ ...form, contentAssetId: e.target.value })} className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none">
+                  <option value="">Select a content asset</option>
+                  {state.contentAssets.filter((asset) => asset.creatorId === form.creatorId && (!asset.clientId || asset.clientId === form.clientId)).map((asset) => (
+                    <option key={asset.id} value={asset.id}>{asset.title}</option>
+                  ))}
+                </select>
+                {form.creatorId && form.clientId && !state.contentAssets.some((asset) => asset.creatorId === form.creatorId && (!asset.clientId || asset.clientId === form.clientId)) && (
+                  <p className="mt-2 text-amber-700">No content assets are linked to this creator and client yet. Add or update an asset in Content Library first.</p>
+                )}
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Permission Type *</label>
+                <input type="text" required value={form.permissionType} onChange={(e) => setForm({ ...form, permissionType: e.target.value })} placeholder="e.g., Paid Social & Whitelisting License" className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none" />
+              </div>
+            </section>
+          )}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Exclusivity Terms</label>
-              <input
-                type="text"
-                value={form.exclusivityTerms}
-                onChange={(e) => setForm({ ...form, exclusivityTerms: e.target.value })}
-                placeholder="e.g., 60-day category exclusivity"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-              />
+          {formStep === 2 && (
+            <section className="space-y-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">Define the usage scope</h3>
+                <p className="mt-1 text-slate-500">Record where and how the client is permitted to use this content.</p>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Geographic Territory *</label>
+                <select required value={form.territory} onChange={(e) => setForm({ ...form, territory: e.target.value as Territory | '' })} className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none">
+                  <option value="">Select a territory</option>
+                  {TERRITORIES.map((territory) => <option key={territory} value={territory}>{territory}</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block font-medium text-slate-700">Allowed Platforms *</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PLATFORMS.map((platform) => {
+                      const active = form.allowedPlatforms.includes(platform);
+                      return <button key={platform} type="button" onClick={() => togglePlatform(platform)} className={\`rounded border px-2.5 py-1 text-xs font-medium \${active ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}\`}>{platform}</button>;
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1.5 block font-medium text-slate-700">Usage Type *</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {USAGE_TYPES.map((usage) => {
+                      const active = form.usageTypes.includes(usage);
+                      return <button key={usage} type="button" onClick={() => toggleUsageType(usage)} className={\`rounded border px-2.5 py-1 text-xs font-medium capitalize \${active ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}\`}>{usage}</button>;
+                    })}
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Exclusivity Terms</label>
+                <input type="text" value={form.exclusivityTerms} onChange={(e) => setForm({ ...form, exclusivityTerms: e.target.value })} placeholder="e.g., 60-day category exclusivity" className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none" />
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Usage Restrictions</label>
+                <textarea rows={2} value={form.usageRestrictions} onChange={(e) => setForm({ ...form, usageRestrictions: e.target.value })} placeholder="e.g., No print or OOH; no AI voice edits" className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none" />
+              </div>
+            </section>
+          )}
+
+          {formStep === 3 && (
+            <section className="space-y-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">Set the license period</h3>
+                <p className="mt-1 text-slate-500">Set when the recorded permission starts and expires.</p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-medium text-slate-700">Start Date *</label>
+                  <input type="date" required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-700">Expiration Date *</label>
+                  <input type="date" required value={form.expirationDate} onChange={(e) => setForm({ ...form, expirationDate: e.target.value })} className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none" />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Status Override</label>
+                <select value={form.manualStatus} onChange={(e) => setForm({ ...form, manualStatus: e.target.value as PermissionStatus | '' })} className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none">
+                  <option value="">Select status</option>
+                  {MANUAL_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+                </select>
+              </div>
+            </section>
+          )}
+
+          {formStep === 4 && (
+            <section className="space-y-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">Evidence and final review</h3>
+                <p className="mt-1 text-slate-500">Add the reference your team uses to locate the permission evidence.</p>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Linked Contract / Document</label>
+                <select value={form.documentId} onChange={(e) => handleDocumentSelect(e.target.value)} className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none">
+                  <option value="">Custom / Manual Reference</option>
+                  {state.documents.map((doc) => <option key={doc.id} value={doc.id}>{doc.title} · {doc.fileName}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Document Reference Name</label>
+                <input type="text" value={form.documentName} onChange={(e) => setForm({ ...form, documentName: e.target.value })} placeholder="Signed_SOW_2026.pdf" className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none" />
+              </div>
+              <p className="text-[11px] text-amber-800">Linked document entries are metadata references only. This app does not upload or verify files.</p>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Permission Evidence or Link a Document *</label>
+                <input type="text" required value={form.permissionEvidence} onChange={(e) => setForm({ ...form, permissionEvidence: e.target.value })} placeholder="e.g., Countersigned DocuSign #DS-9921 or Creator Email Approval" className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none" />
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700">Internal Notes</label>
+                <textarea rows={2} value={form.internalNotes} onChange={(e) => setForm({ ...form, internalNotes: e.target.value })} placeholder="Account manager notes, renewal pricing, or ad buying instructions..." className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none" />
+              </div>
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <h4 className="font-semibold text-slate-900">Permission summary</h4>
+                <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div><dt className="text-slate-500">Creator</dt><dd className="font-medium text-slate-900">{state.creators.find((item) => item.id === form.creatorId)?.fullName || 'Not selected'}</dd></div>
+                  <div><dt className="text-slate-500">Client</dt><dd className="font-medium text-slate-900">{state.clients.find((item) => item.id === form.clientId)?.brandName || 'Not selected'}</dd></div>
+                  <div><dt className="text-slate-500">Content Asset</dt><dd className="font-medium text-slate-900">{state.contentAssets.find((item) => item.id === form.contentAssetId)?.title || 'Not selected'}</dd></div>
+                  <div><dt className="text-slate-500">Permission Type</dt><dd className="font-medium text-slate-900">{form.permissionType || 'Not specified'}</dd></div>
+                  <div><dt className="text-slate-500">Platforms</dt><dd className="font-medium text-slate-900">{form.allowedPlatforms.join(', ') || 'None selected'}</dd></div>
+                  <div><dt className="text-slate-500">Usage</dt><dd className="font-medium text-slate-900">{form.usageTypes.join(', ') || 'None selected'}</dd></div>
+                  <div><dt className="text-slate-500">Territory</dt><dd className="font-medium text-slate-900">{form.territory || 'Not selected'}</dd></div>
+                  <div><dt className="text-slate-500">License Period</dt><dd className="font-medium text-slate-900">{form.startDate} to {form.expirationDate}</dd></div>
+                </dl>
+              </div>
+            </section>
+          )}
+
+          <div className="flex items-center justify-between gap-2 border-t border-slate-200 pt-4">
+            <button type="button" disabled={formStep === 0 || isSaving} onClick={() => { setFormError(''); setFormStep((step) => Math.max(0, step - 1)); }} className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40">Back</button>
+            <div className="flex gap-2">
+              <button type="button" disabled={isSaving} onClick={() => setModalOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+              {formStep < 4 ? (
+                <button type="button" onClick={() => {
+                  setFormError('');
+                  if (formStep === 0 && (!form.creatorId || !form.clientId)) { setFormError('Select a creator and client to continue.'); return; }
+                  if (formStep === 1) {
+                    const asset = state.contentAssets.find((item) => item.id === form.contentAssetId);
+                    if (!asset || asset.creatorId !== form.creatorId || asset.clientId !== form.clientId) { setFormError('Select a content asset linked to the chosen creator and client.'); return; }
+                    if (!form.permissionType.trim()) { setFormError('Enter a permission type to continue.'); return; }
+                  }
+                  if (formStep === 2 && (!form.territory || form.allowedPlatforms.length === 0 || form.usageTypes.length === 0)) { setFormError('Select a territory, at least one platform, and at least one usage type.'); return; }
+                  if (formStep === 3 && (!isValidISODate(form.startDate) || !isValidISODate(form.expirationDate))) { setFormError('Enter valid start and expiration dates.'); return; }
+                  setFormStep((step) => Math.min(4, step + 1));
+                }} className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700">Continue</button>
+              ) : (
+                <button type="submit" disabled={isSaving} className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
+                  {isSaving && <Loader2 className="mr-1.5 inline h-3.5 w-3.5 animate-spin" />}
+                  {isSaving ? 'Saving…' : editingRight ? 'Save Usage Right' : 'Create Usage Right'}
+                </button>
+              )}
             </div>
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Usage Restrictions</label>
-              <input
-                type="text"
-                value={form.usageRestrictions}
-                onChange={(e) => setForm({ ...form, usageRestrictions: e.target.value })}
-                placeholder="e.g., No print or OOH; no AI voice edits"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">
-                Linked Contract / Document
-              </label>
-              <select
-                value={form.documentId}
-                onChange={(e) => handleDocumentSelect(e.target.value)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-              >
-                <option value="">Custom / Manual Reference</option>
-                {state.documents.map((doc) => (
-                  <option key={doc.id} value={doc.id}>
-                    {doc.title} · {doc.fileName}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">
-                Document Reference Name (metadata only)
-              </label>
-              <input
-                type="text"
-                value={form.documentName}
-                onChange={(e) => setForm({ ...form, documentName: e.target.value })}
-                placeholder="Signed_SOW_2026.pdf"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <p className="text-[11px] text-amber-800">
-            Linked document entries are metadata references only. This app does not upload or verify files.
-          </p>
-
-          <div>
-            <label className="block font-medium text-slate-700 mb-1">
-              Permission Evidence or Link a Document *
-            </label>
-            <input
-              type="text"
-              value={form.permissionEvidence}
-              onChange={(e) => setForm({ ...form, permissionEvidence: e.target.value })}
-              placeholder="e.g., Countersigned DocuSign #DS-9921 or Creator Email Approval"
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block font-medium text-slate-700 mb-1">Internal Notes</label>
-            <textarea
-              rows={2}
-              value={form.internalNotes}
-              onChange={(e) => setForm({ ...form, internalNotes: e.target.value })}
-              placeholder="Account manager notes, renewal pricing, or ad buying instructions..."
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              disabled={isSaving}
-              onClick={() => setModalOpen(false)}
-              className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
-            >
-              {isSaving && <Loader2 className="mr-1.5 inline h-3.5 w-3.5 animate-spin" />}
-              {isSaving ? 'Saving…' : editingRight ? 'Save Usage Right' : 'Create Usage Right'}
-            </button>
           </div>
         </form>
       </Modal>
