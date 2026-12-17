@@ -45,10 +45,196 @@ Deno.serve(async (request) => {
     return response(500, { error: 'Client review service is not configured.' }, origin, appUrl);
   }
 
-  let body: { action?: string; token?: string; deliverableId?: string; draftVersionId?: string; decision?: string; note?: string };
+  let body: { action?: string; token?: string; deliverableId?: string; draftVersionId?: string; decision?: string; note?: string; clientId?: string; role?: 'Reviewer' | 'Viewer'; inviteId?: string };
   try { body = await request.json(); } catch { return response(400, { error: 'Invalid request body.' }, origin, appUrl); }
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+
+  if (body.action === 'send_portal_invite') {
+    const authorization = request.headers.get('authorization');
+    if (!authorization || !body.clientId || !['Reviewer','Viewer'].includes(body.role ?? '')) {
+      return response(400, { error: 'Sign in and choose a client and access role.' }, origin, appUrl);
+    }
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user) return response(401, { error: 'Your session is invalid.' }, origin, appUrl);
+    const { data: client, error: clientError } = await userClient.from('clients')
+      .select('id,organization_id,brand_name,contact_name,contact_email')
+      .eq('id', body.clientId).single();
+    if (clientError || !client) return response(404, { error: 'Client not found.' }, origin, appUrl);
+    const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: client.organization_id });
+    if (writable !== true) return response(403, { error: 'You do not have permission to invite client portal users.' }, origin, appUrl);
+    if (!client.contact_email) return response(400, { error: 'Add a contact email to this client before sending a portal invitation.' }, origin, appUrl);
+    const email = String(client.contact_email).trim().toLowerCase();
+    const { data: existing } = await admin.from('client_portal_invites').select('id')
+      .eq('organization_id', client.organization_id).eq('client_id', client.id).eq('email', email)
+      .in('status', ['Invited','Active']).maybeSingle();
+    if (existing) return response(409, { error: 'This client contact already has an active portal invitation.' }, origin, appUrl);
+
+    const token = makeToken();
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: invite, error: inviteError } = await admin.from('client_portal_invites').insert({
+      organization_id: client.organization_id,
+      client_id: client.id,
+      email,
+      role: body.role,
+      token_hash: await sha256Hex(token),
+      invited_by: userData.user.id,
+      expires_at: expiresAt,
+    }).select('id').single();
+    if (inviteError || !invite) return response(500, { error: 'Could not create the client portal invitation.' }, origin, appUrl);
+
+    const mailKey = Deno.env.get('BREVO_API_KEY');
+    const senderEmail = Deno.env.get('BREVO_SENDER_EMAIL');
+    const senderName = Deno.env.get('BREVO_SENDER_NAME') || 'Creator Rights Manager';
+    if (!mailKey || !senderEmail) {
+      await admin.from('client_portal_invites').update({ status: 'Revoked', revoked_at: new Date().toISOString() }).eq('id', invite.id);
+      return response(500, { error: 'Email delivery is not configured.' }, origin, appUrl);
+    }
+    const link = `${appUrl}/client-portal?token=${encodeURIComponent(token)}`;
+    const html = `
+      <div style="font-family:Arial,sans-serif;color:#0f172a;max-width:600px;margin:0 auto;line-height:1.5">
+        <h2 style="font-size:22px">Client portal invitation</h2>
+        <p>Hello ${escapeHtml(client.contact_name || 'there')},</p>
+        <p>${escapeHtml(client.brand_name)} has invited you to its Creator Rights Manager client portal.</p>
+        <p>Your access role is <strong>${escapeHtml(body.role)}</strong>.</p>
+        <p><a href="${escapeHtml(link)}" style="background:#4f46e5;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">Open client portal</a></p>
+        <p style="font-size:12px;color:#64748b">Accept this invitation within seven days. Access can be revoked by the agency.</p>
+      </div>`;
+    const mail = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { accept: 'application/json', 'api-key': mailKey, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email, name: client.contact_name || client.brand_name }],
+        subject: `Client portal access: ${client.brand_name}`,
+        htmlContent: html,
+      }),
+    });
+    if (!mail.ok) {
+      const detail = await mail.text();
+      console.error('Client portal invitation email failed:', mail.status, detail.slice(0, 500));
+      await admin.from('client_portal_invites').update({ status: 'Revoked', revoked_at: new Date().toISOString() }).eq('id', invite.id);
+      return response(502, { error: 'The client portal invitation email could not be sent.' }, origin, appUrl);
+    }
+    return response(200, { sent: true, expiresAt }, origin, appUrl);
+  }
+
+  if (body.action === 'get_portal' || body.action === 'accept_portal' || body.action === 'review_via_portal') {
+    if (!body.token || body.token.length < 64 || body.token.length > 128) return response(400, { error: 'Invalid client portal token.' }, origin, appUrl);
+    const portalTokenHash = await sha256Hex(body.token);
+    const { data: invite } = await admin.from('client_portal_invites')
+      .select('id,organization_id,client_id,email,role,status,expires_at,accepted_at')
+      .eq('token_hash', portalTokenHash).maybeSingle();
+    if (!invite) return response(404, { error: 'This client portal link is invalid or unavailable.' }, origin, appUrl);
+
+    if (invite.status === 'Invited' && new Date(invite.expires_at).getTime() <= Date.now()) {
+      await admin.from('client_portal_invites').update({ status: 'Expired' }).eq('id', invite.id);
+      invite.status = 'Expired';
+    }
+
+    if (body.action === 'accept_portal') {
+      if (invite.status !== 'Invited') return response(409, { error: 'This client portal invitation is no longer available.' }, origin, appUrl);
+      const { error } = await admin.from('client_portal_invites').update({ status: 'Active', accepted_at: new Date().toISOString() })
+        .eq('id', invite.id).eq('status', 'Invited');
+      if (error) return response(409, { error: 'Could not activate this client portal invitation.' }, origin, appUrl);
+      invite.status = 'Active';
+      invite.accepted_at = new Date().toISOString();
+    }
+
+    if (invite.status !== 'Active') {
+      return response(200, { portal: { status: invite.status, role: invite.role, email: invite.email } }, origin, appUrl);
+    }
+
+    if (body.action === 'review_via_portal') {
+      if (invite.role !== 'Reviewer') return response(403, { error: 'Viewer access cannot approve or reject drafts.' }, origin, appUrl);
+      if (!body.draftVersionId || !['approved','changes_requested','rejected'].includes(body.decision ?? '')) {
+        return response(400, { error: 'A draft version and decision are required.' }, origin, appUrl);
+      }
+      const { data: pendingRequest } = await admin.from('client_draft_review_requests')
+        .select('token_hash').eq('organization_id', invite.organization_id).eq('client_id', invite.client_id)
+        .eq('draft_version_id', body.draftVersionId).eq('status', 'pending')
+        .gt('expires_at', new Date().toISOString()).maybeSingle();
+      if (!pendingRequest) return response(409, { error: 'This draft is not currently awaiting your review.' }, origin, appUrl);
+      const { data, error } = await admin.rpc('respond_to_client_draft_review_request', {
+        p_token_hash: pendingRequest.token_hash,
+        p_decision: body.decision,
+        p_note: body.note?.trim() || null,
+      });
+      if (error) return response(409, { error: error.message }, origin, appUrl);
+      return response(200, { result: data }, origin, appUrl);
+    }
+
+    const [{ data: client }, { data: reviewRequests }] = await Promise.all([
+      admin.from('clients').select('brand_name,contact_name').eq('organization_id', invite.organization_id).eq('id', invite.client_id).single(),
+      admin.from('client_draft_review_requests').select('id,draft_version_id,expires_at')
+        .eq('organization_id', invite.organization_id).eq('client_id', invite.client_id)
+        .eq('status', 'pending').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
+    ]);
+    const pendingDrafts = [];
+    for (const item of reviewRequests ?? []) {
+      const [{ data: draft }, { data: deliverable }] = await Promise.all([
+        admin.from('creator_draft_versions').select('id,deliverable_id,version_number,draft_url,creator_note')
+          .eq('organization_id', invite.organization_id).eq('id', item.draft_version_id).single(),
+        admin.from('creator_draft_versions').select('deliverable_id')
+          .eq('organization_id', invite.organization_id).eq('id', item.draft_version_id).single(),
+      ]);
+      if (!draft || !deliverable) continue;
+      const { data: itemDeliverable } = await admin.from('creator_deliverables').select('title,assignment_id')
+        .eq('organization_id', invite.organization_id).eq('id', deliverable.deliverable_id).single();
+      const { data: assignment } = await admin.from('campaign_creator_assignments').select('campaign_id,creator_id')
+        .eq('organization_id', invite.organization_id).eq('id', itemDeliverable?.assignment_id).single();
+      const [{ data: campaign }, { data: creator }] = await Promise.all([
+        admin.from('campaigns').select('name').eq('organization_id', invite.organization_id).eq('id', assignment?.campaign_id).single(),
+        admin.from('creators').select('full_name').eq('organization_id', invite.organization_id).eq('id', assignment?.creator_id).single(),
+      ]);
+      pendingDrafts.push({
+        draftVersionId: draft.id,
+        versionNumber: draft.version_number,
+        draftUrl: draft.draft_url,
+        creatorNote: draft.creator_note,
+        deliverableTitle: itemDeliverable?.title ?? 'Deliverable',
+        campaignName: campaign?.name ?? 'Campaign',
+        creatorName: creator?.full_name ?? 'Creator',
+        expiresAt: item.expires_at,
+      });
+    }
+    return response(200, {
+      portal: {
+        status: invite.status,
+        role: invite.role,
+        email: invite.email,
+        clientName: client?.brand_name ?? 'Client',
+        contactName: client?.contact_name ?? null,
+        pendingDrafts,
+      },
+    }, origin, appUrl);
+  }
+
+  if (body.action === 'revoke_portal') {
+    const authorization = request.headers.get('authorization');
+    if (!authorization || !body.inviteId) return response(401, { error: 'Sign in to revoke client portal access.' }, origin, appUrl);
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user) return response(401, { error: 'Your session is invalid.' }, origin, appUrl);
+    const { data: invite } = await userClient.from('client_portal_invites').select('id,organization_id')
+      .eq('id', body.inviteId).maybeSingle();
+    if (!invite) return response(404, { error: 'Client portal invitation not found.' }, origin, appUrl);
+    const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: invite.organization_id });
+    if (writable !== true) return response(403, { error: 'You do not have permission to revoke client portal access.' }, origin, appUrl);
+    const { error } = await admin.from('client_portal_invites')
+      .update({ status: 'Revoked', revoked_at: new Date().toISOString() })
+      .eq('id', invite.id).eq('status', 'Active');
+    if (error) return response(409, { error: 'Could not revoke client portal access.' }, origin, appUrl);
+    return response(200, { revoked: true }, origin, appUrl);
+  }
 
   if (body.action === 'send') {
     const authorization = request.headers.get('authorization');
