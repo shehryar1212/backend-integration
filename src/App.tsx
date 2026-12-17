@@ -11,6 +11,7 @@ import { setActiveOrganizationId } from './services/supabase/teamService';
 import { supabase } from './lib/supabaseClient';
 import { WorkspaceState } from './data/seedData';
 import { CreatorApprovalPage } from './components/public/CreatorApprovalPage';
+import { ClientDraftReviewPage } from './components/public/ClientDraftReviewPage';
 import { TeamInvitePage } from './components/public/TeamInvitePage';
 
 type AuthMode = 'signup' | 'signin' | 'reset';
@@ -133,6 +134,7 @@ function AuthenticatedDashboard({
 
 export default function App() {
   const isCreatorApprovalPage = window.location.pathname === '/creator-approval';
+  const isClientDraftReviewPage = window.location.pathname === '/client-draft-review';
   const [isTeamInvitePage, setIsTeamInvitePage] = useState(
     () => window.location.pathname === '/team-invite'
   );
@@ -224,7 +226,7 @@ export default function App() {
     });
 
     supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (!mounted || isCreatorApprovalPage || isTeamInvitePage) return;
+      if (!mounted || isCreatorApprovalPage || isClientDraftReviewPage || isTeamInvitePage) return;
       const currentAuthRoute = ['/signup', '/signin', '/reset-password'].includes(window.location.pathname);
       if (currentAuthRoute) return;
 
@@ -239,7 +241,7 @@ export default function App() {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [isAuthRoute, isPasswordReset, isCreatorApprovalPage, isTeamInvitePage, publicView]);
+  }, [isAuthRoute, isPasswordReset, isCreatorApprovalPage, isClientDraftReviewPage, isTeamInvitePage, publicView]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -285,6 +287,10 @@ export default function App() {
 
   if (isCreatorApprovalPage) {
     return <CreatorApprovalPage />;
+  }
+
+  if (isClientDraftReviewPage) {
+    return <ClientDraftReviewPage />;
   }
 
   if (isTeamInvitePage) {
