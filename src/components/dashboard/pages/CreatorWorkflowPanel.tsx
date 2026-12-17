@@ -11,6 +11,7 @@ import {
   submitCreatorDraft,
   startAgencyDraftReview,
   sendCreatorAssignmentInvitation,
+  sendCreatorContractForSignature,
   transitionCreatorDeliverable,
   type CreatorWorkflowBundle,
 } from '../../../services/supabase/creatorWorkflowService';
@@ -40,6 +41,7 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [finalAssetIds, setFinalAssetIds] = useState<Record<string, string>>({});
+  const [contractTerms, setContractTerms] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -229,13 +231,18 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
                       );
                     })}
                     {canWrite && assignmentContracts.length === 0 && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                        <p className="text-[11px] text-slate-500">No contract record has been created for this assignment.</p>
-                        <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => createCreatorContract(assignment.id, { campaignName: campaignNames.get(assignment.campaignId) ?? '', creatorName: creator.fullName }))}>Create contract record</button>
+                      <div className="space-y-2 border-t border-slate-100 pt-3">
+                        <p className="text-[11px] text-slate-500">Create a contract record with the terms the creator will review.</p>
+                        <textarea className={fieldClass} rows={3} value={contractTerms[assignment.id] ?? ''} onChange={(e) => setContractTerms((current) => ({ ...current, [assignment.id]: e.target.value }))} placeholder="Enter the agreed contract terms or summary…" />
+                        <button type="button" className={buttonClass} disabled={busy || !(contractTerms[assignment.id] ?? '').trim()} onClick={() => void run(() => createCreatorContract(assignment.id, { campaignName: campaignNames.get(assignment.campaignId) ?? '', creatorName: creator.fullName, contractTerms: contractTerms[assignment.id].trim() }))}>Create contract record</button>
                       </div>
                     )}
                     {assignmentContracts.map((contract) => (
-                      <p key={contract.id} className="text-[11px] text-slate-500">Contract · {contract.status}</p>
+                      <div key={contract.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                        <p className="text-[11px] text-slate-600">Contract · {contract.status}</p>
+                        {canWrite && contract.status === 'Draft' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => sendCreatorContractForSignature(contract.id))}>Send for creator acknowledgement</button>}
+                        {contract.status === 'Signed' && <span className="text-[11px] text-emerald-700">Acknowledged by {contract.termsSnapshot.creatorName ?? 'creator'}</span>}
+                      </div>
                     ))}
                   </div>
                 </div>
