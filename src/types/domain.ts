@@ -40,10 +40,15 @@ export interface WorkspaceNotification {
 
 export type CampaignStatus =
   | 'Draft'
+  | 'Planning'
+  | 'Awaiting Approval'
+  | 'Ready to Launch'
   | 'Scheduled'
   | 'Live'
   | 'Paused'
-  | 'Completed';
+  | 'Completed'
+  | 'Cancelled'
+  | 'Archived';
 
 export type Territory =
   | 'United States'
