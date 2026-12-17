@@ -70,6 +70,9 @@ Deno.serve(async (request) => {
     if (writable !== true) return response(403, { error: 'You do not have permission to invite client portal users.' }, origin, appUrl);
     if (!client.contact_email) return response(400, { error: 'Add a contact email to this client before sending a portal invitation.' }, origin, appUrl);
     const email = String(client.contact_email).trim().toLowerCase();
+    await admin.from('client_portal_invites').update({ status: 'Expired' })
+      .eq('organization_id', client.organization_id).eq('client_id', client.id)
+      .eq('status', 'Invited').lte('expires_at', new Date().toISOString());
     const { data: existing } = await admin.from('client_portal_invites').select('id')
       .eq('organization_id', client.organization_id).eq('client_id', client.id).eq('email', email)
       .in('status', ['Invited','Active']).maybeSingle();
@@ -231,7 +234,7 @@ Deno.serve(async (request) => {
     if (writable !== true) return response(403, { error: 'You do not have permission to revoke client portal access.' }, origin, appUrl);
     const { error } = await admin.from('client_portal_invites')
       .update({ status: 'Revoked', revoked_at: new Date().toISOString() })
-      .eq('id', invite.id).eq('status', 'Active');
+      .eq('id', invite.id).in('status', ['Invited','Active']);
     if (error) return response(409, { error: 'Could not revoke client portal access.' }, origin, appUrl);
     return response(200, { revoked: true }, origin, appUrl);
   }
