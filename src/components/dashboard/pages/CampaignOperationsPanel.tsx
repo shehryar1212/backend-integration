@@ -12,12 +12,12 @@ import {
   transitionCampaignTask,
 } from '../../../services/supabase/campaignOperationsService';
 
-interface Props { campaignId: string; canWrite: boolean; }
+interface Props { campaignId: string; campaignStatus: Campaign['status']; effectiveStatus: Campaign['status']; clearanceIsCleared: boolean; canWrite: boolean; }
 
 const fieldClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-indigo-600 focus:outline-none';
 const buttonClass = 'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
-export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, canWrite }) => {
+export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignStatus, effectiveStatus, clearanceIsCleared, canWrite }) => {
   const [tasks, setTasks] = useState<CampaignTask[]>([]);
   const [issues, setIssues] = useState<CampaignIssue[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +29,30 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, canWrite 
   const [issueTitle, setIssueTitle] = useState('');
   const [issueDescription, setIssueDescription] = useState('');
   const [issueSeverity, setIssueSeverity] = useState<CampaignIssueSeverity>('Medium');
+
+  const unresolvedIssues = issues.some((issue) => !['Resolved','Closed'].includes(issue.status));
+  const blockedTasks = tasks.some((task) => task.status === 'Blocked');
+  const incompleteTasks = tasks.some((task) => !['Completed','Cancelled'].includes(task.status));
+  const launchReadiness = effectiveStatus === 'Live'
+    ? 'Launched'
+    : campaignStatus === 'Draft'
+      ? 'Not Started'
+      : blockedTasks || unresolvedIssues || !clearanceIsCleared
+        ? 'Blocked'
+        : campaignStatus === 'Ready to Launch'
+          ? 'Approved'
+          : campaignStatus === 'Awaiting Approval' || !incompleteTasks
+            ? 'Ready'
+            : 'In Progress';
+  const closeoutStatus = campaignStatus === 'Archived'
+    ? 'Closed'
+    : campaignStatus !== 'Completed'
+      ? 'Not Started'
+      : blockedTasks || unresolvedIssues
+        ? 'Blocked'
+        : incompleteTasks
+          ? 'In Progress'
+          : 'Ready for Review';
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -88,6 +112,20 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, canWrite 
       <div className="space-y-6 p-5">
         {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
         {loading ? <p className="text-xs text-slate-500">Loading campaign tasks and issues…</p> : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-md border border-slate-200 p-3">
+              <p className="text-[11px] text-slate-500">Launch readiness</p>
+              <p className="mt-1 text-sm font-semibold text-slate-900">{launchReadiness}</p>
+              <p className="mt-1 text-[11px] text-slate-500">Calculated from clearance, tasks, issues and campaign approval state.</p>
+            </div>
+            <div className="rounded-md border border-slate-200 p-3">
+              <p className="text-[11px] text-slate-500">Campaign closeout</p>
+              <p className="mt-1 text-sm font-semibold text-slate-900">{closeoutStatus}</p>
+              <p className="mt-1 text-[11px] text-slate-500">Calculated from campaign completion, remaining tasks and unresolved issues.</p>
+            </div>
+          </div>
+        )}
+        {loading ? null : (
           <>
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
