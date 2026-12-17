@@ -269,6 +269,8 @@ export interface CreatorContract {
   sentAt: string | null;
   viewedAt: string | null;
   signedAt: string | null;
+  signedByName?: string | null;
+  responseNote?: string | null;
   expiresAt: string | null;
   createdAt: string;
 }
