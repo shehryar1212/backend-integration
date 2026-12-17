@@ -145,6 +145,36 @@ export interface Campaign {
   notes: string;
 }
 
+
+export type CampaignTaskStatus = 'Pending' | 'In Progress' | 'Blocked' | 'Completed' | 'Cancelled';
+export type CampaignIssueStatus = 'Open' | 'Investigating' | 'Action Required' | 'Resolved' | 'Closed';
+export type CampaignIssueSeverity = 'Low' | 'Medium' | 'High' | 'Critical';
+
+export interface CampaignTask {
+  id: string;
+  campaignId: string;
+  title: string;
+  description: string;
+  dueAt: string | null;
+  assigneeUserId: string | null;
+  status: CampaignTaskStatus;
+  blockedReason: string;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export interface CampaignIssue {
+  id: string;
+  campaignId: string;
+  title: string;
+  description: string;
+  severity: CampaignIssueSeverity;
+  status: CampaignIssueStatus;
+  resolvedAt: string | null;
+  closedAt: string | null;
+  createdAt: string;
+}
+
 export interface DocumentRecord {
   id: string;
   title: string;
