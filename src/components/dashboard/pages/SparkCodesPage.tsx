@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Edit2, ExternalLink, KeyRound, Plus, Search, Trash2 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
-import { SparkCode } from '../../../types/domain';
+import { SparkCode, SparkCodeStatus } from '../../../types/domain';
 import {
   createSparkCodeRecord,
   deleteSparkCodeRecord,
@@ -246,7 +246,7 @@ export const SparkCodesPage: React.FC = () => {
                     <td className="px-4 py-3 text-slate-600">{clientName}</td>
                     <td className="px-4 py-3 text-slate-600">{code.startDate} to {code.expirationDate}</td>
                     <td className="px-4 py-3 text-slate-600">{code.durationDays} days</td>
-                    <td className="px-4 py-3"><span className={`inline-flex rounded px-2 py-1 text-[10px] font-semibold ${effectiveStatus === 'Active' ? 'bg-emerald-50 text-emerald-700' : effectiveStatus === 'Expired' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{effectiveStatus}</span></td>
+                    <td className="px-4 py-3"><span className={`inline-flex rounded px-2 py-1 text-[10px] font-semibold ${effectiveStatus === 'Active' ? 'bg-emerald-50 text-emerald-700' : effectiveStatus === 'Expired' ? 'bg-red-50 text-red-700' : effectiveStatus === 'Upcoming' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>{effectiveStatus}</span></td>
                     <td className="px-4 py-3"><div className="flex justify-end gap-2">
                       <button type="button" onClick={() => openEdit(code)} aria-label="Edit Spark Code" className="rounded p-1.5 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"><Edit2 className="h-3.5 w-3.5" /></button>
                       <button type="button" onClick={() => void remove(code)} disabled={deletingId === code.id} aria-label="Delete Spark Code" className="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /></button>
