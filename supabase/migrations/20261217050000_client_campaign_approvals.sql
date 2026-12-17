@@ -118,7 +118,6 @@ begin
       using errcode = '23514';
   end if;
 
-  new.updated_at := now();
   return new;
 end;
 $function$;
