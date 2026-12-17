@@ -315,6 +315,17 @@ export interface CreatorContract {
   createdAt: string;
 }
 
+export interface CreatorTask {
+  id: string;
+  assignmentId: string;
+  title: string;
+  description: string;
+  dueAt: string | null;
+  status: CampaignTaskStatus;
+  blockedReason: string;
+  completedAt: string | null;
+}
+
 export interface CreatorDeliverable {
   id: string;
   assignmentId: string;
