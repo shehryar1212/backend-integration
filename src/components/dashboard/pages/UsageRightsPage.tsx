@@ -941,7 +941,7 @@ export const UsageRightsPage: React.FC = () => {
                   <div className="flex flex-wrap gap-1.5">
                     {PLATFORMS.map((platform) => {
                       const active = form.allowedPlatforms.includes(platform);
-                      return <button key={platform} type="button" onClick={() => togglePlatform(platform)} className={\`rounded border px-2.5 py-1 text-xs font-medium \${active ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}\`}>{platform}</button>;
+                      return <button key={platform} type="button" onClick={() => togglePlatform(platform)} className={`rounded border px-2.5 py-1 text-xs font-medium ${active ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}`}>{platform}</button>;
                     })}
                   </div>
                 </div>
@@ -950,7 +950,7 @@ export const UsageRightsPage: React.FC = () => {
                   <div className="flex flex-wrap gap-1.5">
                     {USAGE_TYPES.map((usage) => {
                       const active = form.usageTypes.includes(usage);
-                      return <button key={usage} type="button" onClick={() => toggleUsageType(usage)} className={\`rounded border px-2.5 py-1 text-xs font-medium capitalize \${active ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}\`}>{usage}</button>;
+                      return <button key={usage} type="button" onClick={() => toggleUsageType(usage)} className={`rounded border px-2.5 py-1 text-xs font-medium capitalize ${active ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}`}>{usage}</button>;
                     })}
                   </div>
                 </div>
