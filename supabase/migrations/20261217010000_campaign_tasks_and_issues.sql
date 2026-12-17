@@ -59,7 +59,7 @@ begin
     return new;
   end if;
 
-  if tg_table_name = 'campaign_tasks' then
+  if tg_table_name in ('campaign_tasks','creator_tasks') then
     v_allowed := case old.status
       when 'Pending' then new.status in ('In Progress','Blocked','Cancelled')
       when 'In Progress' then new.status in ('Blocked','Completed','Cancelled')
@@ -124,6 +124,49 @@ create policy campaign_issues_workspace_update
 
 grant select, insert, update on public.campaign_tasks, public.campaign_issues to authenticated;
 revoke all on public.campaign_tasks, public.campaign_issues from public, anon;
+
+
+create table public.creator_tasks (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  assignment_id uuid not null,
+  title text not null,
+  description text,
+  due_at date,
+  status text not null default 'Pending',
+  blocked_reason text,
+  created_by uuid not null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  completed_at timestamptz,
+  constraint creator_tasks_title_check check (length(btrim(title)) > 0),
+  constraint creator_tasks_status_check check (status in ('Pending','In Progress','Blocked','Completed','Cancelled')),
+  constraint creator_tasks_assignment_org_fkey foreign key (organization_id,assignment_id)
+    references public.campaign_creator_assignments(organization_id,id) on delete cascade,
+  constraint creator_tasks_org_id_key unique (organization_id,id)
+);
+
+create index creator_tasks_org_assignment_status_idx
+  on public.creator_tasks(organization_id,assignment_id,status,due_at);
+
+alter table public.creator_tasks enable row level security;
+create policy creator_tasks_workspace_read
+  on public.creator_tasks for select to authenticated
+  using (public.is_org_member(organization_id) is true);
+create policy creator_tasks_workspace_insert
+  on public.creator_tasks for insert to authenticated
+  with check (public.can_write_org(organization_id) is true and status = 'Pending');
+create policy creator_tasks_workspace_update
+  on public.creator_tasks for update to authenticated
+  using (public.can_write_org(organization_id) is true)
+  with check (public.can_write_org(organization_id) is true);
+
+create trigger creator_tasks_status_transition
+before update of status on public.creator_tasks
+for each row execute function public.enforce_campaign_ops_status_transition();
+
+grant select, insert, update on public.creator_tasks to authenticated;
+revoke all on public.creator_tasks from public, anon;
 
 notify pgrst, 'reload schema';
 commit;
