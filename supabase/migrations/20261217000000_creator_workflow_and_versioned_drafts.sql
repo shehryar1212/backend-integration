@@ -187,6 +187,41 @@ begin
       using errcode = '23514';
   end if;
 
+  if tg_table_name = 'creator_deliverables' then
+    if new.status in ('Awaiting Client Review','Approved','Changes Requested','Rejected') then
+      if not exists (
+        select 1
+          from public.creator_draft_versions dv
+          join public.draft_review_decisions rd
+            on rd.organization_id = dv.organization_id
+           and rd.draft_version_id = dv.id
+         where dv.organization_id = new.organization_id
+           and dv.deliverable_id = new.id
+           and dv.id = (
+             select latest.id from public.creator_draft_versions latest
+              where latest.organization_id = new.organization_id
+                and latest.deliverable_id = new.id
+              order by latest.version_number desc limit 1
+           )
+           and (
+             (new.status = 'Awaiting Client Review' and rd.review_stage = 'Agency' and rd.decision = 'Approved for Client Review')
+             or (new.status = 'Approved' and rd.review_stage = 'Client' and rd.decision = 'Approved')
+             or (new.status = 'Changes Requested' and rd.decision = 'Changes Requested')
+             or (new.status = 'Rejected' and rd.decision = 'Rejected')
+           )
+      ) then
+        raise exception 'This deliverable status must come from a review decision for its latest draft version.';
+      end if;
+    end if;
+
+    if new.status = 'Final Submitted' and new.final_content_asset_id is null then
+      raise exception 'Link the approved final content asset before marking this deliverable as final submitted.';
+    end if;
+    if new.status = 'Completed' and (old.status <> 'Final Submitted' or new.final_content_asset_id is null) then
+      raise exception 'A deliverable can only be completed after final content has been submitted.';
+    end if;
+  end if;
+
   new.updated_at := now();
   return new;
 end;
@@ -365,19 +400,9 @@ $policies$;
 create policy campaign_creator_assignments_workspace_insert
   on public.campaign_creator_assignments for insert to authenticated
   with check (public.can_write_org(organization_id) is true and status = 'Draft');
-create policy campaign_creator_assignments_workspace_update
-  on public.campaign_creator_assignments for update to authenticated
-  using (public.can_write_org(organization_id) is true)
-  with check (public.can_write_org(organization_id) is true);
-
 create policy creator_contracts_workspace_insert
   on public.creator_contracts for insert to authenticated
   with check (public.can_write_org(organization_id) is true and status = 'Draft');
-create policy creator_contracts_workspace_update
-  on public.creator_contracts for update to authenticated
-  using (public.can_write_org(organization_id) is true)
-  with check (public.can_write_org(organization_id) is true);
-
 create policy creator_deliverables_workspace_insert
   on public.creator_deliverables for insert to authenticated
   with check (public.can_write_org(organization_id) is true and status = 'Not Started');
@@ -402,12 +427,14 @@ create policy draft_review_decisions_workspace_insert
     and (reviewer_id is null or reviewer_id = auth.uid())
   );
 
-grant select, insert, update on public.campaign_creator_assignments to authenticated;
-grant select, insert, update on public.creator_contracts to authenticated;
+grant select, insert on public.campaign_creator_assignments to authenticated;
+grant select, insert on public.creator_contracts to authenticated;
 grant select, insert, update on public.creator_deliverables to authenticated;
 grant select, insert on public.creator_draft_versions to authenticated;
 grant select, insert on public.draft_review_decisions to authenticated;
 revoke update, delete on public.creator_draft_versions from public, anon, authenticated;
+revoke update, delete on public.campaign_creator_assignments from public, anon, authenticated;
+revoke update, delete on public.creator_contracts from public, anon, authenticated;
 revoke update, delete on public.draft_review_decisions from public, anon, authenticated;
 revoke all on public.campaign_creator_assignments, public.creator_contracts,
   public.creator_deliverables, public.creator_draft_versions,
