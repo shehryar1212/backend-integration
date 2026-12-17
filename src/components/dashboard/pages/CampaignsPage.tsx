@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { CampaignOperationsPanel } from './CampaignOperationsPanel';
 import {
   CheckCircle2,
   Edit2,
@@ -13,7 +14,6 @@ import {
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import {
   Campaign,
-  CampaignStatus,
   Platform,
   Territory,
   UsageType,
@@ -29,6 +29,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
 import { StatusTag } from '../../ui/StatusTag';
 import { listSparkCodesRecord } from '../../../services/supabase/sparkCodeService';
+import { sendCampaignApprovalRequest } from '../../../services/supabase/campaignOperationsService';
 
 const PLATFORMS: Platform[] = ['Instagram', 'TikTok', 'YouTube', 'Meta Ads', 'Website', 'Email'];
 const USAGE_TYPES: UsageType[] = ['organic', 'paid advertising', 'website', 'email', 'other'];
@@ -40,7 +41,6 @@ const TERRITORIES: Territory[] = [
   'US, UK & Australia',
   'Worldwide',
 ];
-const CAMPAIGN_STATUSES: CampaignStatus[] = ['Draft', 'Scheduled', 'Live', 'Paused', 'Completed'];
 
 interface CampaignFormState {
   name: string;
@@ -51,12 +51,11 @@ interface CampaignFormState {
   intendedUsageTypes: UsageType[];
   targetTerritory: Territory;
   selectedAssetIds: string[];
-  status: CampaignStatus;
   notes: string;
 }
 
 export const CampaignsPage: React.FC = () => {
-  const { state, addCampaign, updateCampaign, deleteCampaign } = useWorkspace();
+  const { state, addCampaign, updateCampaign, deleteCampaign, canWrite } = useWorkspace();
   const [selectedCampaignId, setSelectedCampaignId] = useState<string>(
     state.campaigns[0]?.id ?? ''
   );
@@ -103,7 +102,6 @@ export const CampaignsPage: React.FC = () => {
     intendedUsageTypes: ['paid advertising'],
     targetTerritory: 'United States',
     selectedAssetIds: [],
-    status: 'Draft',
     notes: '',
   });
 
@@ -184,6 +182,7 @@ export const CampaignsPage: React.FC = () => {
       };
       return {
         campaign: camp,
+        effectiveStatus: getEffectiveCampaignStatus(camp),
         clientName: client?.brandName ?? 'Unknown Client',
         clearance,
         requiresSparkCode,
@@ -201,7 +200,15 @@ export const CampaignsPage: React.FC = () => {
     sparkCodes,
   ]);
 
-  const activeCampaignReport = useMemo(
+  function getEffectiveCampaignStatus(campaign: Campaign): Campaign['status'] {
+    const today = new Date().toISOString().slice(0, 10);
+    if (campaign.status === 'Cancelled' || campaign.status === 'Archived' || campaign.status === 'Completed' || campaign.status === 'Paused' || campaign.status === 'Planning' || campaign.status === 'Awaiting Approval' || campaign.status === 'Draft') return campaign.status;
+    if (campaign.endDate < today) return 'Completed';
+    if (campaign.startDate > today) return 'Ready to Launch';
+    return 'Live';
+  }
+
+const activeCampaignReport = useMemo(
     () =>
       campaignReports.find((r) => r.campaign.id === selectedCampaignId) ??
       campaignReports[0] ??
@@ -333,7 +340,6 @@ export const CampaignsPage: React.FC = () => {
       intendedUsageTypes: camp.intendedUsageTypes,
       targetTerritory: camp.targetTerritory,
       selectedAssetIds: camp.selectedAssetIds,
-      status: camp.status,
       notes: camp.notes,
     });
     setFormError('');
@@ -414,7 +420,7 @@ export const CampaignsPage: React.FC = () => {
   const draftClearance = useMemo(
     () =>
       evaluateCampaignClearance(
-        { ...form, id: editingCampaign?.id ?? 'draft-campaign' },
+        { ...form, id: editingCampaign?.id ?? 'draft-campaign', status: editingCampaign?.status ?? 'Draft' },
         state.contentAssets,
         state.creators,
         state.usageRights,
@@ -477,11 +483,11 @@ export const CampaignsPage: React.FC = () => {
     setFormError('');
     try {
       if (editingCampaign) {
-        await updateCampaign(editingCampaign.id, { ...form, name: form.name.trim() });
+        await updateCampaign(editingCampaign.id, { ...form, status: editingCampaign.status, name: form.name.trim() });
         setSelectedCampaignId(editingCampaign.id);
         setSuccessMessage('Campaign updated successfully.');
       } else {
-        const created = await addCampaign({ ...form, name: form.name.trim() });
+        const created = await addCampaign({ ...form, status: 'Draft', name: form.name.trim() });
         setSelectedCampaignId(created.id);
         setSuccessMessage('Campaign created successfully.');
       }
@@ -492,6 +498,26 @@ export const CampaignsPage: React.FC = () => {
       );
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleCampaignWorkflowAction = async (campaign: Campaign, action: 'startPlanning' | 'submitForApproval' | 'pause' | 'resume' | 'complete' | 'cancel' | 'archive') => {
+    const nextStatus = {
+      startPlanning: 'Planning',
+      submitForApproval: 'Awaiting Approval',
+      pause: 'Paused',
+      resume: 'Ready to Launch',
+      complete: 'Completed',
+      cancel: 'Cancelled',
+      archive: 'Archived',
+    }[action] as Campaign['status'];
+    try {
+      await updateCampaign(campaign.id, { status: nextStatus });
+      setSuccessMessage('Campaign workflow updated. Dates will control the automatic Live and Completed transitions.');
+      setDeleteError('');
+    } catch (error) {
+      setSuccessMessage('');
+      setDeleteError(error instanceof Error ? error.message : 'Could not update campaign workflow.');
     }
   };
 
@@ -630,7 +656,7 @@ export const CampaignsPage: React.FC = () => {
                     <h2 className="text-base font-bold text-slate-900">
                       {activeCampaignReport.campaign.name}
                     </h2>
-                    <StatusTag status={activeCampaignReport.campaign.status} compact />
+                    <StatusTag status={activeCampaignReport.effectiveStatus} compact />
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
                     {activeCampaignReport.clientName} ·{' '}
@@ -641,9 +667,17 @@ export const CampaignsPage: React.FC = () => {
                   </p>
                 </div>
 
+                {activeCampaignReport.effectiveStatus === 'Draft' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'startPlanning')} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Start Planning</button>}
+                {activeCampaignReport.effectiveStatus === 'Planning' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'submitForApproval')} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Submit for Approval</button>}
+                {activeCampaignReport.effectiveStatus === 'Awaiting Approval' && <button type="button" onClick={() => void (async () => { try { await sendCampaignApprovalRequest(activeCampaignReport.campaign.id); setSuccessMessage('Campaign approval request sent. It will move to Ready to Launch only after the client approves.'); setDeleteError(''); } catch (error) { setDeleteError(error instanceof Error ? error.message : 'Could not send the client approval request.'); } })()} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Send to Client for Approval</button>}
+                {activeCampaignReport.effectiveStatus === 'Live' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'pause')} className="rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100">Pause Campaign</button>}
+                {activeCampaignReport.effectiveStatus === 'Paused' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'resume')} className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Resume Campaign</button>}
+                {['Live', 'Paused'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'complete')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Complete</button>}
+                {!['Completed', 'Cancelled', 'Archived'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'cancel')} className="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100">Cancel</button>}
+                {activeCampaignReport.effectiveStatus === 'Completed' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'archive')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Archive</button>}
                 <button
                   type="button"
-                  onClick={handleGenerateReport}
+                  onClick={() => handleGenerateReport()}
                   disabled={activeCampaignReport.requiresSparkCode && (sparkCodesLoading || !!sparkCodesError)}
                   className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -814,6 +848,8 @@ export const CampaignsPage: React.FC = () => {
                     </div>
                   )}
                 </div>
+
+                <CampaignOperationsPanel campaignId={activeCampaignReport.campaign.id} campaignStatus={activeCampaignReport.campaign.status} effectiveStatus={activeCampaignReport.effectiveStatus} startDate={activeCampaignReport.campaign.startDate} endDate={activeCampaignReport.campaign.endDate} clearanceIsCleared={activeCampaignReport.clearance.isCleared} canWrite={canWrite} />
               </div>
             </div>
           )}
@@ -877,18 +913,6 @@ export const CampaignsPage: React.FC = () => {
                 >
                   {state.clients.map((client) => (
                     <option key={client.id} value={client.id}>{client.brandName}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block font-medium text-slate-700">Campaign Status</label>
-                <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value as CampaignStatus })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-                >
-                  {CAMPAIGN_STATUSES.map((status) => (
-                    <option key={status} value={status}>{status}</option>
                   ))}
                 </select>
               </div>

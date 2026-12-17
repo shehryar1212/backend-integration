@@ -40,10 +40,15 @@ export interface WorkspaceNotification {
 
 export type CampaignStatus =
   | 'Draft'
+  | 'Planning'
+  | 'Awaiting Approval'
+  | 'Ready to Launch'
   | 'Scheduled'
   | 'Live'
   | 'Paused'
-  | 'Completed';
+  | 'Completed'
+  | 'Cancelled'
+  | 'Archived';
 
 export type Territory =
   | 'United States'
@@ -115,7 +120,6 @@ export interface UsageRight {
   documentName: string;
   permissionEvidence: string;
   internalNotes: string;
-  manualStatus: PermissionStatus | '';
   updatedAt: string;
 }
 
@@ -139,6 +143,46 @@ export interface Campaign {
   selectedAssetIds: string[];
   status: CampaignStatus;
   notes: string;
+}
+
+
+export type CampaignTaskStatus = 'Pending' | 'In Progress' | 'Blocked' | 'Completed' | 'Cancelled';
+export type CampaignIssueStatus = 'Open' | 'Investigating' | 'Action Required' | 'Resolved' | 'Closed';
+export type CampaignIssueSeverity = 'Low' | 'Medium' | 'High' | 'Critical';
+
+export type CampaignImpressionStatus = 'Not Started' | 'On Track' | 'At Risk' | 'Behind' | 'Achieved' | 'Exceeded' | 'Missed' | 'Paused';
+
+export interface CampaignImpressionTarget {
+  id: string;
+  campaignId: string;
+  targetImpressions: number;
+  actualImpressions: number;
+  lastReportedAt: string;
+}
+
+export interface CampaignTask {
+  id: string;
+  campaignId: string;
+  title: string;
+  description: string;
+  dueAt: string | null;
+  assigneeUserId: string | null;
+  status: CampaignTaskStatus;
+  blockedReason: string;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export interface CampaignIssue {
+  id: string;
+  campaignId: string;
+  title: string;
+  description: string;
+  severity: CampaignIssueSeverity;
+  status: CampaignIssueStatus;
+  resolvedAt: string | null;
+  closedAt: string | null;
+  createdAt: string;
 }
 
 export interface DocumentRecord {
@@ -213,7 +257,7 @@ export type DashboardPage =
   | 'settings';
 
 
-export type SparkCodeStatus = 'Active' | 'Expired' | 'Revoked';
+export type SparkCodeStatus = 'Upcoming' | 'Active' | 'Expired' | 'Revoked';
 
 export interface SparkCode {
   id: string;
@@ -227,6 +271,96 @@ export interface SparkCode {
   notes: string;
   createdAt: string;
   updatedAt: string;
+}
+
+
+export type CreatorAssignmentStatus =
+  | 'Draft' | 'Invited' | 'Pending Response' | 'Accepted'
+  | 'Declined' | 'Withdrawn' | 'Cancelled' | 'Completed';
+
+export type CreatorContractStatus =
+  | 'Draft' | 'Sent' | 'Viewed' | 'Pending Signature'
+  | 'Signed' | 'Rejected' | 'Expired' | 'Superseded' | 'Cancelled';
+
+export type CreatorDeliverableStatus =
+  | 'Not Started' | 'In Progress' | 'Draft Submitted' | 'Under Review'
+  | 'Changes Requested' | 'Awaiting Client Review' | 'Approved' | 'Rejected' | 'Final Submitted' | 'Completed';
+
+export type DraftReviewStage = 'Agency' | 'Client';
+export type DraftReviewDecision =
+  | 'Approved for Client Review' | 'Changes Requested' | 'Rejected' | 'Approved';
+
+export interface CreatorAssignment {
+  id: string;
+  campaignId: string;
+  creatorId: string;
+  status: CreatorAssignmentStatus;
+  invitedAt: string | null;
+  respondedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatorContract {
+  id: string;
+  assignmentId: string;
+  status: CreatorContractStatus;
+  documentId: string | null;
+  termsSnapshot: Record<string, unknown>;
+  sentAt: string | null;
+  viewedAt: string | null;
+  signedAt: string | null;
+  signedByName?: string | null;
+  responseNote?: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatorTask {
+  id: string;
+  assignmentId: string;
+  title: string;
+  description: string;
+  dueAt: string | null;
+  status: CampaignTaskStatus;
+  blockedReason: string;
+  completedAt: string | null;
+}
+
+export interface CreatorDeliverable {
+  id: string;
+  assignmentId: string;
+  title: string;
+  dueAt: string | null;
+  status: CreatorDeliverableStatus;
+  finalContentAssetId: string | null;
+  createdAt: string;
+}
+
+export interface CreatorDraftVersion {
+  id: string;
+  deliverableId: string;
+  versionNumber: number;
+  draftUrl: string;
+  creatorNote: string;
+  submittedAt: string;
+}
+
+export interface DraftReviewRecord {
+  id: string;
+  draftVersionId: string;
+  reviewStage: DraftReviewStage;
+  decision: DraftReviewDecision;
+  reviewerLabel: string;
+  note: string;
+  decidedAt: string;
+}
+
+export interface ClientDraftReviewRequest {
+  id: string;
+  draftVersionId: string;
+  status: 'pending' | 'approved' | 'changes_requested' | 'rejected' | 'expired' | 'revoked';
+  expiresAt: string;
+  createdAt: string;
 }
 
 export type WorkspaceRole = 'owner_admin' | 'account_manager' | 'media_buyer';
@@ -248,6 +382,20 @@ export interface OrganizationInvite {
   createdAt: string;
   expiresAt: string;
   acceptedAt?: string | null;
+}
+
+export type ClientPortalRole = 'Reviewer' | 'Viewer';
+export type ClientPortalInviteStatus = 'Invited' | 'Active' | 'Expired' | 'Revoked';
+
+export interface ClientPortalInvite {
+  id: string;
+  clientId: string;
+  email: string;
+  role: ClientPortalRole;
+  status: ClientPortalInviteStatus;
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt: string | null;
 }
 
 export interface WorkspaceSummary {

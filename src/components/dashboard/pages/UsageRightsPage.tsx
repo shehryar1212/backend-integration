@@ -15,7 +15,6 @@ import {
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { supabase } from '../../../lib/supabaseClient';
 import {
-  PermissionStatus,
   Platform,
   Territory,
   UsageRight,
@@ -29,7 +28,6 @@ import {
   formatDisplayDate,
   getUTCISODate,
   isValidISODate,
-  MANUAL_PERMISSION_STATUSES,
   RIGHTS_PLATFORMS,
   RIGHTS_TERRITORIES,
   RIGHTS_USAGE_TYPES,
@@ -42,12 +40,7 @@ import { StatusTag } from '../../ui/StatusTag';
 const PLATFORMS: Platform[] = RIGHTS_PLATFORMS;
 const USAGE_TYPES: UsageType[] = RIGHTS_USAGE_TYPES;
 const TERRITORIES: Territory[] = RIGHTS_TERRITORIES;
-const MANUAL_STATUSES: PermissionStatus[] = MANUAL_PERMISSION_STATUSES;
-const DISPLAY_STATUSES: PermissionStatus[] = [
-  ...MANUAL_STATUSES,
-  'Upcoming',
-  'Incomplete',
-];
+const DISPLAY_STATUSES = ['Active', 'Upcoming', 'Expiring Soon', 'Expired', 'Incomplete'] as const;
 
 interface RightFormState {
   creatorId: string;
@@ -65,7 +58,6 @@ interface RightFormState {
   documentName: string;
   permissionEvidence: string;
   internalNotes: string;
-  manualStatus: PermissionStatus | '';
 }
 
 export const UsageRightsPage: React.FC = () => {
@@ -193,7 +185,6 @@ export const UsageRightsPage: React.FC = () => {
       documentName: '',
       permissionEvidence: '',
       internalNotes: '',
-      manualStatus: 'Pending Approval',
     };
   };
 
@@ -275,7 +266,6 @@ export const UsageRightsPage: React.FC = () => {
       documentName: right.documentName,
       permissionEvidence: right.permissionEvidence,
       internalNotes: right.internalNotes,
-      manualStatus: right.manualStatus,
     });
     setFormError('');
     setModalOpen(true);
@@ -753,11 +743,7 @@ export const UsageRightsPage: React.FC = () => {
                               </p>
                             </div>
                             <StatusTag
-                              status={
-                                MANUAL_STATUSES.find(
-                                  (status) => status === version.snapshot.manualStatus
-                                ) ?? 'Incomplete'
-                              }
+                              status={computeEffectiveStatus(version.snapshot, state.settings.expiringSoonWindowDays, today)}
                               compact
                             />
                           </div>
@@ -982,13 +968,7 @@ export const UsageRightsPage: React.FC = () => {
                   <input type="date" required value={form.expirationDate} onChange={(e) => setForm({ ...form, expirationDate: e.target.value })} className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-indigo-600 focus:outline-none" />
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block font-medium text-slate-700">Status Override</label>
-                <select value={form.manualStatus} onChange={(e) => setForm({ ...form, manualStatus: e.target.value as PermissionStatus | '' })} className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-600 focus:outline-none">
-                  <option value="">Select status</option>
-                  {MANUAL_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-                </select>
-              </div>
+              <p className="text-xs text-slate-500">Status is calculated automatically from the license dates and whether the required rights information and evidence are recorded.</p>
             </section>
           )}
 

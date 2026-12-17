@@ -307,7 +307,6 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       documentName: 'Alder_MayaChen_Q4_Licensing_SOW.pdf',
       permissionEvidence: 'Countersigned SOW via DocuSign (#DS-88412)',
       internalNotes: 'Approved for Q4 holiday Meta Advantage+ and Spark Ads.',
-      manualStatus: 'Active',
       updatedAt: '2026-09-11',
     },
     {
@@ -327,7 +326,6 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       documentName: 'Alder_MayaChen_Q4_Licensing_SOW.pdf',
       permissionEvidence: 'Countersigned SOW Clause 4.2',
       internalNotes: 'Cleared for PDP product gallery and Klaviyo welcome flow.',
-      manualStatus: 'Active',
       updatedAt: '2026-09-19',
     },
     {
@@ -347,7 +345,6 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       documentName: 'ArcStride_CallumReid_May2026.pdf',
       permissionEvidence: 'Signed Talent Release PDF',
       internalNotes: 'Term lapsed on Nov 10. Awaiting 6-month renewal quote from Callum.',
-      manualStatus: 'Expired',
       updatedAt: '2026-11-11',
     },
     {
@@ -367,7 +364,6 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       documentName: 'ArcStride_FreyaPatel_OrganicAddendum.pdf',
       permissionEvidence: 'Email thread confirmation (2026-08-21) + Addendum',
       internalNotes: 'Client asked about Meta Ads usage; quote £850/qtr pending.',
-      manualStatus: 'Active',
       updatedAt: '2026-08-22',
     },
     {
@@ -387,7 +383,6 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       documentName: 'RoastHearth_LiamGallagher_Annual.pdf',
       permissionEvidence: 'Executed Master Creator Agreement',
       internalNotes: 'High-performing retention asset for email and YouTube pre-roll.',
-      manualStatus: 'Active',
       updatedAt: '2026-10-05',
     },
     {
@@ -407,7 +402,6 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       documentName: 'RoastHearth_NoahAlvarez_Q4_Email.pdf',
       permissionEvidence: 'Signed Usage Addendum',
       internalNotes: 'Approaching expiry in Dec — flag for Q1 retention renewal.',
-      manualStatus: 'Active',
       updatedAt: '2026-10-20',
     },
     {
@@ -427,7 +421,6 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       documentName: 'BondiMineral_SiennaHarper_Summer26.pdf',
       permissionEvidence: 'Signed Australian Talent Agreement',
       internalNotes: 'Cleared for AU summer paid rollout.',
-      manualStatus: 'Active',
       updatedAt: '2026-10-29',
     },
     {
@@ -447,7 +440,6 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       documentName: 'Alder_MayaChen_Q4_Licensing_SOW.pdf',
       permissionEvidence: 'Email addendum confirmation (2026-11-01)',
       internalNotes: 'Expiring in 6 days — check ROAS before extending.',
-      manualStatus: 'Active',
       updatedAt: '2026-11-01',
     },
     {
@@ -467,7 +459,6 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       documentName: 'ArcStride_CallumReid_May2026.pdf',
       permissionEvidence: 'Signed Talent Release Schedule B',
       internalNotes: 'Expires in 4 days — notify account lead immediately.',
-      manualStatus: 'Restricted',
       updatedAt: '2026-11-20',
     },
     {
@@ -486,7 +477,6 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
       documentName: 'BondiMineral_SiennaHarper_StillDraft.pdf',
       permissionEvidence: 'Draft sent to creator via email (2026-11-19)',
       internalNotes: 'Do not launch in paid ads until signed PDF is returned.',
-      manualStatus: 'Pending Approval',
       updatedAt: '2026-11-19',
     },
   ],

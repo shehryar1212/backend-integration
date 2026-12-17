@@ -37,14 +37,6 @@ export const RIGHTS_TERRITORIES: Territory[] = [
   'Worldwide',
 ];
 
-export const MANUAL_PERMISSION_STATUSES: PermissionStatus[] = [
-  'Active',
-  'Expiring Soon',
-  'Expired',
-  'Pending Approval',
-  'Restricted',
-];
-
 export function getCurrentISODate(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -141,13 +133,6 @@ export function validateUsageRight(right: Partial<UsageRight>): string[] {
   if (!right.documentId?.trim() && !right.permissionEvidence?.trim()) {
     errors.push('Add permission evidence or link a document reference.');
   }
-  if (
-    !right.manualStatus ||
-    !MANUAL_PERMISSION_STATUSES.includes(right.manualStatus)
-  ) {
-    errors.push('Select a valid manual status.');
-  }
-
   return errors;
 }
 
@@ -161,11 +146,9 @@ export function computeEffectiveStatus(
   const effectiveToday = resolveToday(today);
   const remaining = daysUntil(right.expirationDate!, effectiveToday);
 
-  if (remaining < 0 || right.manualStatus === 'Expired') return 'Expired';
-  if (right.manualStatus === 'Pending Approval') return 'Pending Approval';
-  if (right.manualStatus === 'Restricted') return 'Restricted';
+  if (remaining < 0) return 'Expired';
   if (right.startDate! > effectiveToday) return 'Upcoming';
-  if (right.manualStatus === 'Expiring Soon' || remaining <= expiringWindowDays) {
+  if (remaining <= expiringWindowDays) {
     return 'Expiring Soon';
   }
 

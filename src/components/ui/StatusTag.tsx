@@ -49,6 +49,11 @@ const STATUS_CONFIG: Record<
   Draft: { bg: 'bg-slate-100', border: 'border-slate-200', text: 'text-slate-700', icon: MinusCircle },
   Paused: { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-800', icon: AlertTriangle },
   Completed: { bg: 'bg-slate-100', border: 'border-slate-200', text: 'text-slate-600', icon: CheckCircle2 },
+  Planning: { bg: 'bg-sky-50', border: 'border-sky-200', text: 'text-sky-800', icon: Clock },
+  'Awaiting Approval': { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-800', icon: Clock },
+  'Ready to Launch': { bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-800', icon: ShieldCheck },
+  Cancelled: { bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-700', icon: XCircle },
+  Archived: { bg: 'bg-slate-100', border: 'border-slate-200', text: 'text-slate-500', icon: Lock },
 };
 
 export const StatusTag: React.FC<StatusTagProps> = ({ status, compact = false }) => {

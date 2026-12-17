@@ -32,11 +32,8 @@ import {
 } from '../../utils/rightsEngine';
 
 const CAMPAIGN_STATUSES: CampaignStatus[] = [
-  'Draft',
-  'Scheduled',
-  'Live',
-  'Paused',
-  'Completed',
+  'Draft', 'Planning', 'Awaiting Approval', 'Ready to Launch', 'Scheduled',
+  'Live', 'Paused', 'Completed', 'Cancelled', 'Archived',
 ];
 const DOCUMENTS_BUCKET = 'creator-rights-documents';
 const DOCUMENT_URL_TTL_SECONDS = 300;
@@ -72,7 +69,6 @@ function mapUsageRightRow(row: any): UsageRight {
     documentName: row.document_name ?? '',
     permissionEvidence: row.permission_evidence ?? '',
     internalNotes: row.internal_notes ?? '',
-    manualStatus: row.manual_status ?? '',
     updatedAt: row.updated_at ?? '',
   };
 }
@@ -913,7 +909,6 @@ function usageRightDatabasePayload(right: UsageRightInput | UsageRight): Record<
     document_name: right.documentName.trim() || null,
     permission_evidence: right.permissionEvidence.trim() || null,
     internal_notes: right.internalNotes.trim() || null,
-    manual_status: right.manualStatus,
   };
 }
 

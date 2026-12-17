@@ -48,30 +48,44 @@ Deno.serve(async (request) => {
     return Response.json({ error: 'Email reminder service is not fully configured.' }, { status: 500 });
   }
 
-  // Supabase's Edge Function gateway verifies the JWT signature when
-  // "Verify JWT" is enabled. Here, additionally restrict access to this
-  // project's service_role JWT rather than comparing against a secret value.
-  const authorization = request.headers.get('authorization') ?? '';
-  const token = authorization.replace(/^Bearer\\s+/i, '');
-  let claims: { role?: string; ref?: string } | null = null;
-  try {
-    const payload = token.split('.')[1];
-    if (payload) {
-      const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
-      claims = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=')));
-    }
-  } catch {
-    claims = null;
-  }
-
-  const projectRef = new URL(supabaseUrl).hostname.split('.')[0];
-  if (claims?.role !== 'service_role' || claims?.ref !== projectRef) {
-    return Response.json({ error: 'Unauthorized.' }, { status: 401 });
-  }
-
+  // Verify the scheduled request against the secret stored in Supabase Vault.
+  // The Vault key may use a non-JWT format, so gateway JWT verification is disabled
+  // for this endpoint and this service-role-only RPC performs the authentication.
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const authorization = request.headers.get('authorization') ?? '';
+  const bearerToken = authorization.replace(/^Bearer\s+/i, '');
+  const { data: cronAuthorized, error: cronAuthError } = await supabase.rpc(
+    'verify_expiry_cron_token',
+    { p_token: bearerToken },
+  );
+  if (cronAuthError || cronAuthorized !== true) {
+    console.error('Expiry reminder request failed Vault token verification.');
+    return Response.json({ error: 'Unauthorized.' }, { status: 401 });
+  }
+
+  const nowIso = new Date().toISOString();
+  const [{ data: expiredContracts, error: contractExpiryError }, { data: expiredInvites, error: inviteExpiryError }, { error: clientReviewExpiryError }, { error: clientPortalExpiryError }, { error: campaignApprovalExpiryError }] = await Promise.all([
+    supabase.from('creator_contracts').update({ status: 'Expired' })
+      .in('status', ['Sent', 'Viewed', 'Pending Signature']).lte('expires_at', nowIso).select('id'),
+    supabase.from('creator_assignment_invites').update({ status: 'expired' })
+      .eq('status', 'pending').lte('expires_at', nowIso).select('organization_id,assignment_id'),
+    supabase.from('client_draft_review_requests').update({ status: 'expired' })
+      .eq('status', 'pending').lte('expires_at', nowIso),
+    supabase.from('client_portal_invites').update({ status: 'Expired' })
+      .eq('status', 'Invited').lte('expires_at', nowIso),
+    supabase.from('client_campaign_approval_requests').update({ status: 'expired' })
+      .eq('status', 'pending').lte('expires_at', nowIso),
+  ]);
+  if (contractExpiryError || inviteExpiryError || clientReviewExpiryError || clientPortalExpiryError || campaignApprovalExpiryError) {
+    console.error('Unable to expire creator workflow records:',
+      contractExpiryError?.message ?? inviteExpiryError?.message ?? clientReviewExpiryError?.message ?? clientPortalExpiryError?.message ?? campaignApprovalExpiryError?.message);
+  }
+  for (const invite of expiredInvites ?? []) {
+    await supabase.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
+      .eq('organization_id', invite.organization_id).eq('id', invite.assignment_id).eq('status', 'Pending Response');
+  }
 
   const today = new Date().toISOString().slice(0, 10);
   const maxDate = addDays(today, 7);
@@ -101,7 +115,7 @@ Deno.serve(async (request) => {
 
     const [rightsResult, sparkResult] = await Promise.all([
       supabase.from('usage_rights')
-        .select('id, creator_id, client_id, content_asset_id, permission_type, expiration_date, start_date, manual_status')
+        .select('id, creator_id, client_id, content_asset_id, permission_type, expiration_date, start_date')
         .eq('organization_id', workspace.organization_id)
         .gte('expiration_date', today)
         .lte('expiration_date', maxDate)
@@ -122,9 +136,7 @@ Deno.serve(async (request) => {
       continue;
     }
 
-    const rights = (rightsResult.data ?? []).filter((right) =>
-      !['Restricted', 'Pending Approval'].includes(right.manual_status ?? '')
-    );
+    const rights = rightsResult.data ?? [];
     const sparks = sparkResult.data ?? [];
 
     const assetIds = [...new Set([
