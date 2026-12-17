@@ -71,6 +71,9 @@ Deno.serve(async (request) => {
     const { data: client } = await userClient.from('clients').select('brand_name,contact_name,contact_email')
       .eq('organization_id', campaign.organization_id).eq('id', campaign.client_id).single();
     if (!client?.contact_email) return response(400, { error: 'Add a client contact email before requesting campaign approval.' }, origin, appUrl);
+    await admin.from('client_campaign_approval_requests').update({ status: 'expired' })
+      .eq('organization_id', campaign.organization_id).eq('campaign_id', campaign.id)
+      .eq('status', 'pending').lte('expires_at', new Date().toISOString());
     const { data: existing } = await admin.from('client_campaign_approval_requests').select('id')
       .eq('organization_id', campaign.organization_id).eq('campaign_id', campaign.id)
       .eq('status', 'pending').gt('expires_at', new Date().toISOString()).maybeSingle();
@@ -190,7 +193,7 @@ Deno.serve(async (request) => {
     const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: client.organization_id });
     if (writable !== true) return response(403, { error: 'You do not have permission to invite client portal users.' }, origin, appUrl);
     const email = String(body.email ?? client.contact_email ?? '').trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return response(400, { error: 'Enter a valid client contact email before sending a portal invitation.' }, origin, appUrl);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return response(400, { error: 'Enter a valid client contact email before sending a portal invitation.' }, origin, appUrl);
     await admin.from('client_portal_invites').update({ status: 'Expired' })
       .eq('organization_id', client.organization_id).eq('client_id', client.id)
       .eq('status', 'Invited').lte('expires_at', new Date().toISOString());
@@ -407,6 +410,9 @@ Deno.serve(async (request) => {
       .eq('id', campaign.client_id).single();
     if (clientError || !client?.contact_email) return response(400, { error: 'Add a client contact email before requesting approval.' }, origin, appUrl);
 
+    await admin.from('client_draft_review_requests').update({ status: 'expired' })
+      .eq('organization_id', deliverable.organization_id).eq('draft_version_id', draft.id)
+      .eq('status', 'pending').lte('expires_at', new Date().toISOString());
     const { data: existingRequest } = await admin.from('client_draft_review_requests')
       .select('id').eq('organization_id', deliverable.organization_id)
       .eq('draft_version_id', draft.id).eq('status', 'pending').gt('expires_at', new Date().toISOString())
