@@ -73,6 +73,24 @@ Deno.serve(async (request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  const nowIso = new Date().toISOString();
+  const [{ data: expiredContracts, error: contractExpiryError }, { data: expiredInvites, error: inviteExpiryError }, { error: clientReviewExpiryError }] = await Promise.all([
+    supabase.from('creator_contracts').update({ status: 'Expired' })
+      .in('status', ['Sent', 'Viewed', 'Pending Signature']).lte('expires_at', nowIso).select('id'),
+    supabase.from('creator_assignment_invites').update({ status: 'expired' })
+      .eq('status', 'pending').lte('expires_at', nowIso).select('organization_id,assignment_id'),
+    supabase.from('client_draft_review_requests').update({ status: 'expired' })
+      .eq('status', 'pending').lte('expires_at', nowIso),
+  ]);
+  if (contractExpiryError || inviteExpiryError || clientReviewExpiryError) {
+    console.error('Unable to expire creator workflow records:',
+      contractExpiryError?.message ?? inviteExpiryError?.message ?? clientReviewExpiryError?.message);
+  }
+  for (const invite of expiredInvites ?? []) {
+    await supabase.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
+      .eq('organization_id', invite.organization_id).eq('id', invite.assignment_id).eq('status', 'Pending Response');
+  }
+
   const today = new Date().toISOString().slice(0, 10);
   const maxDate = addDays(today, 7);
   const { data: workspaces, error: workspaceError } = await supabase
@@ -101,7 +119,7 @@ Deno.serve(async (request) => {
 
     const [rightsResult, sparkResult] = await Promise.all([
       supabase.from('usage_rights')
-        .select('id, creator_id, client_id, content_asset_id, permission_type, expiration_date, start_date, manual_status')
+        .select('id, creator_id, client_id, content_asset_id, permission_type, expiration_date, start_date')
         .eq('organization_id', workspace.organization_id)
         .gte('expiration_date', today)
         .lte('expiration_date', maxDate)
@@ -122,9 +140,7 @@ Deno.serve(async (request) => {
       continue;
     }
 
-    const rights = (rightsResult.data ?? []).filter((right) =>
-      !['Restricted', 'Pending Approval'].includes(right.manual_status ?? '')
-    );
+    const rights = rightsResult.data ?? [];
     const sparks = sparkResult.data ?? [];
 
     const assetIds = [...new Set([
