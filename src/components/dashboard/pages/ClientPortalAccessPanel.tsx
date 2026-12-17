@@ -9,6 +9,7 @@ const buttonClass = 'rounded-md border border-slate-300 bg-white px-3 py-1.5 tex
 export const ClientPortalAccessPanel: React.FC<Props> = ({ clientId, contactEmail, canWrite }) => {
   const [invites, setInvites] = useState<ClientPortalInvite[]>([]);
   const [role, setRole] = useState<ClientPortalRole>('Reviewer');
+  const [inviteEmail, setInviteEmail] = useState(contactEmail);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -43,7 +44,7 @@ export const ClientPortalAccessPanel: React.FC<Props> = ({ clientId, contactEmai
     }
   };
 
-  const send = () => void run(() => sendClientPortalInvite(clientId, role), 'Client portal invitation sent.');
+  const send = () => void run(() => sendClientPortalInvite(clientId, role, inviteEmail), 'Client portal invitation sent.');
   const revoke = (inviteId: string) => void run(() => revokeClientPortalInvite(inviteId), 'Client portal access revoked.');
 
   return (
@@ -57,12 +58,12 @@ export const ClientPortalAccessPanel: React.FC<Props> = ({ clientId, contactEmai
         {message && <p className="rounded-md bg-emerald-50 px-3 py-2 text-xs text-emerald-700">{message}</p>}
         {canWrite && (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <p className="min-w-0 flex-1 text-xs text-slate-600">{contactEmail || 'Add a contact email to this client first.'}</p>
+            <input className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800" type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="Client contact email" />
             <select className="rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800" value={role} onChange={(e) => setRole(e.target.value as ClientPortalRole)}>
               <option value="Reviewer">Reviewer</option>
               <option value="Viewer">Viewer</option>
             </select>
-            <button type="button" className={buttonClass} disabled={busy || !contactEmail} onClick={send}>Send invitation</button>
+            <button type="button" className={buttonClass} disabled={busy || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(inviteEmail.trim())} onClick={send}>Send invitation</button>
           </div>
         )}
         {loading ? <p className="text-xs text-slate-500">Loading access records…</p> : invites.length === 0 ? (
