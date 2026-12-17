@@ -69,7 +69,7 @@ create table public.creator_deliverables (
   updated_at timestamptz not null default now(),
   constraint creator_deliverables_title_check check (length(btrim(title)) > 0),
   constraint creator_deliverables_status_check check (
-    status in ('Not Started','In Progress','Draft Submitted','Under Review','Changes Requested','Approved','Rejected','Final Submitted','Completed')
+    status in ('Not Started','In Progress','Draft Submitted','Under Review','Changes Requested','Awaiting Client Review','Approved','Rejected','Final Submitted','Completed')
   ),
   constraint creator_deliverables_assignment_org_fkey
     foreign key (organization_id, assignment_id)
@@ -163,9 +163,10 @@ begin
   elsif tg_table_name = 'creator_deliverables' then
     v_allowed := case old.status
       when 'Not Started' then new.status in ('In Progress')
-      when 'In Progress' then new.status in ('Draft Submitted','Cancelled')
+      when 'In Progress' then new.status in ('Draft Submitted')
       when 'Draft Submitted' then new.status in ('Under Review')
-      when 'Under Review' then new.status in ('Changes Requested','Approved','Rejected')
+      when 'Under Review' then new.status in ('Awaiting Client Review','Changes Requested','Rejected')
+      when 'Awaiting Client Review' then new.status in ('Approved','Changes Requested','Rejected')
       when 'Changes Requested' then new.status in ('In Progress','Draft Submitted')
       when 'Rejected' then new.status in ('In Progress')
       when 'Approved' then new.status in ('Final Submitted','Changes Requested','Rejected')
@@ -271,6 +272,8 @@ create policy draft_review_decisions_workspace_insert
   on public.draft_review_decisions for insert to authenticated
   with check (
     public.can_write_org(organization_id) is true
+    and review_stage = 'Agency'
+    and decision in ('Approved for Client Review','Changes Requested','Rejected')
     and (reviewer_id is null or reviewer_id = auth.uid())
   );
 
