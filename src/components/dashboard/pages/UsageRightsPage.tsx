@@ -743,11 +743,7 @@ export const UsageRightsPage: React.FC = () => {
                               </p>
                             </div>
                             <StatusTag
-                              status={
-                                MANUAL_STATUSES.find(
-                                  (status) => status === computeEffectiveStatus(version.snapshot, state.settings.expiringSoonWindowDays, today)
-                                ) ?? 'Incomplete'
-                              }
+                              status={computeEffectiveStatus(version.snapshot, state.settings.expiringSoonWindowDays, today)}
                               compact
                             />
                           </div>
