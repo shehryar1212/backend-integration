@@ -241,7 +241,7 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
                       <div key={contract.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                         <p className="text-[11px] text-slate-600">Contract · {contract.status}</p>
                         {canWrite && contract.status === 'Draft' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => sendCreatorContractForSignature(contract.id))}>Send for creator acknowledgement</button>}
-                        {contract.status === 'Signed' && <span className="text-[11px] text-emerald-700">Creator acknowledgement recorded</span>}
+                        {contract.status === 'Signed' && <span className="text-[11px] text-emerald-700">Creator acknowledgement recorded{contract.signedByName ? ` by ${contract.signedByName}` : ''}</span>}
                       </div>
                     ))}
                   </div>
