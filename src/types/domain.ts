@@ -115,7 +115,6 @@ export interface UsageRight {
   documentName: string;
   permissionEvidence: string;
   internalNotes: string;
-  manualStatus?: PermissionStatus | '';
   updatedAt: string;
 }
 
@@ -213,7 +212,7 @@ export type DashboardPage =
   | 'settings';
 
 
-export type SparkCodeStatus = 'Active' | 'Expired' | 'Revoked';
+export type SparkCodeStatus = 'Upcoming' | 'Active' | 'Expired' | 'Revoked';
 
 export interface SparkCode {
   id: string;
