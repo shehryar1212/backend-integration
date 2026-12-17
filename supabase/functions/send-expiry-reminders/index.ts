@@ -48,24 +48,13 @@ Deno.serve(async (request) => {
     return Response.json({ error: 'Email reminder service is not fully configured.' }, { status: 500 });
   }
 
-  // Supabase's Edge Function gateway verifies the JWT signature when
-  // "Verify JWT" is enabled. Here, additionally restrict access to this
-  // project's service_role JWT rather than comparing against a secret value.
+  // Cron uses the project's service-role key. Verify it inside the function so
+  // this endpoint can accept the scheduled pg_net request even when the project
+  // uses a non-JWT secret key format.
   const authorization = request.headers.get('authorization') ?? '';
-  const token = authorization.replace(/^Bearer\\s+/i, '');
-  let claims: { role?: string; ref?: string } | null = null;
-  try {
-    const payload = token.split('.')[1];
-    if (payload) {
-      const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
-      claims = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=')));
-    }
-  } catch {
-    claims = null;
-  }
-
-  const projectRef = new URL(supabaseUrl).hostname.split('.')[0];
-  if (claims?.role !== 'service_role' || claims?.ref !== projectRef) {
+  const bearerToken = authorization.replace(/^Bearer\\s+/i, '');
+  const apiKey = request.headers.get('apikey') ?? '';
+  if (!serviceRoleKey || (bearerToken !== serviceRoleKey && apiKey !== serviceRoleKey)) {
     return Response.json({ error: 'Unauthorized.' }, { status: 401 });
   }
 
@@ -86,7 +75,7 @@ Deno.serve(async (request) => {
     supabase.from('client_campaign_approval_requests').update({ status: 'expired' })
       .eq('status', 'pending').lte('expires_at', nowIso),
   ]);
-  if (contractExpiryError || inviteExpiryError || clientReviewExpiryError) {
+  if (contractExpiryError || inviteExpiryError || clientReviewExpiryError || clientPortalExpiryError || campaignApprovalExpiryError) {
     console.error('Unable to expire creator workflow records:',
       contractExpiryError?.message ?? inviteExpiryError?.message ?? clientReviewExpiryError?.message ?? clientPortalExpiryError?.message ?? campaignApprovalExpiryError?.message);
   }
