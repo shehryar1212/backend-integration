@@ -13,6 +13,7 @@ import { WorkspaceState } from './data/seedData';
 import { CreatorApprovalPage } from './components/public/CreatorApprovalPage';
 import { ClientDraftReviewPage } from './components/public/ClientDraftReviewPage';
 import { CreatorWorkflowPortalPage } from './components/public/CreatorWorkflowPortalPage';
+import { CreatorContractPortalPage } from './components/public/CreatorContractPortalPage';
 import { TeamInvitePage } from './components/public/TeamInvitePage';
 
 type AuthMode = 'signup' | 'signin' | 'reset';
@@ -137,6 +138,7 @@ export default function App() {
   const isCreatorApprovalPage = window.location.pathname === '/creator-approval';
   const isClientDraftReviewPage = window.location.pathname === '/client-draft-review';
   const isCreatorWorkflowPortalPage = window.location.pathname === '/creator-workflow';
+  const isCreatorContractPortalPage = window.location.pathname === '/creator-contract';
   const [isTeamInvitePage, setIsTeamInvitePage] = useState(
     () => window.location.pathname === '/team-invite'
   );
@@ -228,7 +230,7 @@ export default function App() {
     });
 
     supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (!mounted || isCreatorApprovalPage || isClientDraftReviewPage || isCreatorWorkflowPortalPage || isTeamInvitePage) return;
+      if (!mounted || isCreatorApprovalPage || isClientDraftReviewPage || isCreatorWorkflowPortalPage || isCreatorContractPortalPage || isTeamInvitePage) return;
       const currentAuthRoute = ['/signup', '/signin', '/reset-password'].includes(window.location.pathname);
       if (currentAuthRoute) return;
 
@@ -243,7 +245,7 @@ export default function App() {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [isAuthRoute, isPasswordReset, isCreatorApprovalPage, isClientDraftReviewPage, isCreatorWorkflowPortalPage, isTeamInvitePage, publicView]);
+  }, [isAuthRoute, isPasswordReset, isCreatorApprovalPage, isClientDraftReviewPage, isCreatorWorkflowPortalPage, isCreatorContractPortalPage, isTeamInvitePage, publicView]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -297,6 +299,10 @@ export default function App() {
 
   if (isCreatorWorkflowPortalPage) {
     return <CreatorWorkflowPortalPage />;
+  }
+
+  if (isCreatorContractPortalPage) {
+    return <CreatorContractPortalPage />;
   }
 
   if (isTeamInvitePage) {
