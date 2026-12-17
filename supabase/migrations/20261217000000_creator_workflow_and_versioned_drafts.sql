@@ -76,7 +76,7 @@ create table public.creator_deliverables (
     references public.campaign_creator_assignments(organization_id, id) on delete cascade,
   constraint creator_deliverables_final_asset_org_fkey
     foreign key (organization_id, final_content_asset_id)
-    references public.content_assets(organization_id, id) on delete set null,
+    references public.content_assets(organization_id, id),
   constraint creator_deliverables_org_id_key unique (organization_id, id)
 );
 
@@ -117,7 +117,8 @@ create table public.draft_review_decisions (
   constraint draft_review_decisions_draft_version_org_fkey
     foreign key (organization_id, draft_version_id)
     references public.creator_draft_versions(organization_id, id) on delete cascade,
-  constraint draft_review_decisions_org_id_key unique (organization_id, id)
+  constraint draft_review_decisions_org_id_key unique (organization_id, id),
+  constraint draft_review_decisions_one_per_stage unique (organization_id, draft_version_id, review_stage)
 );
 
 create index campaign_creator_assignments_org_campaign_idx
@@ -161,7 +162,7 @@ begin
       else false end;
   elsif tg_table_name = 'creator_deliverables' then
     v_allowed := case old.status
-      when 'Not Started' then new.status in ('In Progress','Cancelled')
+      when 'Not Started' then new.status in ('In Progress')
       when 'In Progress' then new.status in ('Draft Submitted','Cancelled')
       when 'Draft Submitted' then new.status in ('Under Review')
       when 'Under Review' then new.status in ('Changes Requested','Approved')
