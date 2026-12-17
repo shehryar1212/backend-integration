@@ -68,6 +68,14 @@ export async function loadCampaignOperations(campaignId: string): Promise<{ task
 }
 
 
+
+export async function sendCampaignApprovalRequest(campaignId: string): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('client-draft-review', {
+    body: { action: 'send_campaign_approval', campaignId },
+  });
+  if (error || data?.error) throw new Error(data?.error || error?.message || 'Could not send the campaign approval request.');
+}
+
 export async function saveCampaignImpressionTarget(
   campaignId: string,
   targetImpressions: number,
