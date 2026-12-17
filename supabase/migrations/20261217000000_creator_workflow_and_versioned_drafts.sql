@@ -295,12 +295,9 @@ begin
    for update;
 
   if new.review_stage = 'Agency' then
-    if v_status <> 'Draft Submitted' then
-      raise exception 'Agency review can only be recorded for a newly submitted draft.';
+    if v_status <> 'Under Review' then
+      raise exception 'Start agency review before recording a decision.';
     end if;
-    update public.creator_deliverables
-       set status = 'Under Review'
-     where organization_id = new.organization_id and id = v_deliverable_id;
     v_next_status := case new.decision
       when 'Approved for Client Review' then 'Awaiting Client Review'
       when 'Changes Requested' then 'Changes Requested'
