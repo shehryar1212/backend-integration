@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabaseClient';
 import { getCurrentOrganization } from './workspaceService';
-import { SparkCode, SparkCodeStatus } from '../../types/domain';
+import { SparkCode } from '../../types/domain';
 
 type SparkCodeInput = Omit<SparkCode, 'id' | 'createdAt' | 'updatedAt' | 'status'>;
 
