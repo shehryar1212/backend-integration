@@ -29,6 +29,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
 import { StatusTag } from '../../ui/StatusTag';
 import { listSparkCodesRecord } from '../../../services/supabase/sparkCodeService';
+import { sendCampaignApprovalRequest } from '../../../services/supabase/campaignOperationsService';
 
 const PLATFORMS: Platform[] = ['Instagram', 'TikTok', 'YouTube', 'Meta Ads', 'Website', 'Email'];
 const USAGE_TYPES: UsageType[] = ['organic', 'paid advertising', 'website', 'email', 'other'];
@@ -500,11 +501,10 @@ const activeCampaignReport = useMemo(
     }
   };
 
-  const handleCampaignWorkflowAction = async (campaign: Campaign, action: 'startPlanning' | 'submitForApproval' | 'approveForLaunch' | 'pause' | 'resume' | 'complete' | 'cancel' | 'archive') => {
+  const handleCampaignWorkflowAction = async (campaign: Campaign, action: 'startPlanning' | 'submitForApproval' | 'pause' | 'resume' | 'complete' | 'cancel' | 'archive') => {
     const nextStatus = {
       startPlanning: 'Planning',
       submitForApproval: 'Awaiting Approval',
-      approveForLaunch: 'Ready to Launch',
       pause: 'Paused',
       resume: 'Ready to Launch',
       complete: 'Completed',
@@ -669,7 +669,7 @@ const activeCampaignReport = useMemo(
 
                 {activeCampaignReport.effectiveStatus === 'Draft' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'startPlanning')} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Start Planning</button>}
                 {activeCampaignReport.effectiveStatus === 'Planning' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'submitForApproval')} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Submit for Approval</button>}
-                {activeCampaignReport.effectiveStatus === 'Awaiting Approval' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'approveForLaunch')} className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Approve for Launch</button>}
+                {activeCampaignReport.effectiveStatus === 'Awaiting Approval' && <button type="button" onClick={() => void (async () => { try { await sendCampaignApprovalRequest(activeCampaignReport.campaign.id); setSuccessMessage('Campaign approval request sent. It will move to Ready to Launch only after the client approves.'); setDeleteError(''); } catch (error) { setDeleteError(error instanceof Error ? error.message : 'Could not send the client approval request.'); } })()} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Send to Client for Approval</button>}
                 {activeCampaignReport.effectiveStatus === 'Live' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'pause')} className="rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100">Pause Campaign</button>}
                 {activeCampaignReport.effectiveStatus === 'Paused' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'resume')} className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Resume Campaign</button>}
                 {['Live', 'Paused'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'complete')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Complete</button>}
