@@ -64,7 +64,7 @@ export const ClientPortalAccessPanel: React.FC<Props> = ({ clientId, contactEmai
               <option value="Reviewer">Reviewer</option>
               <option value="Viewer">Viewer</option>
             </select>
-            <button type="button" className={buttonClass} disabled={busy || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(inviteEmail.trim())} onClick={send}>Send invitation</button>
+            <button type="button" className={buttonClass} disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail.trim())} onClick={send}>Send invitation</button>
           </div>
         )}
         {loading ? <p className="text-xs text-slate-500">Loading access records…</p> : invites.length === 0 ? (
