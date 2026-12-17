@@ -6,6 +6,7 @@ import {
   createCreatorDeliverable,
   loadCreatorWorkflow,
   recordAgencyDraftReview,
+  sendClientDraftReviewRequest,
   submitCreatorDraft,
   transitionCreatorAssignment,
   transitionCreatorDeliverable,
@@ -154,6 +155,7 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, canW
                     {assignmentDeliverables.length === 0 ? <p className="text-[11px] text-slate-500">No deliverables have been added.</p> : assignmentDeliverables.map((deliverable) => {
                       const latestDraft = latestDraftFor(deliverable.id);
                       const agencyReview = latestDraft ? reviewFor(latestDraft.id) : undefined;
+                      const clientReviewRequest = latestDraft ? workflow.clientReviewRequests.find((request) => request.draftVersionId === latestDraft.id && request.status === 'pending') : undefined;
                       return (
                         <div key={deliverable.id} className="rounded-md border border-slate-100 p-3">
                           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -194,8 +196,15 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, canW
                               </div>
                             </div>
                           )}
-                          {canWrite && deliverable.status === 'Awaiting Client Review' && (
-                            <p className="mt-2 text-[11px] text-emerald-700">Agency approved this exact draft version. It is now waiting for client review.</p>
+                          {canWrite && deliverable.status === 'Awaiting Client Review' && latestDraft && (
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-indigo-50 px-3 py-2">
+                              <p className="text-[11px] text-indigo-800">Agency approved this exact draft version. It is waiting for client review.</p>
+                              {clientReviewRequest ? (
+                                <span className="text-[11px] font-medium text-indigo-700">Review email sent · expires {new Date(clientReviewRequest.expiresAt).toLocaleDateString()}</span>
+                              ) : (
+                                <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => sendClientDraftReviewRequest(deliverable.id, latestDraft.id))}>Send to client for review</button>
+                              )}
+                            </div>
                           )}
                         </div>
                       );
