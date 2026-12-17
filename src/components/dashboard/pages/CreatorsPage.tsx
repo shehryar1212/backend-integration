@@ -350,7 +350,7 @@ export const CreatorsPage: React.FC = () => {
           </div>
         </div>
 
-        <CreatorWorkflowPanel creator={selectedCreator} campaigns={state.campaigns} canWrite={canWrite} />
+        <CreatorWorkflowPanel creator={selectedCreator} campaigns={state.campaigns} contentAssets={state.contentAssets} canWrite={canWrite} />
 
         {/* Permission History Table */}
         <div className="rounded-lg border border-slate-200 bg-white">
