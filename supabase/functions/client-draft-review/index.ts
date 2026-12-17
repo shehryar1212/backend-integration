@@ -45,7 +45,7 @@ Deno.serve(async (request) => {
     return response(500, { error: 'Client review service is not configured.' }, origin, appUrl);
   }
 
-  let body: { action?: string; token?: string; deliverableId?: string; draftVersionId?: string; decision?: string; note?: string; clientId?: string; role?: 'Reviewer' | 'Viewer'; inviteId?: string };
+  let body: { action?: string; token?: string; deliverableId?: string; draftVersionId?: string; decision?: string; note?: string; clientId?: string; role?: 'Reviewer' | 'Viewer'; inviteId?: string; email?: string };
   try { body = await request.json(); } catch { return response(400, { error: 'Invalid request body.' }, origin, appUrl); }
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -68,8 +68,8 @@ Deno.serve(async (request) => {
     if (clientError || !client) return response(404, { error: 'Client not found.' }, origin, appUrl);
     const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: client.organization_id });
     if (writable !== true) return response(403, { error: 'You do not have permission to invite client portal users.' }, origin, appUrl);
-    if (!client.contact_email) return response(400, { error: 'Add a contact email to this client before sending a portal invitation.' }, origin, appUrl);
-    const email = String(client.contact_email).trim().toLowerCase();
+    const email = String(body.email ?? client.contact_email ?? '').trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return response(400, { error: 'Enter a valid client contact email before sending a portal invitation.' }, origin, appUrl);
     await admin.from('client_portal_invites').update({ status: 'Expired' })
       .eq('organization_id', client.organization_id).eq('client_id', client.id)
       .eq('status', 'Invited').lte('expires_at', new Date().toISOString());
