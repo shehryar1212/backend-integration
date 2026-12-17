@@ -97,6 +97,12 @@ Deno.serve(async (request) => {
       .eq('id', campaign.client_id).single();
     if (clientError || !client?.contact_email) return response(400, { error: 'Add a client contact email before requesting approval.' }, origin, appUrl);
 
+    const { data: existingRequest } = await admin.from('client_draft_review_requests')
+      .select('id').eq('organization_id', deliverable.organization_id)
+      .eq('draft_version_id', draft.id).eq('status', 'pending').gt('expires_at', new Date().toISOString())
+      .maybeSingle();
+    if (existingRequest) return response(409, { error: 'A client review email is already pending for this draft version.' }, origin, appUrl);
+
     const token = makeToken();
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const { data: reviewRequest, error: insertError } = await admin.from('client_draft_review_requests')
