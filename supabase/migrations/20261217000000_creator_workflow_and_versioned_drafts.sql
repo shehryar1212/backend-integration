@@ -408,5 +408,130 @@ revoke all on public.campaign_creator_assignments, public.creator_contracts,
   public.creator_deliverables, public.creator_draft_versions,
   public.draft_review_decisions from anon;
 
+
+-- Client draft review is token-based. Only the Edge Function can create a
+-- request or expose its draft URL; workspace members can inspect its status.
+create table public.client_draft_review_requests (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  draft_version_id uuid not null,
+  client_id uuid not null,
+  token_hash text not null unique,
+  status text not null default 'pending',
+  sent_by uuid not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  responded_at timestamptz,
+  response_note text,
+  constraint client_draft_review_requests_status_check
+    check (status in ('pending','approved','changes_requested','rejected','expired','revoked')),
+  constraint client_draft_review_requests_expiry_check check (expires_at > created_at),
+  constraint client_draft_review_requests_draft_org_fkey
+    foreign key (organization_id, draft_version_id)
+    references public.creator_draft_versions(organization_id, id) on delete cascade,
+  constraint client_draft_review_requests_client_org_fkey
+    foreign key (organization_id, client_id)
+    references public.clients(organization_id, id) on delete cascade
+);
+
+create index client_draft_review_requests_org_created_idx
+  on public.client_draft_review_requests(organization_id, created_at desc);
+create index client_draft_review_requests_pending_expiry_idx
+  on public.client_draft_review_requests(expires_at) where status = 'pending';
+
+alter table public.client_draft_review_requests enable row level security;
+create policy client_draft_review_requests_workspace_read
+  on public.client_draft_review_requests for select to authenticated
+  using (public.is_org_member(organization_id) is true);
+grant select on public.client_draft_review_requests to authenticated;
+revoke all on public.client_draft_review_requests from public, anon;
+revoke insert, update, delete on public.client_draft_review_requests from authenticated;
+
+-- Called only by the server-side Edge Function using the service-role key.
+-- SECURITY INVOKER means it runs with that caller's service-role privileges.
+create or replace function public.respond_to_client_draft_review_request(
+  p_token_hash text,
+  p_decision text,
+  p_note text default null
+)
+returns jsonb
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_request public.client_draft_review_requests%rowtype;
+  v_deliverable_id uuid;
+  v_status text;
+  v_version_id uuid;
+  v_decision text;
+begin
+  if p_token_hash is null or length(p_token_hash) <> 64 then
+    raise exception 'This client review link is invalid or unavailable.';
+  end if;
+  if p_decision not in ('approved','changes_requested','rejected') then
+    raise exception 'Choose approve, request changes, or reject.';
+  end if;
+  if length(coalesce(p_note,'')) > 2000 then
+    raise exception 'The note must be 2,000 characters or fewer.';
+  end if;
+
+  select * into v_request
+    from public.client_draft_review_requests
+   where token_hash = p_token_hash
+   for update;
+
+  if v_request.id is null or v_request.status <> 'pending' or v_request.expires_at <= now() then
+    raise exception 'This client review link is invalid, expired, or already answered.';
+  end if;
+
+  select dv.deliverable_id into v_deliverable_id
+    from public.creator_draft_versions dv
+   where dv.organization_id = v_request.organization_id
+     and dv.id = v_request.draft_version_id;
+
+  select status into v_status
+    from public.creator_deliverables
+   where organization_id = v_request.organization_id
+     and id = v_deliverable_id
+   for update;
+
+  select dv.id into v_version_id
+    from public.creator_draft_versions dv
+   where dv.organization_id = v_request.organization_id
+     and dv.deliverable_id = v_deliverable_id
+   order by dv.version_number desc
+   limit 1;
+
+  if v_version_id <> v_request.draft_version_id or v_status <> 'Awaiting Client Review' then
+    raise exception 'This draft is no longer awaiting client review.';
+  end if;
+
+  v_decision := case p_decision
+    when 'approved' then 'Approved'
+    when 'changes_requested' then 'Changes Requested'
+    else 'Rejected'
+  end;
+
+  insert into public.draft_review_decisions (
+    organization_id, draft_version_id, review_stage, decision,
+    reviewer_id, reviewer_label, note
+  ) values (
+    v_request.organization_id, v_request.draft_version_id, 'Client', v_decision,
+    null, 'Client reviewer', nullif(btrim(p_note),'')
+  );
+
+  update public.client_draft_review_requests
+     set status = p_decision,
+         responded_at = now(),
+         response_note = nullif(btrim(p_note),'')
+   where id = v_request.id;
+
+  return jsonb_build_object('status', p_decision, 'responded_at', now());
+end;
+$function$;
+
+revoke all on function public.respond_to_client_draft_review_request(text,text,text) from public, anon, authenticated;
+grant execute on function public.respond_to_client_draft_review_request(text,text,text) to service_role;
+
 notify pgrst, 'reload schema';
 commit;
