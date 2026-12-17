@@ -10,7 +10,6 @@ import {
   CreatorDraftVersion,
   DraftReviewDecision,
   DraftReviewRecord,
-  DraftReviewStage,
 } from '../../types/domain';
 
 export interface CreatorWorkflowBundle {
@@ -206,6 +205,12 @@ export async function submitCreatorDraft(deliverableId: string, draftUrl: string
   if (previousError) throw previousError;
   const versionNumber = (previous?.[0]?.version_number ?? 0) + 1;
 
+  if (deliverable.status === 'Rejected') {
+    const { error: restartError } = await supabase.from('creator_deliverables')
+      .update({ status: 'In Progress' }).eq('organization_id', organizationId).eq('id', deliverableId);
+    if (restartError) throw restartError;
+  }
+
   const { data, error } = await supabase.from('creator_draft_versions')
     .insert({
       organization_id: organizationId,
@@ -255,44 +260,11 @@ export async function recordAgencyDraftReview(
   if (decisionError) throw decisionError;
 
   const nextStatus: CreatorDeliverableStatus = decision === 'Approved for Client Review'
-    ? 'Approved'
+    ? 'Awaiting Client Review'
     : decision;
   const { error: finishReviewError } = await supabase.from('creator_deliverables')
     .update({ status: nextStatus }).eq('organization_id', organizationId).eq('id', deliverable.id);
   if (finishReviewError) throw finishReviewError;
-}
-
-export async function recordClientDraftReview(
-  draftVersionId: string,
-  decision: Extract<DraftReviewDecision, 'Approved' | 'Changes Requested' | 'Rejected'>,
-  note: string,
-  reviewerLabel: string,
-): Promise<void> {
-  const { organizationId, userId } = await requireWorkspaceWrite();
-  const { data: draft, error: draftError } = await supabase.from('creator_draft_versions')
-    .select('id,deliverable_id').eq('organization_id', organizationId).eq('id', draftVersionId).single();
-  if (draftError) throw draftError;
-  const { data: deliverable, error: deliverableError } = await supabase.from('creator_deliverables')
-    .select('id,status').eq('organization_id', organizationId).eq('id', draft.deliverable_id).single();
-  if (deliverableError) throw deliverableError;
-  if (deliverable.status !== 'Approved') throw new Error('The agency must approve this exact draft version before client review.');
-
-  const { error: decisionError } = await supabase.from('draft_review_decisions').insert({
-    organization_id: organizationId,
-    draft_version_id: draftVersionId,
-    review_stage: 'Client',
-    decision,
-    reviewer_id: userId,
-    reviewer_label: reviewerLabel,
-    note: note.trim() || null,
-  });
-  if (decisionError) throw decisionError;
-
-  if (decision !== 'Approved') {
-    const { error } = await supabase.from('creator_deliverables').update({ status: decision })
-      .eq('organization_id', organizationId).eq('id', deliverable.id);
-    if (error) throw error;
-  }
 }
 
 export async function markCreatorFinalSubmitted(deliverableId: string): Promise<void> {
