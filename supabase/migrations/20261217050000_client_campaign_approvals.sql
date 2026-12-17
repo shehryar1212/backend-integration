@@ -70,6 +70,11 @@ begin
     when 'changes_requested' then 'Planning'
     else 'Cancelled' end;
 
+  update public.client_campaign_approval_requests
+     set status = p_decision, responded_at = now(),
+         response_note = nullif(btrim(p_note),'')
+   where id = v_request.id;
+
   update public.campaigns set status = v_next_campaign_status
    where organization_id = v_request.organization_id
      and id = v_request.campaign_id
@@ -77,11 +82,6 @@ begin
   if not found then
     raise exception 'This campaign is no longer awaiting client approval.';
   end if;
-
-  update public.client_campaign_approval_requests
-     set status = p_decision, responded_at = now(),
-         response_note = nullif(btrim(p_note),'')
-   where id = v_request.id;
 
   return jsonb_build_object('status',p_decision,'campaign_status',v_next_campaign_status,'responded_at',now());
 end;
@@ -100,6 +100,20 @@ declare
   v_allowed boolean := false;
 begin
   if new.status is not distinct from old.status then return new; end if;
+
+  if old.status = 'Awaiting Approval' and new.status in ('Ready to Launch','Planning') then
+    if not exists (
+      select 1 from public.client_campaign_approval_requests request
+       where request.organization_id = old.organization_id
+         and request.campaign_id = old.id
+         and request.status = case new.status
+           when 'Ready to Launch' then 'approved'
+           when 'Planning' then 'changes_requested'
+         end
+    ) then
+      raise exception 'Campaign launch readiness must come from a client approval decision.';
+    end if;
+  end if;
 
   v_allowed := case old.status
     when 'Draft' then new.status in ('Planning','Cancelled')
