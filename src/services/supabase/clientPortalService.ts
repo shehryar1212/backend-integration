@@ -20,9 +20,9 @@ export async function loadClientPortalInvites(clientId: string): Promise<ClientP
   }));
 }
 
-export async function sendClientPortalInvite(clientId: string, role: ClientPortalRole): Promise<void> {
+export async function sendClientPortalInvite(clientId: string, role: ClientPortalRole, email: string): Promise<void> {
   const { data, error } = await supabase.functions.invoke('client-draft-review', {
-    body: { action: 'send_portal_invite', clientId, role },
+    body: { action: 'send_portal_invite', clientId, role, email },
   });
   if (error || data?.error) throw new Error(data?.error || error?.message || 'Could not send the client portal invitation.');
 }
