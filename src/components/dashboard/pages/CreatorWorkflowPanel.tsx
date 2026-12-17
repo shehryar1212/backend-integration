@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Campaign, Creator, CreatorDeliverable } from '../../../types/domain';
 import {
   createCreatorAssignment,
+  createCreatorContract,
   createCreatorDeliverable,
   loadCreatorWorkflow,
   recordAgencyDraftReview,
@@ -200,7 +201,10 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, canW
                       );
                     })}
                     {canWrite && assignmentContracts.length === 0 && (
-                      <p className="text-[11px] text-slate-500">No contract record has been created for this assignment.</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                        <p className="text-[11px] text-slate-500">No contract record has been created for this assignment.</p>
+                        <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => createCreatorContract(assignment.id, { campaignName: campaignNames.get(assignment.campaignId) ?? '', creatorName: creator.fullName }))}>Create contract record</button>
+                      </div>
                     )}
                     {assignmentContracts.map((contract) => (
                       <p key={contract.id} className="text-[11px] text-slate-500">Contract · {contract.status}</p>
