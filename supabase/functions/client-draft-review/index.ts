@@ -141,6 +141,13 @@ Deno.serve(async (request) => {
       await admin.from('client_campaign_approval_requests').update({ status: 'expired' }).eq('id', approvalRequest.id);
       approvalRequest.status = 'expired';
     }
+    if (['expired','revoked'].includes(approvalRequest.status) && body.action === 'get_campaign_approval') {
+      return response(200, { request: {
+        status: approvalRequest.status,
+        expiresAt: approvalRequest.expires_at,
+        responseNote: null,
+      } }, origin, appUrl);
+    }
     if (body.action === 'respond_campaign_approval') {
       if (!['approved','changes_requested','rejected'].includes(body.decision ?? '')) return response(400, { error: 'Choose approve, request changes, or reject.' }, origin, appUrl);
       if ((body.note ?? '').length > 2000) return response(400, { error: 'The note must be 2,000 characters or fewer.' }, origin, appUrl);
@@ -487,6 +494,14 @@ Deno.serve(async (request) => {
     if (reviewRequest.status === 'pending' && new Date(reviewRequest.expires_at).getTime() <= Date.now()) {
       await admin.from('client_draft_review_requests').update({ status: 'expired' }).eq('id', reviewRequest.id);
       reviewRequest.status = 'expired';
+    }
+
+    if (['expired','revoked'].includes(reviewRequest.status)) {
+      return response(200, { request: {
+        status: reviewRequest.status,
+        expiresAt: reviewRequest.expires_at,
+        responseNote: null,
+      } }, origin, appUrl);
     }
 
     const [{ data: draft }, { data: client }] = await Promise.all([
