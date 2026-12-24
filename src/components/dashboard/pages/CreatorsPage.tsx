@@ -427,7 +427,7 @@ export const CreatorsPage: React.FC = () => {
             Creator directory, social handles, brand associations, and licensing history.
           </p>
         </div>
-        <button
+        {canWrite && <button
           type="button"
           onClick={openAddModal}
           className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap w-fit"
