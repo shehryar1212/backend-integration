@@ -96,6 +96,7 @@ export const UsageRightsPage: React.FC = () => {
     created_at: string;
     expires_at: string;
     responded_at: string | null;
+    terms_snapshot: Record<string, unknown>;
   }>>([]);
   const [approvalRight, setApprovalRight] = useState<UsageRight | null>(null);
   const [approvalType, setApprovalType] = useState<'standard' | 'renewal'>('standard');
@@ -105,11 +106,13 @@ export const UsageRightsPage: React.FC = () => {
   const [approvalError, setApprovalError] = useState('');
   const [approvalEmailSent, setApprovalEmailSent] = useState(false);
   const [isCreatingApproval, setIsCreatingApproval] = useState(false);
+  const [isUpdatingApprovalRequest, setIsUpdatingApprovalRequest] = useState(false);
+  const [approvalActionMessage, setApprovalActionMessage] = useState('');
 
   const refreshApprovalHistory = async () => {
     const { data, error } = await supabase
       .from('creator_approval_requests')
-      .select('id, usage_right_id, creator_name, status, response_note, created_at, expires_at, responded_at')
+      .select('id, usage_right_id, creator_name, status, response_note, created_at, expires_at, responded_at, terms_snapshot')
       .order('created_at', { ascending: false });
     if (!error && data) setApprovalHistory(data);
   };
@@ -125,6 +128,68 @@ export const UsageRightsPage: React.FC = () => {
     });
     return latest;
   }, [approvalHistory]);
+
+  const handleRevokeApprovalRequest = async (request: (typeof approvalHistory)[number]) => {
+    if (!window.confirm('Revoke this creator approval link? The creator will no longer be able to use it.')) return;
+    setIsUpdatingApprovalRequest(true);
+    setApprovalActionMessage('');
+    try {
+      const { error } = await supabase.rpc('revoke_creator_approval_request', {
+        p_request_id: request.id,
+      });
+      if (error) throw error;
+      await refreshApprovalHistory();
+      setApprovalActionMessage('The creator approval link has been revoked.');
+    } catch (error) {
+      setApprovalActionMessage(error instanceof Error ? error.message : 'Could not revoke the approval link.');
+    } finally {
+      setIsUpdatingApprovalRequest(false);
+    }
+  };
+
+  const handleReissueApprovalRequest = async (request: (typeof approvalHistory)[number]) => {
+    const right = state.usageRights.find((item) => item.id === request.usage_right_id);
+    if (!right) {
+      setApprovalActionMessage('The usage-rights record linked to this request is no longer available.');
+      return;
+    }
+    setApprovalRight(right);
+    const terms = request.terms_snapshot ?? {};
+    const isRenewal = terms.approvalType === 'renewal';
+    setApprovalType(isRenewal ? 'renewal' : 'standard');
+    setRenewalDate(typeof terms.proposedExpirationDate === 'string' ? terms.proposedExpirationDate : '');
+    setRenewalNotes(typeof terms.renewalNotes === 'string' ? terms.renewalNotes : '');
+    setApprovalLink('');
+    setApprovalError('');
+    setApprovalEmailSent(false);
+    setIsCreatingApproval(true);
+    setApprovalActionMessage('');
+    try {
+      const { data, error } = await supabase.rpc('reissue_creator_approval_request', {
+        p_request_id: request.id,
+        p_expires_in_days: 14,
+      });
+      if (error) throw error;
+      if (!data?.request_id || !data?.token) {
+        throw new Error('The new approval request was created, but its secure link was not returned.');
+      }
+      const link = `${window.location.origin}/creator-approval?token=${encodeURIComponent(data.token)}`;
+      setApprovalLink(link);
+      const { error: emailError } = await supabase.functions.invoke('send-creator-approval', {
+        body: { requestId: data.request_id, token: data.token },
+      });
+      if (emailError) {
+        setApprovalError(`The request was reissued, but the email could not be sent: ${emailError.message}. Copy the link below and send it manually.`);
+      } else {
+        setApprovalEmailSent(true);
+      }
+      await refreshApprovalHistory();
+    } catch (error) {
+      setApprovalError(error instanceof Error ? error.message : 'Could not reissue the approval request.');
+    } finally {
+      setIsCreatingApproval(false);
+    }
+  };
 
   const handleCreateApprovalRequest = async () => {
     if (!approvalRight) return;
@@ -470,6 +535,12 @@ export const UsageRightsPage: React.FC = () => {
         </select>
       </div>
 
+      {approvalActionMessage && (
+        <div role="status" className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+          {approvalActionMessage}
+        </div>
+      )}
+
       {filteredRights.length === 0 ? (
         <EmptyState
           icon={ShieldCheck}
@@ -559,6 +630,35 @@ export const UsageRightsPage: React.FC = () => {
                             Creator: <span className="font-medium capitalize text-slate-700">{approval.status}</span>
                             {approval.responded_at && <div>{new Date(approval.responded_at).toLocaleString()}</div>}
                             {approval.response_note && <div className="mt-0.5 truncate" title={approval.response_note}>Note: {approval.response_note}</div>}
+                            {(() => {
+                              const expired = approval.status === 'expired' ||
+                                (approval.status === 'pending' && new Date(approval.expires_at).getTime() <= Date.now());
+                              if (approval.status === 'pending' && !expired) {
+                                return (
+                                  <button
+                                    type="button"
+                                    disabled={isUpdatingApprovalRequest}
+                                    onClick={() => void handleRevokeApprovalRequest(approval)}
+                                    className="mt-1 block text-[10px] font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
+                                  >
+                                    {isUpdatingApprovalRequest ? 'Updating…' : 'Revoke link'}
+                                  </button>
+                                );
+                              }
+                              if (expired) {
+                                return (
+                                  <button
+                                    type="button"
+                                    disabled={isCreatingApproval || isUpdatingApprovalRequest}
+                                    onClick={() => void handleReissueApprovalRequest(approval)}
+                                    className="mt-1 block text-[10px] font-semibold text-indigo-600 hover:text-indigo-700 disabled:opacity-50"
+                                  >
+                                    {isCreatingApproval ? 'Reissuing…' : 'Reissue request'}
+                                  </button>
+                                );
+                              }
+                              return null;
+                            })()}
                           </div>
                         );
                       })()}
