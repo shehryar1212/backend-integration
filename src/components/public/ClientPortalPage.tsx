@@ -133,7 +133,7 @@ export const ClientPortalPage: React.FC = () => {
                       {draft.creatorNote && <p className="mt-2 text-xs text-slate-600">{draft.creatorNote}</p>}
                       {portal.role === 'Reviewer' ? (
                         <div className="mt-4 space-y-2">
-                          <textarea className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-indigo-600 focus:outline-none" rows={2} value={notes[draft.draftVersionId] ?? ''} onChange={(e) => setNotes((current) => ({ ...current, [draft.draftVersionId]: e.target.value }))} placeholder="Review feedback (optional)" />
+                          <textarea className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-indigo-600 focus:outline-none" rows={2} maxLength={2000} value={notes[draft.draftVersionId] ?? ''} onChange={(e) => setNotes((current) => ({ ...current, [draft.draftVersionId]: e.target.value }))} placeholder="Review feedback (optional)" />
                           <div className="flex flex-wrap gap-2">
                             <button type="button" disabled={busy} onClick={() => void review(draft.draftVersionId, 'approved')} className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">Approve</button>
                             <button type="button" disabled={busy} onClick={() => void review(draft.draftVersionId, 'changes_requested')} className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">Request changes</button>
