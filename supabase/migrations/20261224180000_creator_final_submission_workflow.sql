@@ -25,6 +25,7 @@ create index if not exists creator_final_submissions_deliverable_latest
 alter table public.creator_final_submissions enable row level security;
 revoke all on public.creator_final_submissions from anon, authenticated;
 grant select on public.creator_final_submissions to authenticated;
+drop policy if exists creator_final_submissions_workspace_read on public.creator_final_submissions;
 create policy creator_final_submissions_workspace_read
   on public.creator_final_submissions
   for select to authenticated
