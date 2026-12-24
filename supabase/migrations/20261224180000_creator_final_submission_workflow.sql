@@ -155,4 +155,4 @@ end;
 $$;
 
 revoke all on function public.accept_creator_final_submission(uuid, text, text, uuid) from public, anon, authenticated;
-grant execute on function public.accept_creator_final_submission(uuid, text, text) to service_role;
+grant execute on function public.accept_creator_final_submission(uuid, text, text, uuid) to service_role;
