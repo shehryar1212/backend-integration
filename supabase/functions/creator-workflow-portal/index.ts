@@ -216,6 +216,21 @@ Deno.serve(async (request) => {
     if (assignmentError || !assignment) return respond(404, { error: 'Creator assignment not found.' }, appUrl);
     const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: assignment.organization_id });
     if (writable !== true) return respond(403, { error: 'You do not have permission to invite creators.' }, appUrl);
+    if (assignment.status === 'Pending Response') {
+      const { data: staleInvite } = await admin.from('creator_assignment_invites').select('id,expires_at')
+        .eq('organization_id', assignment.organization_id).eq('assignment_id', assignment.id)
+        .eq('status', 'pending').maybeSingle();
+      if (staleInvite && new Date(staleInvite.expires_at).getTime() <= Date.now()) {
+        const { error: expireError } = await admin.from('creator_assignment_invites')
+          .update({ status: 'expired' }).eq('id', staleInvite.id).eq('status', 'pending');
+        if (expireError) return respond(409, { error: 'The expired invitation could not be closed. Try again.' }, appUrl);
+        const { data: withdrawn, error: withdrawError } = await admin.from('campaign_creator_assignments')
+          .update({ status: 'Withdrawn' }).eq('organization_id', assignment.organization_id)
+          .eq('id', assignment.id).eq('status', 'Pending Response').select('id').maybeSingle();
+        if (withdrawError || !withdrawn) return respond(409, { error: 'The expired assignment could not be updated. Refresh and try again.' }, appUrl);
+        assignment.status = 'Withdrawn';
+      }
+    }
     if (!['Draft','Declined','Withdrawn'].includes(assignment.status)) return respond(409, { error: 'This assignment already has an active invitation or has been accepted.' }, appUrl);
 
     const [{ data: creator }, { data: campaign }] = await Promise.all([
