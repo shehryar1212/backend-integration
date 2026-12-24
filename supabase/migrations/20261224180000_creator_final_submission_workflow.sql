@@ -93,7 +93,8 @@ grant execute on function public.submit_creator_final_submission(uuid, uuid, tex
 create or replace function public.accept_creator_final_submission(
   p_submission_id uuid,
   p_platform text,
-  p_content_type text
+  p_content_type text,
+  p_reviewed_by uuid
 )
 returns uuid
 language plpgsql
@@ -140,7 +141,7 @@ begin
   ) returning id into v_asset_id;
 
   update public.creator_final_submissions
-     set status = 'accepted', reviewed_at = now(), content_asset_id = v_asset_id
+     set status = 'accepted', reviewed_at = now(), reviewed_by = p_reviewed_by, content_asset_id = v_asset_id
    where id = v_submission.id;
 
   update public.creator_deliverables
@@ -151,5 +152,5 @@ begin
 end;
 $$;
 
-revoke all on function public.accept_creator_final_submission(uuid, text, text) from public, anon, authenticated;
+revoke all on function public.accept_creator_final_submission(uuid, text, text, uuid) from public, anon, authenticated;
 grant execute on function public.accept_creator_final_submission(uuid, text, text) to service_role;
