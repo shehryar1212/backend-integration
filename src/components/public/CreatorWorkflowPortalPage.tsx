@@ -12,6 +12,15 @@ interface PortalDeliverable {
   agencyNote: string | null;
   clientDecision: string | null;
   clientNote: string | null;
+  latestFinalSubmission: {
+    id: string;
+    submission_number: number;
+    final_url: string;
+    creator_note: string | null;
+    status: 'pending_review' | 'changes_requested' | 'accepted';
+    review_note: string | null;
+    submitted_at: string;
+  } | null;
 }
 interface PortalData {
   inviteStatus: string;
@@ -32,6 +41,8 @@ export const CreatorWorkflowPortalPage: React.FC = () => {
   const [note, setNote] = useState('');
   const [draftUrls, setDraftUrls] = useState<Record<string, string>>({});
   const [creatorNotes, setCreatorNotes] = useState<Record<string, string>>({});
+  const [finalUrls, setFinalUrls] = useState<Record<string, string>>({});
+  const [finalNotes, setFinalNotes] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
@@ -141,8 +152,28 @@ export const CreatorWorkflowPortalPage: React.FC = () => {
                           <button type="button" disabled={busy || !(draftUrls[item.id] ?? '').trim()} onClick={() => void run({ action: 'submit_draft', deliverableId: item.id, draftUrl: draftUrls[item.id], creatorNote: creatorNotes[item.id] })} className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">Submit draft link</button>
                         </div>
                       )}
-                      {['Draft Submitted','Under Review','Awaiting Client Review','Approved','Final Submitted','Completed'].includes(item.status) && (
+                      {['Draft Submitted','Under Review','Awaiting Client Review'].includes(item.status) && (
                         <p className="mt-3 text-xs text-slate-500">Your draft is in the agency and client review process. The agency will notify you if changes are needed.</p>
+                      )}
+                      {item.latestFinalSubmission && (
+                        <div className="mt-3 rounded-md bg-slate-50 p-3 text-xs text-slate-700">
+                          <p className="font-semibold">Final submission v{item.latestFinalSubmission.submission_number} · {item.latestFinalSubmission.status.replace('_', ' ')}</p>
+                          <a className="mt-1 inline-block text-indigo-700 underline" href={item.latestFinalSubmission.final_url} target="_blank" rel="noreferrer">Open submitted final content</a>
+                          {item.latestFinalSubmission.creator_note && <p className="mt-1">{item.latestFinalSubmission.creator_note}</p>}
+                          {item.latestFinalSubmission.review_note && <p className="mt-2 text-amber-800">Agency feedback: {item.latestFinalSubmission.review_note}</p>}
+                        </div>
+                      )}
+                      {item.status === 'Approved' && (!item.latestFinalSubmission || item.latestFinalSubmission.status === 'changes_requested') && (
+                        <div className="mt-3 space-y-2 rounded-md border border-indigo-100 p-3">
+                          <p className="text-xs font-semibold text-slate-800">Submit your final content</p>
+                          <p className="text-xs text-slate-500">The client approved your draft. Share the final content link for agency acceptance.</p>
+                          <input className={fieldClass} value={finalUrls[item.id] ?? ''} onChange={(e) => setFinalUrls((current) => ({ ...current, [item.id]: e.target.value }))} maxLength={2048} placeholder="Final content URL" />
+                          <textarea className={fieldClass} rows={2} value={finalNotes[item.id] ?? ''} onChange={(e) => setFinalNotes((current) => ({ ...current, [item.id]: e.target.value }))} maxLength={2000} placeholder="Note for the agency (optional)" />
+                          <button type="button" disabled={busy || !(finalUrls[item.id] ?? '').trim()} onClick={() => void run({ action: 'submit_final', deliverableId: item.id, finalUrl: finalUrls[item.id], creatorNote: finalNotes[item.id] })} className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">Submit final content</button>
+                        </div>
+                      )}
+                      {['Final Submitted','Completed'].includes(item.status) && (
+                        <p className="mt-3 text-xs text-emerald-700">Your final content has been accepted by the agency.</p>
                       )}
                     </div>
                   ))}
