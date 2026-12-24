@@ -141,6 +141,13 @@ Deno.serve(async (request) => {
       await admin.from('client_campaign_approval_requests').update({ status: 'expired' }).eq('id', approvalRequest.id);
       approvalRequest.status = 'expired';
     }
+    if (['expired','revoked'].includes(approvalRequest.status) && body.action === 'get_campaign_approval') {
+      return response(200, { request: {
+        status: approvalRequest.status,
+        expiresAt: approvalRequest.expires_at,
+        responseNote: null,
+      } }, origin, appUrl);
+    }
     if (body.action === 'respond_campaign_approval') {
       if (!['approved','changes_requested','rejected'].includes(body.decision ?? '')) return response(400, { error: 'Choose approve, request changes, or reject.' }, origin, appUrl);
       if ((body.note ?? '').length > 2000) return response(400, { error: 'The note must be 2,000 characters or fewer.' }, origin, appUrl);
@@ -266,11 +273,16 @@ Deno.serve(async (request) => {
 
     if (body.action === 'accept_portal') {
       if (invite.status !== 'Invited') return response(409, { error: 'This client portal invitation is no longer available.' }, origin, appUrl);
-      const { error } = await admin.from('client_portal_invites').update({ status: 'Active', accepted_at: new Date().toISOString() })
-        .eq('id', invite.id).eq('status', 'Invited');
-      if (error) return response(409, { error: 'Could not activate this client portal invitation.' }, origin, appUrl);
+      const acceptedAt = new Date().toISOString();
+      const { data: activatedInvite, error } = await admin.from('client_portal_invites')
+        .update({ status: 'Active', accepted_at: acceptedAt })
+        .eq('id', invite.id).eq('status', 'Invited')
+        .select('id').maybeSingle();
+      if (error || !activatedInvite) {
+        return response(409, { error: 'This invitation has already been used, expired, or revoked. Refresh the page or contact the agency.' }, origin, appUrl);
+      }
       invite.status = 'Active';
-      invite.accepted_at = new Date().toISOString();
+      invite.accepted_at = acceptedAt;
     }
 
     if (invite.status !== 'Active') {
@@ -281,6 +293,9 @@ Deno.serve(async (request) => {
       if (invite.role !== 'Reviewer') return response(403, { error: 'Viewer access cannot approve or reject drafts.' }, origin, appUrl);
       if (!body.draftVersionId || !['approved','changes_requested','rejected'].includes(body.decision ?? '')) {
         return response(400, { error: 'A draft version and decision are required.' }, origin, appUrl);
+      }
+      if ((body.note ?? '').length > 2000) {
+        return response(400, { error: 'The note must be 2,000 characters or fewer.' }, origin, appUrl);
       }
       const { data: pendingRequest } = await admin.from('client_draft_review_requests')
         .select('token_hash').eq('organization_id', invite.organization_id).eq('client_id', invite.client_id)
@@ -479,6 +494,14 @@ Deno.serve(async (request) => {
     if (reviewRequest.status === 'pending' && new Date(reviewRequest.expires_at).getTime() <= Date.now()) {
       await admin.from('client_draft_review_requests').update({ status: 'expired' }).eq('id', reviewRequest.id);
       reviewRequest.status = 'expired';
+    }
+
+    if (['expired','revoked'].includes(reviewRequest.status)) {
+      return response(200, { request: {
+        status: reviewRequest.status,
+        expiresAt: reviewRequest.expires_at,
+        responseNote: null,
+      } }, origin, appUrl);
     }
 
     const [{ data: draft }, { data: client }] = await Promise.all([
