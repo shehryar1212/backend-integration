@@ -286,7 +286,10 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
                             return (
                               <div className="mt-3 space-y-2 rounded-md border border-slate-200 p-3">
                                 <p className="text-xs font-semibold text-slate-800">Review creator's final content</p>
-                                <select className={fieldClass} value={finalPlatforms[deliverable.id] ?? creator.primaryPlatform} onChange={(e) => setFinalPlatforms((current) => ({ ...current, [deliverable.id]: e.target.value as Platform }))}>\n                                  {(['Instagram','TikTok','YouTube','Meta Ads','Website','Email'] as Platform[]).map((platform) => <option key={platform} value={platform}>{platform}</option>)}\n                                </select>\n                                <select className={fieldClass} value={finalContentTypes[deliverable.id] ?? 'video'} onChange={(e) => setFinalContentTypes((current) => ({ ...current, [deliverable.id]: e.target.value as 'video' | 'image' }))}>
+                                <select className={fieldClass} value={finalPlatforms[deliverable.id] ?? creator.primaryPlatform} onChange={(e) => setFinalPlatforms((current) => ({ ...current, [deliverable.id]: e.target.value as Platform }))}>
+                                  {(['Instagram','TikTok','YouTube','Meta Ads','Website','Email'] as Platform[]).map((platform) => <option key={platform} value={platform}>{platform}</option>)}
+                                </select>
+                                <select className={fieldClass} value={finalContentTypes[deliverable.id] ?? 'video'} onChange={(e) => setFinalContentTypes((current) => ({ ...current, [deliverable.id]: e.target.value as 'video' | 'image' }))}>
                                   <option value="video">Video</option>
                                   <option value="image">Image</option>
                                 </select>
@@ -298,7 +301,8 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
                               </div>
                             );
                           })()}
-                          {deliverable.status === 'Final Submitted' && <p className="mt-2 text-[11px] text-emerald-700">Accepted into Content Library: {contentAssets.find((asset) => asset.id === deliverable.finalContentAssetId)?.title ?? 'Final content asset'}</p>}\n                          {canWrite && deliverable.status === 'Final Submitted' && (
+                          {deliverable.status === 'Final Submitted' && <p className="mt-2 text-[11px] text-emerald-700">Accepted into Content Library: {contentAssets.find((asset) => asset.id === deliverable.finalContentAssetId)?.title ?? 'Final content asset'}</p>}
+                          {canWrite && deliverable.status === 'Final Submitted' && (
                             <button type="button" className={buttonClass + ' mt-3'} disabled={busy} onClick={() => void run(() => transitionCreatorDeliverable(deliverable.id, 'Completed'))}>Complete deliverable</button>
                           )}
                           {canWrite && deliverable.status === 'Awaiting Client Review' && latestDraft && (
