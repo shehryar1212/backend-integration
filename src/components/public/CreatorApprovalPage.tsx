@@ -109,12 +109,13 @@ export const CreatorApprovalPage: React.FC = () => {
           ) : request ? (
             <>
               <div className="text-center">
-                <h1 className="text-2xl font-semibold text-slate-900">{request.terms.approvalType === 'renewal' ? 'Review permission renewal' : 'Review usage permission'}</h1>
+                <h1 className="text-2xl font-semibold text-slate-900">{status === 'expired' || status === 'revoked' ? 'Approval request unavailable' : request.terms.approvalType === 'renewal' ? 'Review permission renewal' : 'Review usage permission'}</h1>
                 <p className="mt-2 text-sm text-slate-600">
-                  Hello {request.creator_name}, please review {request.terms.approvalType === 'renewal' ? 'the proposed renewal terms' : 'the terms'} below for your content.
+                  {status === 'expired' || status === 'revoked' ? 'This approval link has expired or is no longer available. Contact the agency if you need a new link.' : `Hello ${request.creator_name}, please review ${request.terms.approvalType === 'renewal' ? 'the proposed renewal terms' : 'the terms'} below for your content.`}
                 </p>
               </div>
 
+              {status !== 'expired' && status !== 'revoked' && <>
               <div className="mt-7 rounded-lg bg-slate-50 p-4">
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Brand / Client</p>
                 <p className="mt-1 text-sm font-semibold text-slate-900">{request.client_name}</p>
@@ -144,6 +145,7 @@ export const CreatorApprovalPage: React.FC = () => {
                   ))}
                 </dl>
               </div>
+              </>}
 
               {status === 'approved' || status === 'rejected' ? (
                 <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4 text-center">
