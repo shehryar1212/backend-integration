@@ -6,13 +6,13 @@ interface ReviewRequest {
   status: 'pending' | 'approved' | 'changes_requested' | 'rejected' | 'expired' | 'revoked';
   expiresAt: string;
   responseNote?: string | null;
-  clientName: string;
+  clientName?: string;
   contactName?: string | null;
-  campaignName: string;
-  creatorName: string;
-  deliverableTitle: string;
-  versionNumber: number;
-  draftUrl: string;
+  campaignName?: string;
+  creatorName?: string;
+  deliverableTitle?: string;
+  versionNumber?: number;
+  draftUrl?: string;
   creatorNote?: string | null;
 }
 
@@ -95,6 +95,13 @@ export const ClientDraftReviewPage: React.FC = () => {
             </div>
           ) : (
             <>
+              {request.status === 'expired' || request.status === 'revoked' ? (
+                <div className="py-8 text-center">
+                  <Clock3 className="mx-auto h-10 w-10 text-amber-500" />
+                  <h1 className="mt-4 text-xl font-semibold text-slate-900">Review link {request.status}</h1>
+                  <p className="mt-2 text-sm text-slate-600">This link can no longer display the draft or accept a decision. Contact the agency if you still need to review this content.</p>
+                </div>
+              ) : <>
               <div className="text-center">
                 <h1 className="text-2xl font-semibold text-slate-900">Review creator draft</h1>
                 <p className="mt-2 text-sm text-slate-600">
@@ -147,6 +154,7 @@ export const ClientDraftReviewPage: React.FC = () => {
                   <p className="mt-2 text-sm font-semibold text-amber-900">This review link has expired or is no longer available.</p>
                 </div>
               )}
+              </>}
             </>
           )}
         </section>
