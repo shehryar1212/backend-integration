@@ -124,7 +124,7 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
   const assignmentRows = assignmentResult.data ?? [];
   const assignmentIds = assignmentRows.map((row: any) => row.id);
   if (!assignmentIds.length) {
-    return { assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [], clientReviewRequests: [], tasks: [] };
+    return { assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [], clientReviewRequests: [], tasks: [], finalSubmissions: [] };
   }
 
   const [contractResult, deliverableResult, taskResult, inviteResult, finalSubmissionResult] = await Promise.all([
