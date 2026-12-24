@@ -11,6 +11,7 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  RefreshCw,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { supabase } from '../../../lib/supabaseClient';
@@ -63,6 +64,7 @@ interface RightFormState {
 export const UsageRightsPage: React.FC = () => {
   const {
     state,
+    canWrite,
     addUsageRight,
     updateUsageRight,
     deleteUsageRight,
@@ -96,6 +98,9 @@ export const UsageRightsPage: React.FC = () => {
     responded_at: string | null;
   }>>([]);
   const [approvalRight, setApprovalRight] = useState<UsageRight | null>(null);
+  const [approvalType, setApprovalType] = useState<'standard' | 'renewal'>('standard');
+  const [renewalDate, setRenewalDate] = useState('');
+  const [renewalNotes, setRenewalNotes] = useState('');
   const [approvalLink, setApprovalLink] = useState('');
   const [approvalError, setApprovalError] = useState('');
   const [approvalEmailSent, setApprovalEmailSent] = useState(false);
@@ -123,6 +128,10 @@ export const UsageRightsPage: React.FC = () => {
 
   const handleCreateApprovalRequest = async () => {
     if (!approvalRight) return;
+    if (approvalType === 'renewal' && (!renewalDate || renewalDate <= approvalRight.expirationDate)) {
+      setApprovalError('Choose a new expiration date later than the current end date.');
+      return;
+    }
     setIsCreatingApproval(true);
     setApprovalError('');
     setApprovalLink('');
@@ -131,6 +140,8 @@ export const UsageRightsPage: React.FC = () => {
       const { data, error } = await supabase.rpc('create_creator_approval_request', {
         p_usage_right_id: approvalRight.id,
         p_expires_in_days: 14,
+        p_proposed_expiration_date: approvalType === 'renewal' ? renewalDate : null,
+        p_renewal_notes: approvalType === 'renewal' ? renewalNotes.trim() || null : null,
       });
       if (error) throw error;
       if (!data?.request_id || !data?.token) {
@@ -570,10 +581,14 @@ export const UsageRightsPage: React.FC = () => {
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
+                        {canWrite && <>
                         <button
                           type="button"
                           onClick={() => {
                             setApprovalRight(right);
+                            setApprovalType('standard');
+                            setRenewalDate('');
+                            setRenewalNotes('');
                             setApprovalLink('');
                             setApprovalError('');
                             setApprovalEmailSent(false);
@@ -584,6 +599,24 @@ export const UsageRightsPage: React.FC = () => {
                         >
                           <Mail className="h-3.5 w-3.5" />
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setApprovalRight(right);
+                            setApprovalType('renewal');
+                            setRenewalDate(addDaysToISODate(right.expirationDate, 30));
+                            setRenewalNotes('');
+                            setApprovalLink('');
+                            setApprovalError('');
+                            setApprovalEmailSent(false);
+                          }}
+                          aria-label={`Request permission renewal for ${assetTitle}`}
+                          title="Request permission renewal"
+                          className="rounded p-1.5 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        </button>
+                        </>}
                         <button
                           type="button"
                           onClick={() => {
@@ -1051,13 +1084,13 @@ export const UsageRightsPage: React.FC = () => {
             setApprovalError('');
           }
         }}
-        title="Request creator approval"
+        title={approvalType === 'renewal' ? "Request permission renewal" : "Request creator approval"}
         subtitle={approvalRight?.permissionType}
         maxWidthClass="max-w-lg"
       >
         <div className="space-y-4 text-xs">
           <p className="text-slate-600">
-            Send a 14-day private approval link to the creator. They can review the terms and approve or reject them without creating an account.
+            {approvalType === 'renewal' ? 'Send a 14-day private link asking the creator to approve a proposed extension of the current permission.' : 'Send a 14-day private approval link to the creator. They can review the terms and approve or reject them without creating an account.'}
           </p>
           {approvalRight && (() => {
             const creator = state.creators.find((item) => item.id === approvalRight.creatorId);
@@ -1068,6 +1101,34 @@ export const UsageRightsPage: React.FC = () => {
               </div>
             );
           })()}
+          {approvalType === 'renewal' && approvalRight && (
+            <div className="space-y-3 rounded-md border border-slate-200 p-3">
+              <div>
+                <label className="mb-1 block font-medium text-slate-700" htmlFor="renewal-expiration-date">Proposed new end date</label>
+                <input
+                  id="renewal-expiration-date"
+                  type="date"
+                  min={addDaysToISODate(approvalRight.expirationDate, 1)}
+                  value={renewalDate}
+                  onChange={(event) => setRenewalDate(event.target.value)}
+                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-indigo-600 focus:outline-none"
+                />
+                <p className="mt-1 text-[10px] text-slate-500">Current end date: {formatDisplayDate(approvalRight.expirationDate)}</p>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700" htmlFor="renewal-notes">Renewal note (optional)</label>
+                <textarea
+                  id="renewal-notes"
+                  rows={2}
+                  maxLength={2000}
+                  value={renewalNotes}
+                  onChange={(event) => setRenewalNotes(event.target.value)}
+                  placeholder="Explain the proposed extension or any updated conditions."
+                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-indigo-600 focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
           {approvalError && (
             <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
               {approvalError}
@@ -1109,12 +1170,12 @@ export const UsageRightsPage: React.FC = () => {
                 onClick={() => void handleCreateApprovalRequest()}
                 className="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
               >
-                {isCreatingApproval ? 'Creating…' : 'Create and send link'}
+                {isCreatingApproval ? 'Creating…' : approvalType === 'renewal' ? 'Send renewal request' : 'Create and send link'}
               </button>
             )}
           </div>
           <p className="text-[10px] text-slate-500">
-            A creator response is recorded separately. It does not mark the usage right as active or count as a signed contract.
+            {approvalType === 'renewal' ? 'The usage-right end date changes only after the creator approves. Rejection leaves the current terms unchanged.' : 'A creator response is recorded separately. It does not mark the usage right as active or count as a signed contract.'}
           </p>
         </div>
       </Modal>
