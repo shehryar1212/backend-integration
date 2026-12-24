@@ -113,7 +113,7 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
     return { assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [], clientReviewRequests: [], tasks: [] };
   }
 
-  const [contractResult, deliverableResult, taskResult] = await Promise.all([
+  const [contractResult, deliverableResult, taskResult, inviteResult] = await Promise.all([
     supabase.from('creator_contracts').select('*')
       .eq('organization_id', organizationId).in('assignment_id', assignmentIds)
       .order('created_at', { ascending: false }),
@@ -123,10 +123,21 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
     supabase.from('creator_tasks').select('*')
       .eq('organization_id', organizationId).in('assignment_id', assignmentIds)
       .order('created_at', { ascending: false }),
+    supabase.from('creator_assignment_invites').select('assignment_id,status,expires_at')
+      .eq('organization_id', organizationId).in('assignment_id', assignmentIds)
+      .order('created_at', { ascending: false }),
   ]);
   if (contractResult.error) throw contractResult.error;
   if (deliverableResult.error) throw deliverableResult.error;
   if (taskResult.error) throw taskResult.error;
+  if (inviteResult.error) throw inviteResult.error;
+
+  const latestInviteByAssignment = new Map<string, { status: string; expiresAt: string }>();
+  for (const invite of inviteResult.data ?? []) {
+    if (!latestInviteByAssignment.has(invite.assignment_id)) {
+      latestInviteByAssignment.set(invite.assignment_id, { status: invite.status, expiresAt: invite.expires_at });
+    }
+  }
 
   const deliverableRows = deliverableResult.data ?? [];
   const deliverableIds = deliverableRows.map((row: any) => row.id);
@@ -161,7 +172,11 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
 
 
   return {
-    assignments: assignmentRows.map(mapAssignment),
+    assignments: assignmentRows.map((row: any) => {
+      const latestInvite = latestInviteByAssignment.get(row.id);
+      const inviteExpired = latestInvite?.status === 'pending' && new Date(latestInvite.expiresAt).getTime() <= Date.now();
+      return mapAssignment({ ...row, status: inviteExpired && row.status === 'Pending Response' ? 'Withdrawn' : row.status });
+    }),
     contracts: (contractResult.data ?? []).map(mapContract),
     deliverables: deliverableRows.map(mapDeliverable),
     drafts: draftRows.map(mapDraft),
