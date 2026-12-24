@@ -270,16 +270,14 @@ Deno.serve(async (request) => {
         .in('status', ['Sent','Viewed','Pending Signature']);
       signingRequest.status = 'expired';
     } else if (signingRequest.status === 'pending') {
-      const { data: contractRow } = await admin.from('creator_contracts').select('status')
+      const { data: contractRow } = await admin.from('creator_contracts').select('status,viewed_at')
         .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id).single();
-      if (contractRow?.status === 'Sent') {
-        await admin.from('creator_contracts').update({ status: 'Viewed' })
-          .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id);
-        await admin.from('creator_contracts').update({ status: 'Pending Signature' })
-          .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id);
-      } else if (contractRow?.status === 'Viewed') {
-        await admin.from('creator_contracts').update({ status: 'Pending Signature' })
-          .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id);
+      if (contractRow?.status === 'Sent' || contractRow?.status === 'Viewed') {
+        const { error: viewedError } = await admin.from('creator_contracts').update({
+          status: 'Pending Signature',
+          viewed_at: contractRow.viewed_at ?? new Date().toISOString(),
+        }).eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id);
+        if (viewedError) return respond(409, { error: 'Could not record that the contract was viewed.' }, appUrl);
       }
     }
 
