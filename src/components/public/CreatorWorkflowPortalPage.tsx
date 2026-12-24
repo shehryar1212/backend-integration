@@ -10,6 +10,8 @@ interface PortalDeliverable {
   latestDraftVersion: number | null;
   agencyDecision: string | null;
   agencyNote: string | null;
+  clientDecision: string | null;
+  clientNote: string | null;
 }
 interface PortalData {
   inviteStatus: string;
@@ -79,6 +81,12 @@ export const CreatorWorkflowPortalPage: React.FC = () => {
               <h1 className="mt-4 text-xl font-semibold text-slate-900">Invitation unavailable</h1>
               <p className="mt-2 text-sm text-slate-600">{error}</p>
             </div>
+          ) : data.inviteStatus === 'expired' || data.inviteStatus === 'revoked' ? (
+            <div className="py-8 text-center">
+              <Clock3 className="mx-auto h-10 w-10 text-amber-600" />
+              <h1 className="mt-4 text-xl font-semibold text-slate-900">Invitation unavailable</h1>
+              <p className="mt-2 text-sm text-slate-600">This invitation has expired or been withdrawn. Contact the agency if you need a new link.</p>
+            </div>
           ) : (
             <>
               <div className="text-center">
@@ -124,11 +132,12 @@ export const CreatorWorkflowPortalPage: React.FC = () => {
                         {item.latestDraftVersion && <span className="text-xs text-slate-500">Latest draft v{item.latestDraftVersion}</span>}
                       </div>
                       {item.agencyDecision && <p className="mt-2 rounded-md bg-slate-50 p-2 text-xs text-slate-600">Agency review: {item.agencyDecision}{item.agencyNote ? ` · ${item.agencyNote}` : ''}</p>}
+                      {item.clientDecision && <p className="mt-2 rounded-md bg-indigo-50 p-2 text-xs text-indigo-800">Client review: {item.clientDecision}{item.clientNote ? ` · ${item.clientNote}` : ''}</p>}
                       {item.status === 'Not Started' && <button type="button" disabled={busy} onClick={() => void run({ action: 'start_deliverable', deliverableId: item.id })} className="mt-3 rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">Start work</button>}
                       {['In Progress','Changes Requested','Rejected'].includes(item.status) && (
                         <div className="mt-3 space-y-2">
-                          <input className={fieldClass} value={draftUrls[item.id] ?? ''} onChange={(e) => setDraftUrls((current) => ({ ...current, [item.id]: e.target.value }))} placeholder="Draft URL (Google Drive, Frame.io, review link…)" />
-                          <textarea className={fieldClass} rows={2} value={creatorNotes[item.id] ?? ''} onChange={(e) => setCreatorNotes((current) => ({ ...current, [item.id]: e.target.value }))} placeholder="Note for the agency (optional)" />
+                          <input className={fieldClass} value={draftUrls[item.id] ?? ''} onChange={(e) => setDraftUrls((current) => ({ ...current, [item.id]: e.target.value }))} maxLength={2048} placeholder="Draft URL (Google Drive, Frame.io, review link…)" />
+                          <textarea className={fieldClass} rows={2} value={creatorNotes[item.id] ?? ''} onChange={(e) => setCreatorNotes((current) => ({ ...current, [item.id]: e.target.value }))} maxLength={2000} placeholder="Note for the agency (optional)" />
                           <button type="button" disabled={busy || !(draftUrls[item.id] ?? '').trim()} onClick={() => void run({ action: 'submit_draft', deliverableId: item.id, draftUrl: draftUrls[item.id], creatorNote: creatorNotes[item.id] })} className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">Submit draft link</button>
                         </div>
                       )}
