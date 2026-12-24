@@ -78,6 +78,14 @@ export const CreatorContractPortalPage: React.FC = () => {
             </div>
           ) : (
             <>
+              {request.status === 'expired' || request.status === 'revoked' || ['Expired', 'Cancelled', 'Superseded'].includes(request.contractStatus) ? (
+                <div className="py-8 text-center">
+                  <Clock3 className="mx-auto h-10 w-10 text-amber-600" />
+                  <h1 className="mt-4 text-xl font-semibold text-slate-900">Contract link unavailable</h1>
+                  <p className="mt-2 text-sm text-slate-600">This contract link has expired or been withdrawn. Contact the agency if you need an updated link.</p>
+                </div>
+              ) : (
+                <>
               <div className="text-center">
                 <h1 className="text-2xl font-semibold text-slate-900">Review creator contract</h1>
                 <p className="mt-2 text-sm text-slate-600">Hello {request.creatorName}, review the terms for {request.campaignName}.</p>
@@ -113,6 +121,8 @@ export const CreatorContractPortalPage: React.FC = () => {
                   <Clock3 className="mx-auto h-7 w-7 text-amber-600" />
                   <p className="mt-2 text-sm font-semibold text-amber-900">This contract link has expired or is no longer available.</p>
                 </div>
+              )}
+                </>
               )}
             </>
           )}

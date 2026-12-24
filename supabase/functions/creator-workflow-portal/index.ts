@@ -287,6 +287,15 @@ Deno.serve(async (request) => {
       .select('id,status,terms_snapshot,expires_at,signed_by_name,response_note,assignment_id')
       .eq('organization_id', signingRequest.organization_id).eq('id', signingRequest.contract_id).single();
     if (!contract) return respond(404, { error: 'Contract details are unavailable.' }, appUrl);
+    if (
+      signingRequest.status === 'expired' ||
+      signingRequest.status === 'revoked' ||
+      ['Expired', 'Cancelled', 'Superseded'].includes(contract.status)
+    ) {
+      return respond(200, {
+        request: { status: signingRequest.status, expiresAt: signingRequest.expires_at, contractStatus: contract.status },
+      }, appUrl);
+    }
     const { data: assignment } = await admin.from('campaign_creator_assignments')
       .select('campaign_id,creator_id').eq('organization_id', signingRequest.organization_id).eq('id', contract.assignment_id).single();
     const [{ data: creator }, { data: campaign }] = await Promise.all([
@@ -322,6 +331,9 @@ Deno.serve(async (request) => {
         .eq('organization_id', invite.organization_id).eq('id', invite.assignment_id).eq('status', 'Pending Response');
       invite.status = 'expired';
     }
+    if (invite.status === 'expired' || invite.status === 'revoked') {
+      return respond(200, { inviteStatus: invite.status, expiresAt: invite.expires_at }, appUrl);
+    }
     const { data: assignment } = await admin.from('campaign_creator_assignments')
       .select('id,campaign_id,creator_id,status').eq('organization_id', invite.organization_id).eq('id', invite.assignment_id).single();
     if (!assignment) return respond(404, { error: 'The assignment is no longer available.' }, appUrl);
@@ -343,20 +355,29 @@ Deno.serve(async (request) => {
       const draftIds = drafts.map((item) => item.id);
       if (draftIds.length) {
         const { data: reviewData } = await admin.from('draft_review_decisions').select('draft_version_id,decision,note,review_stage')
-          .eq('organization_id', invite.organization_id).in('draft_version_id', draftIds).eq('review_stage', 'Agency');
+          .eq('organization_id', invite.organization_id).in('draft_version_id', draftIds);
         reviews = reviewData ?? [];
       }
     }
     const mappedDeliverables = (deliverables ?? []).map((item: any) => {
       const latestDraft = drafts.filter((draft) => draft.deliverable_id === item.id).sort((a,b) => b.version_number-a.version_number)[0];
-      const review = latestDraft ? reviews.find((entry) => entry.draft_version_id === latestDraft.id) : null;
-      return { ...item, latestDraftVersion: latestDraft?.version_number ?? null, agencyDecision: review?.decision ?? null, agencyNote: review?.note ?? null };
+      const agencyReview = latestDraft ? reviews.find((entry) => entry.draft_version_id === latestDraft.id && entry.review_stage === 'Agency') : null;
+      const clientReview = latestDraft ? reviews.find((entry) => entry.draft_version_id === latestDraft.id && entry.review_stage === 'Client') : null;
+      return {
+        ...item,
+        latestDraftVersion: latestDraft?.version_number ?? null,
+        agencyDecision: agencyReview?.decision ?? null,
+        agencyNote: agencyReview?.note ?? null,
+        clientDecision: clientReview?.decision ?? null,
+        clientNote: clientReview?.note ?? null,
+      };
     });
     return respond(200, { inviteStatus: invite.status, expiresAt: invite.expires_at, assignment, campaign, creator, deliverables: mappedDeliverables }, appUrl);
   }
 
   if (body.action === 'respond') {
     if (!['accepted','declined'].includes(body.decision ?? '')) return respond(400, { error: 'Choose accept or decline.' }, appUrl);
+    if ((body.note ?? '').length > 2000) return respond(400, { error: 'The note must be 2,000 characters or fewer.' }, appUrl);
     const { data, error } = await admin.rpc('respond_to_creator_assignment_invite', {
       p_token_hash: tokenHash, p_decision: body.decision, p_note: body.note?.trim() || null,
     });
@@ -377,6 +398,8 @@ Deno.serve(async (request) => {
 
   if (body.action === 'submit_draft') {
     if (invite.status !== 'accepted' || !body.deliverableId || !body.draftUrl) return respond(403, { error: 'Accept the assignment and provide a draft link.' }, appUrl);
+    if (body.draftUrl.length > 2048) return respond(400, { error: 'The draft URL must be 2,048 characters or fewer.' }, appUrl);
+    if ((body.creatorNote ?? '').length > 2000) return respond(400, { error: 'The creator note must be 2,000 characters or fewer.' }, appUrl);
     if (!/^https?:\/\//i.test(body.draftUrl.trim())) return respond(400, { error: 'Enter a valid draft URL.' }, appUrl);
     const { data: deliverable } = await admin.from('creator_deliverables').select('id,status')
       .eq('organization_id', invite.organization_id).eq('assignment_id', invite.assignment_id).eq('id', body.deliverableId).single();
