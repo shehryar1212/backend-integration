@@ -246,14 +246,14 @@ export const CreatorsPage: React.FC = () => {
             </div>
           </div>
 
-          <button
+          {canWrite && <button
             type="button"
             onClick={() => openEditModal(selectedCreator)}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 w-fit"
           >
             <Edit2 className="h-3.5 w-3.5" />
             <span>Edit Creator Profile</span>
-          </button>
+          </button>}
         </div>
 
         {/* Profile Overview Grid */}
@@ -434,7 +434,7 @@ export const CreatorsPage: React.FC = () => {
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Add Creator</span>
-        </button>
+        </button>}
       </div>
 
       {/* Filters */}
@@ -547,6 +547,7 @@ export const CreatorsPage: React.FC = () => {
                         >
                           Profile
                         </button>
+                        {canWrite && <>
                         <button
                           type="button"
                           onClick={() => openEditModal(creator)}
@@ -555,6 +556,8 @@ export const CreatorsPage: React.FC = () => {
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
+
+                        </>}
                         <button
                           type="button"
                           onClick={() => {
