@@ -52,6 +52,10 @@ Deno.serve(async (request) => {
     deliverableId?: string;
     draftUrl?: string;
     creatorNote?: string;
+    finalUrl?: string;
+    submissionId?: string;
+    platform?: string;
+    contentType?: string;
   };
   try { body = await request.json(); } catch { return respond(400, { error: 'Invalid request body.' }, appUrl); }
 
@@ -109,6 +113,44 @@ Deno.serve(async (request) => {
       .eq('contract_id', contract.id).eq('status', 'pending');
     if (requestUpdateError) return respond(409, { error: 'The contract was cancelled, but its signing link could not be revoked.' }, appUrl);
     return respond(200, { cancelled: true }, appUrl);
+  }
+
+  if (body.action === 'review_final_submission') {
+    const authorization = request.headers.get('authorization');
+    if (!authorization || !body.submissionId) return respond(401, { error: 'Sign in and select a final submission.' }, appUrl);
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user) return respond(401, { error: 'Your session is invalid.' }, appUrl);
+    const { data: submission } = await userClient.from('creator_final_submissions')
+      .select('id,organization_id,status').eq('id', body.submissionId).maybeSingle();
+    if (!submission) return respond(404, { error: 'Final submission not found.' }, appUrl);
+    const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: submission.organization_id });
+    if (writable !== true) return respond(403, { error: 'You do not have permission to review final content.' }, appUrl);
+    if (submission.status !== 'pending_review') return respond(409, { error: 'This final submission is no longer awaiting review.' }, appUrl);
+
+    if (body.decision === 'changes_requested') {
+      if ((body.note ?? '').length > 2000) return respond(400, { error: 'The review note must be 2,000 characters or fewer.' }, appUrl);
+      const { data: updated, error } = await admin.from('creator_final_submissions').update({
+        status: 'changes_requested', review_note: body.note?.trim() || null,
+        reviewed_at: new Date().toISOString(), reviewed_by: userData.user.id,
+      }).eq('id', submission.id).eq('status', 'pending_review').select('id').maybeSingle();
+      if (error || !updated) return respond(409, { error: 'Could not record the correction request.' }, appUrl);
+      return respond(200, { changesRequested: true }, appUrl);
+    }
+
+    if (body.decision === 'accepted') {
+      if (!body.platform || !body.contentType) return respond(400, { error: 'Choose the content platform and type before accepting.' }, appUrl);
+      const { data: assetId, error } = await admin.rpc('accept_creator_final_submission', {
+        p_submission_id: submission.id, p_platform: body.platform, p_content_type: body.contentType,
+        p_reviewed_by: userData.user.id,
+      });
+      if (error || !assetId) return respond(409, { error: error?.message || 'Could not accept the final submission.' }, appUrl);
+      return respond(200, { accepted: true, assetId }, appUrl);
+    }
+    return respond(400, { error: 'Choose accept or request corrections.' }, appUrl);
   }
 
   if (body.action === 'send_contract') {
@@ -413,7 +455,13 @@ Deno.serve(async (request) => {
     const deliverableIds = (deliverables ?? []).map((item: any) => item.id);
     let drafts: any[] = [];
     let reviews: any[] = [];
+    let finalSubmissions: any[] = [];
     if (deliverableIds.length) {
+      const { data: finalData } = await admin.from('creator_final_submissions')
+        .select('id,deliverable_id,submission_number,final_url,creator_note,status,review_note,submitted_at')
+        .eq('organization_id', invite.organization_id).in('deliverable_id', deliverableIds)
+        .order('submission_number', { ascending: false });
+      finalSubmissions = finalData ?? [];
       const { data } = await admin.from('creator_draft_versions').select('id,deliverable_id,version_number,submitted_at')
         .eq('organization_id', invite.organization_id).in('deliverable_id', deliverableIds)
         .order('version_number', { ascending: false });
@@ -436,6 +484,8 @@ Deno.serve(async (request) => {
         agencyNote: agencyReview?.note ?? null,
         clientDecision: clientReview?.decision ?? null,
         clientNote: clientReview?.note ?? null,
+        latestFinalSubmission: finalSubmissions.filter((entry) => entry.deliverable_id === item.id)
+          .sort((a, b) => b.submission_number - a.submission_number)[0] ?? null,
       };
     });
     return respond(200, { inviteStatus: invite.status, expiresAt: invite.expires_at, assignment, campaign, creator, deliverables: mappedDeliverables }, appUrl);
@@ -484,6 +534,22 @@ Deno.serve(async (request) => {
     });
     if (error) return respond(409, { error: error.message }, appUrl);
     return respond(200, { submitted: true, versionNumber }, appUrl);
+  }
+
+  if (body.action === 'submit_final') {
+    if (invite.status !== 'accepted' || !body.deliverableId || !body.finalUrl) return respond(403, { error: 'Accept the assignment and provide the final content link.' }, appUrl);
+    if (body.finalUrl.length > 2048) return respond(400, { error: 'The final URL must be 2,048 characters or fewer.' }, appUrl);
+    if ((body.creatorNote ?? '').length > 2000) return respond(400, { error: 'The creator note must be 2,000 characters or fewer.' }, appUrl);
+    if (!/^https?:\/\//i.test(body.finalUrl.trim())) return respond(400, { error: 'Enter a valid final content URL.' }, appUrl);
+    const { data: deliverable } = await admin.from('creator_deliverables').select('id,status')
+      .eq('organization_id', invite.organization_id).eq('assignment_id', invite.assignment_id).eq('id', body.deliverableId).single();
+    if (!deliverable || deliverable.status !== 'Approved') return respond(409, { error: 'Final content can only be submitted after client approval.' }, appUrl);
+    const { data, error } = await admin.rpc('submit_creator_final_submission', {
+      p_organization_id: invite.organization_id, p_deliverable_id: deliverable.id,
+      p_final_url: body.finalUrl.trim(), p_creator_note: body.creatorNote?.trim() || null,
+    });
+    if (error || !data) return respond(409, { error: error?.message || 'Could not submit final content.' }, appUrl);
+    return respond(200, { submitted: true, submissionNumber: data.submissionNumber }, appUrl);
   }
 
   return respond(400, { error: 'Unknown action.' }, appUrl);
