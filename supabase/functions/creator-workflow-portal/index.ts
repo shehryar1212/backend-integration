@@ -192,7 +192,7 @@ Deno.serve(async (request) => {
       const detail = await mail.text();
       console.error('Creator contract email failed:', mail.status, detail.slice(0, 500));
       await admin.from('creator_contract_signing_requests').update({ status: 'revoked' }).eq('id', signingRequest.id);
-      await userClient.from('creator_contracts').update({ status: 'Cancelled' }).eq('organization_id', contract.organization_id).eq('id', contract.id);
+      await admin.from('creator_contracts').update({ status: 'Cancelled' }).eq('organization_id', contract.organization_id).eq('id', contract.id);
       return respond(502, { error: 'The contract email could not be sent.' }, appUrl);
     }
     return respond(200, { sent: true, expiresAt }, appUrl);
@@ -287,7 +287,7 @@ Deno.serve(async (request) => {
       const detail = await mail.text();
       console.error('Creator invitation email failed:', mail.status, detail.slice(0, 500));
       await admin.from('creator_assignment_invites').update({ status: 'revoked' }).eq('id', invite.id);
-      await userClient.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
+      await admin.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
         .eq('organization_id', assignment.organization_id).eq('id', assignment.id);
       return respond(502, { error: 'The invitation email could not be sent.' }, appUrl);
     }
