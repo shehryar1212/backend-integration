@@ -58,6 +58,59 @@ Deno.serve(async (request) => {
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
 
+  if (body.action === 'revoke_invitation' || body.action === 'cancel_contract') {
+    const authorization = request.headers.get('authorization');
+    if (!authorization) return respond(401, { error: 'Sign in to manage this creator workflow.' }, appUrl);
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user) return respond(401, { error: 'Your session is invalid.' }, appUrl);
+
+    if (body.action === 'revoke_invitation') {
+      if (!body.assignmentId) return respond(400, { error: 'A creator assignment is required.' }, appUrl);
+      const { data: assignment } = await userClient.from('campaign_creator_assignments')
+        .select('id,organization_id,status').eq('id', body.assignmentId).maybeSingle();
+      if (!assignment) return respond(404, { error: 'Creator assignment not found.' }, appUrl);
+      const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: assignment.organization_id });
+      if (writable !== true) return respond(403, { error: 'You do not have permission to withdraw this invitation.' }, appUrl);
+      if (assignment.status !== 'Pending Response') return respond(409, { error: 'This assignment is no longer awaiting a creator response.' }, appUrl);
+
+      const { data: pendingInvite } = await admin.from('creator_assignment_invites').select('id')
+        .eq('organization_id', assignment.organization_id).eq('assignment_id', assignment.id)
+        .eq('status', 'pending').gt('expires_at', new Date().toISOString()).maybeSingle();
+      if (!pendingInvite) return respond(409, { error: 'There is no active invitation to withdraw.' }, appUrl);
+      const { data: updated, error: assignmentUpdateError } = await admin.from('campaign_creator_assignments')
+        .update({ status: 'Withdrawn' }).eq('organization_id', assignment.organization_id)
+        .eq('id', assignment.id).eq('status', 'Pending Response').select('id').maybeSingle();
+      if (assignmentUpdateError || !updated) return respond(409, { error: 'The invitation could not be withdrawn.' }, appUrl);
+      const { error: inviteUpdateError } = await admin.from('creator_assignment_invites')
+        .update({ status: 'revoked' }).eq('id', pendingInvite.id).eq('status', 'pending');
+      if (inviteUpdateError) return respond(409, { error: 'The assignment was withdrawn, but the invitation could not be revoked.' }, appUrl);
+      return respond(200, { revoked: true }, appUrl);
+    }
+
+    if (!body.contractId) return respond(400, { error: 'A contract record is required.' }, appUrl);
+    const { data: contract } = await userClient.from('creator_contracts')
+      .select('id,organization_id,status').eq('id', body.contractId).maybeSingle();
+    if (!contract) return respond(404, { error: 'Contract record not found.' }, appUrl);
+    const { data: writable } = await userClient.rpc('can_write_org', { p_organization_id: contract.organization_id });
+    if (writable !== true) return respond(403, { error: 'You do not have permission to cancel this contract request.' }, appUrl);
+    if (!['Sent','Viewed','Pending Signature'].includes(contract.status)) {
+      return respond(409, { error: 'Only a pending creator acknowledgement can be cancelled.' }, appUrl);
+    }
+    const { data: updatedContract, error: contractUpdateError } = await admin.from('creator_contracts')
+      .update({ status: 'Cancelled' }).eq('organization_id', contract.organization_id)
+      .eq('id', contract.id).in('status', ['Sent','Viewed','Pending Signature']).select('id').maybeSingle();
+    if (contractUpdateError || !updatedContract) return respond(409, { error: 'The contract request could not be cancelled.' }, appUrl);
+    const { error: requestUpdateError } = await admin.from('creator_contract_signing_requests')
+      .update({ status: 'revoked' }).eq('organization_id', contract.organization_id)
+      .eq('contract_id', contract.id).eq('status', 'pending');
+    if (requestUpdateError) return respond(409, { error: 'The contract was cancelled, but its signing link could not be revoked.' }, appUrl);
+    return respond(200, { cancelled: true }, appUrl);
+  }
+
   if (body.action === 'send_contract') {
     const authorization = request.headers.get('authorization');
     if (!authorization || !body.contractId) return respond(401, { error: 'Sign in and select a contract record.' }, appUrl);
