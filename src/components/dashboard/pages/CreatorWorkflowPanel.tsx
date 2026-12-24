@@ -3,7 +3,6 @@ import { Campaign, ContentAsset, Creator, CreatorDeliverable } from '../../../ty
 import {
   createCreatorAssignment,
   createCreatorTask,
-  linkFinalContentAsset,
   createCreatorContract,
   createCreatorDeliverable,
   loadCreatorWorkflow,
@@ -16,6 +15,8 @@ import {
   revokeCreatorAssignmentInvitation,
   sendCreatorContractForSignature,
   cancelCreatorContractRequest,
+  acceptCreatorFinalSubmission,
+  requestCreatorFinalCorrections,
   transitionCreatorDeliverable,
   type CreatorWorkflowBundle,
 } from '../../../services/supabase/creatorWorkflowService';
@@ -44,7 +45,8 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
   const [draftUrls, setDraftUrls] = useState<Record<string, string>>({});
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
-  const [finalAssetIds, setFinalAssetIds] = useState<Record<string, string>>({});
+  const [finalReviewNotes, setFinalReviewNotes] = useState<Record<string, string>>({});
+  const [finalContentTypes, setFinalContentTypes] = useState<Record<string, 'video' | 'image'>>({});
   const [newTaskAssignment, setNewTaskAssignment] = useState('');
   const [creatorTaskTitle, setCreatorTaskTitle] = useState('');
   const [creatorTaskDueDate, setCreatorTaskDueDate] = useState('');
@@ -261,15 +263,40 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
                               </div>
                             </div>
                           )}
-                          {canWrite && deliverable.status === 'Approved' && (
-                            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                              <select className={fieldClass} value={finalAssetIds[deliverable.id] ?? ''} onChange={(e) => setFinalAssetIds((current) => ({ ...current, [deliverable.id]: e.target.value }))}>
-                                <option value="">Link final Content Library asset…</option>
-                                {contentAssets.filter((asset) => asset.creatorId === creator.id).map((asset) => <option key={asset.id} value={asset.id}>{asset.title}</option>)}
-                              </select>
-                              <button type="button" className={buttonClass} disabled={busy || !finalAssetIds[deliverable.id]} onClick={() => void run(() => linkFinalContentAsset(deliverable.id, finalAssetIds[deliverable.id]))}>Record final submission</button>
-                            </div>
-                          )}
+                          {(() => {
+                            const latestFinal = workflow.finalSubmissions
+                              .filter((submission) => submission.deliverableId === deliverable.id)
+                              .sort((a, b) => b.submissionNumber - a.submissionNumber)[0];
+                            if (!latestFinal) return null;
+                            return (
+                              <div className="mt-3 rounded-md bg-slate-50 p-3 text-[11px] text-slate-700">
+                                <p className="font-semibold">Final submission v{latestFinal.submissionNumber} · {latestFinal.status.replace('_', ' ')}</p>
+                                <a className="mt-1 inline-block text-indigo-700 underline" href={latestFinal.finalUrl} target="_blank" rel="noreferrer">Open final content</a>
+                                {latestFinal.creatorNote && <p className="mt-1">{latestFinal.creatorNote}</p>}
+                                {latestFinal.reviewNote && <p className="mt-2 text-amber-800">Correction note: {latestFinal.reviewNote}</p>}
+                              </div>
+                            );
+                          })()}
+                          {canWrite && deliverable.status === 'Approved' && (() => {
+                            const latestFinal = workflow.finalSubmissions
+                              .filter((submission) => submission.deliverableId === deliverable.id)
+                              .sort((a, b) => b.submissionNumber - a.submissionNumber)[0];
+                            if (!latestFinal || latestFinal.status !== 'pending_review') return null;
+                            return (
+                              <div className="mt-3 space-y-2 rounded-md border border-slate-200 p-3">
+                                <p className="text-xs font-semibold text-slate-800">Review creator's final content</p>
+                                <select className={fieldClass} value={finalContentTypes[deliverable.id] ?? 'video'} onChange={(e) => setFinalContentTypes((current) => ({ ...current, [deliverable.id]: e.target.value as 'video' | 'image' }))}>
+                                  <option value="video">Video</option>
+                                  <option value="image">Image</option>
+                                </select>
+                                <textarea className={fieldClass} rows={2} maxLength={2000} value={finalReviewNotes[deliverable.id] ?? ''} onChange={(e) => setFinalReviewNotes((current) => ({ ...current, [deliverable.id]: e.target.value }))} placeholder="Feedback for the creator (required when requesting corrections)" />
+                                <div className="flex flex-wrap gap-2">
+                                  <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => acceptCreatorFinalSubmission(latestFinal.id, creator.primaryPlatform, finalContentTypes[deliverable.id] ?? 'video'))}>Accept and add to Content Library</button>
+                                  <button type="button" className={buttonClass} disabled={busy || !(finalReviewNotes[deliverable.id] ?? '').trim()} onClick={() => void run(() => requestCreatorFinalCorrections(latestFinal.id, finalReviewNotes[deliverable.id] ?? ''))}>Request corrections</button>
+                                </div>
+                              </div>
+                            );
+                          })()}
                           {canWrite && deliverable.status === 'Final Submitted' && (
                             <button type="button" className={buttonClass + ' mt-3'} disabled={busy} onClick={() => void run(() => transitionCreatorDeliverable(deliverable.id, 'Completed'))}>Complete deliverable</button>
                           )}
