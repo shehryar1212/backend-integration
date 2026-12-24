@@ -246,14 +246,14 @@ export const CreatorsPage: React.FC = () => {
             </div>
           </div>
 
-          <button
+          {canWrite && <button
             type="button"
             onClick={() => openEditModal(selectedCreator)}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 w-fit"
           >
             <Edit2 className="h-3.5 w-3.5" />
             <span>Edit Creator Profile</span>
-          </button>
+          </button>}
         </div>
 
         {/* Profile Overview Grid */}
@@ -427,14 +427,14 @@ export const CreatorsPage: React.FC = () => {
             Creator directory, social handles, brand associations, and licensing history.
           </p>
         </div>
-        <button
+        {canWrite && <button
           type="button"
           onClick={openAddModal}
           className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap w-fit"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Add Creator</span>
-        </button>
+        </button>}
       </div>
 
       {/* Filters */}
@@ -547,6 +547,7 @@ export const CreatorsPage: React.FC = () => {
                         >
                           Profile
                         </button>
+                        {canWrite && <>
                         <button
                           type="button"
                           onClick={() => openEditModal(creator)}
@@ -555,7 +556,9 @@ export const CreatorsPage: React.FC = () => {
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
-                        <button
+
+                        </>}
+                        {canWrite && <button
                           type="button"
                           onClick={() => {
                             setDeleteError('');
@@ -565,7 +568,7 @@ export const CreatorsPage: React.FC = () => {
                           className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
