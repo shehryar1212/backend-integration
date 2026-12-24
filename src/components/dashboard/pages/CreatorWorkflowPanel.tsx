@@ -13,7 +13,9 @@ import {
   startAgencyDraftReview,
   transitionCreatorTask,
   sendCreatorAssignmentInvitation,
+  revokeCreatorAssignmentInvitation,
   sendCreatorContractForSignature,
+  cancelCreatorContractRequest,
   transitionCreatorDeliverable,
   type CreatorWorkflowBundle,
 } from '../../../services/supabase/creatorWorkflowService';
@@ -156,8 +158,15 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
                       <p className="text-xs font-semibold text-slate-900">{campaignNames.get(assignment.campaignId) ?? 'Campaign'}</p>
                       <p className="mt-0.5 text-[11px] text-slate-500">Assignment · {assignment.status}</p>
                     </div>
-                    {canWrite && assignment.status === 'Draft' && (
-                      <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => sendCreatorAssignmentInvitation(assignment.id))}>Send invitation</button>
+                    {canWrite && ['Draft', 'Declined', 'Withdrawn'].includes(assignment.status) && (
+                      <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => sendCreatorAssignmentInvitation(assignment.id))}>{assignment.status === 'Draft' ? 'Send invitation' : 'Send new invitation'}</button>
+                    )}
+                    {canWrite && assignment.status === 'Pending Response' && (
+                      <button type="button" className={buttonClass} disabled={busy} onClick={() => {
+                        if (window.confirm('Withdraw this invitation? The creator will no longer be able to respond using the current link.')) {
+                          void run(() => revokeCreatorAssignmentInvitation(assignment.id));
+                        }
+                      }}>Withdraw invitation</button>
                     )}
                   </div>
                   <div className="space-y-3 p-4">
@@ -288,6 +297,13 @@ export const CreatorWorkflowPanel: React.FC<Props> = ({ creator, campaigns, cont
                       <div key={contract.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                         <p className="text-[11px] text-slate-600">Contract · {contract.status}</p>
                         {canWrite && contract.status === 'Draft' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => sendCreatorContractForSignature(contract.id))}>Send for creator acknowledgement</button>}
+                        {['Sent', 'Viewed', 'Pending Signature'].includes(contract.status) && canWrite && (
+                          <button type="button" className={buttonClass} disabled={busy} onClick={() => {
+                            if (window.confirm('Cancel this contract request? The creator will no longer be able to use the current signing link.')) {
+                              void run(() => cancelCreatorContractRequest(contract.id));
+                            }
+                          }}>Cancel request</button>
+                        )}
                         {contract.status === 'Signed' && <span className="text-[11px] text-emerald-700">Creator acknowledgement recorded{contract.signedByName ? ` by ${contract.signedByName}` : ''}</span>}
                       </div>
                     ))}
