@@ -194,6 +194,13 @@ export async function transitionCreatorAssignment(id: string, status: CreatorAss
 }
 
 
+export async function revokeCreatorAssignmentInvitation(assignmentId: string): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('creator-workflow-portal', {
+    body: { action: 'revoke_invitation', assignmentId },
+  });
+  if (error || data?.error) throw new Error(data?.error || error?.message || 'Could not withdraw the creator invitation.');
+}
+
 export async function sendCreatorAssignmentInvitation(assignmentId: string): Promise<void> {
   const { data, error } = await supabase.functions.invoke('creator-workflow-portal', {
     body: { action: 'send_invitation', assignmentId },
@@ -219,6 +226,13 @@ export async function transitionCreatorContract(id: string, status: CreatorContr
   if (error) throw error;
 }
 
+
+export async function cancelCreatorContractRequest(contractId: string): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('creator-workflow-portal', {
+    body: { action: 'cancel_contract', contractId },
+  });
+  if (error || data?.error) throw new Error(data?.error || error?.message || 'Could not cancel the creator contract request.');
+}
 
 export async function sendCreatorContractForSignature(contractId: string): Promise<void> {
   const { data, error } = await supabase.functions.invoke('creator-workflow-portal', {
