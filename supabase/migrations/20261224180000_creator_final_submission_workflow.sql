@@ -90,6 +90,8 @@ $$;
 revoke all on function public.submit_creator_final_submission(uuid, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.submit_creator_final_submission(uuid, uuid, text, text) to service_role;
 
+drop function if exists public.accept_creator_final_submission(uuid, text, text);
+
 create or replace function public.accept_creator_final_submission(
   p_submission_id uuid,
   p_platform text,
