@@ -145,9 +145,9 @@ Deno.serve(async (request) => {
       if (!body.platform || !body.contentType) return respond(400, { error: 'Choose the content platform and type before accepting.' }, appUrl);
       const { data: assetId, error } = await admin.rpc('accept_creator_final_submission', {
         p_submission_id: submission.id, p_platform: body.platform, p_content_type: body.contentType,
+        p_reviewed_by: userData.user.id,
       });
       if (error || !assetId) return respond(409, { error: error?.message || 'Could not accept the final submission.' }, appUrl);
-      await admin.from('creator_final_submissions').update({ reviewed_by: userData.user.id }).eq('id', submission.id);
       return respond(200, { accepted: true, assetId }, appUrl);
     }
     return respond(400, { error: 'Choose accept or request corrections.' }, appUrl);
