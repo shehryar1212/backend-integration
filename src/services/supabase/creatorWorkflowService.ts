@@ -22,6 +22,20 @@ export interface CreatorWorkflowBundle {
   reviews: DraftReviewRecord[];
   clientReviewRequests: ClientDraftReviewRequest[];
   tasks: CreatorTask[];
+  finalSubmissions: CreatorFinalSubmission[];
+}
+
+export interface CreatorFinalSubmission {
+  id: string;
+  deliverableId: string;
+  submissionNumber: number;
+  finalUrl: string;
+  creatorNote: string;
+  status: 'pending_review' | 'changes_requested' | 'accepted';
+  reviewNote: string;
+  submittedAt: string;
+  reviewedAt: string | null;
+  contentAssetId: string | null;
 }
 
 const mapAssignment = (row: any): CreatorAssignment => ({
@@ -113,7 +127,7 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
     return { assignments: [], contracts: [], deliverables: [], drafts: [], reviews: [], clientReviewRequests: [], tasks: [] };
   }
 
-  const [contractResult, deliverableResult, taskResult, inviteResult] = await Promise.all([
+  const [contractResult, deliverableResult, taskResult, inviteResult, finalSubmissionResult] = await Promise.all([
     supabase.from('creator_contracts').select('*')
       .eq('organization_id', organizationId).in('assignment_id', assignmentIds)
       .order('created_at', { ascending: false }),
@@ -126,11 +140,14 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
     supabase.from('creator_assignment_invites').select('assignment_id,status,expires_at')
       .eq('organization_id', organizationId).in('assignment_id', assignmentIds)
       .order('created_at', { ascending: false }),
+    supabase.from('creator_final_submissions').select('*')
+      .eq('organization_id', organizationId).order('submission_number', { ascending: false }),
   ]);
   if (contractResult.error) throw contractResult.error;
   if (deliverableResult.error) throw deliverableResult.error;
   if (taskResult.error) throw taskResult.error;
   if (inviteResult.error) throw inviteResult.error;
+  if (finalSubmissionResult.error) throw finalSubmissionResult.error;
 
   const latestInviteByAssignment = new Map<string, { status: string; expiresAt: string }>();
   for (const invite of inviteResult.data ?? []) {
@@ -182,6 +199,12 @@ export async function loadCreatorWorkflow(creatorId: string): Promise<CreatorWor
     drafts: draftRows.map(mapDraft),
     reviews: reviewRows.map(mapReview),
     tasks: (taskResult.data ?? []).map(mapCreatorTask),
+    finalSubmissions: (finalSubmissionResult.data ?? []).filter((row: any) => deliverableIds.includes(row.deliverable_id)).map((row: any): CreatorFinalSubmission => ({
+      id: row.id, deliverableId: row.deliverable_id, submissionNumber: row.submission_number,
+      finalUrl: row.final_url, creatorNote: row.creator_note ?? '', status: row.status,
+      reviewNote: row.review_note ?? '', submittedAt: row.submitted_at, reviewedAt: row.reviewed_at,
+      contentAssetId: row.content_asset_id,
+    })),
     clientReviewRequests: clientRequestRows.map((row: any): ClientDraftReviewRequest => ({
       id: row.id,
       draftVersionId: row.draft_version_id,
@@ -386,13 +409,18 @@ export async function sendClientDraftReviewRequest(deliverableId: string, draftV
   }
 }
 
-export async function markCreatorFinalSubmitted(deliverableId: string): Promise<void> {
-  await transitionCreatorDeliverable(deliverableId, 'Final Submitted');
+export async function requestCreatorFinalCorrections(submissionId: string, note: string): Promise<void> {
+  await requireWorkspaceWrite();
+  const { data, error } = await supabase.functions.invoke('creator-workflow-portal', {
+    body: { action: 'review_final_submission', submissionId, decision: 'changes_requested', note },
+  });
+  if (error || data?.error) throw new Error(data?.error || error?.message || 'Could not request final-content corrections.');
 }
 
-export async function linkFinalContentAsset(deliverableId: string, assetId: string): Promise<void> {
-  const { organizationId } = await requireWorkspaceWrite();
-  const { error } = await supabase.from('creator_deliverables')
-    .update({ final_content_asset_id: assetId }).eq('organization_id', organizationId).eq('id', deliverableId);
-  if (error) throw error;
+export async function acceptCreatorFinalSubmission(submissionId: string, platform: string, contentType: 'video' | 'image'): Promise<void> {
+  await requireWorkspaceWrite();
+  const { data, error } = await supabase.functions.invoke('creator-workflow-portal', {
+    body: { action: 'review_final_submission', submissionId, decision: 'accepted', platform, contentType },
+  });
+  if (error || data?.error) throw new Error(data?.error || error?.message || 'Could not accept the final submission.');
 }
