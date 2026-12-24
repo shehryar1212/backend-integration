@@ -558,7 +558,7 @@ export const CreatorsPage: React.FC = () => {
                         </button>
 
                         </>}
-                        <button
+                        {canWrite && <button
                           type="button"
                           onClick={() => {
                             setDeleteError('');
@@ -568,7 +568,7 @@ export const CreatorsPage: React.FC = () => {
                           className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
