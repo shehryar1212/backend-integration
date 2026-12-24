@@ -627,7 +627,7 @@ export const UsageRightsPage: React.FC = () => {
                         const approval = latestApprovalByRight.get(right.id)!;
                         return (
                           <div className="mt-1 max-w-[180px] text-[10px] text-slate-500">
-                            Creator: <span className="font-medium capitalize text-slate-700">{approval.status}</span>
+                            Creator: <span className="font-medium capitalize text-slate-700">{approval.status === 'pending' && new Date(approval.expires_at).getTime() <= Date.now() ? 'expired' : approval.status}</span>
                             {approval.responded_at && <div>{new Date(approval.responded_at).toLocaleString()}</div>}
                             {approval.response_note && <div className="mt-0.5 truncate" title={approval.response_note}>Note: {approval.response_note}</div>}
                             {(() => {
