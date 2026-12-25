@@ -268,7 +268,7 @@ Deno.serve(async (request) => {
 
     for (const recipient of recipients) {
       const { data: prior, error: priorError } = await supabase.from('email_reminder_deliveries')
-        .select('id, status, created_at')
+        .select('id, status, processing_started_at')
         .eq('organization_id', workspace.organization_id)
         .eq('recipient_email', recipient)
         .eq('reminder_date', today)
@@ -288,7 +288,7 @@ Deno.serve(async (request) => {
       let deliveryId: string | null = null;
       if (prior?.id) {
         const canRetry = prior.status === 'failed'
-          || (prior.status === 'processing' && prior.created_at < staleProcessingBefore);
+          || (prior.status === 'processing' && prior.processing_started_at < staleProcessingBefore);
         if (!canRetry) {
           skipped++;
           continue;
@@ -299,12 +299,12 @@ Deno.serve(async (request) => {
             status: 'processing',
             event_count: items.length,
             error_message: null,
-            created_at: new Date().toISOString(),
+            processing_started_at: new Date().toISOString(),
             sent_at: null,
           })
           .eq('id', prior.id)
           .eq('status', prior.status)
-          .eq('created_at', prior.created_at)
+          .eq('processing_started_at', prior.processing_started_at)
           .select('id')
           .maybeSingle();
         if (error) {
