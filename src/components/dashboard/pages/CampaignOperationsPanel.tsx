@@ -147,11 +147,24 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
       <div className="space-y-6 p-5">
         {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
         {loading ? <p className="text-xs text-slate-500">Loading campaign tasks and issues…</p> : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <div className="rounded-md border border-slate-200 p-3">
               <p className="text-[11px] text-slate-500">Launch readiness</p>
               <p className="mt-1 text-sm font-semibold text-slate-900">{launchReadiness}</p>
               <p className="mt-1 text-[11px] text-slate-500">Calculated from clearance, tasks, issues and campaign approval state.</p>
+            </div>
+            <div className={`rounded-md border p-3 ${clearanceIsCleared ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50/60'}`}>
+              <p className="text-[11px] text-slate-500">Current clearance health</p>
+              <p className={`mt-1 text-sm font-semibold ${clearanceIsCleared ? 'text-emerald-800' : 'text-amber-800'}`}>
+                {clearanceIsCleared ? 'Clear' : ['Live', 'Paused'].includes(effectiveStatus) ? 'At Risk' : 'Blocked'}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-600">
+                {clearanceIsCleared
+                  ? 'Current rights records cover the campaign requirements.'
+                  : ['Live', 'Paused'].includes(effectiveStatus)
+                    ? 'A live or paused campaign has a current rights issue. Review clearance and decide whether to pause or keep it paused.'
+                    : 'Resolve rights issues before launch or resuming delivery.'}
+              </p>
             </div>
             <div className="rounded-md border border-slate-200 p-3">
               <p className="text-[11px] text-slate-500">Campaign closeout</p>
