@@ -679,6 +679,7 @@ const activeCampaignReport = useMemo(
                 {['Live', 'Paused'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'complete')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Complete</button>}
                 {!['Completed', 'Cancelled', 'Archived'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'cancel')} className="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100">Cancel</button>}
                 {activeCampaignReport.effectiveStatus === 'Completed' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'archive')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Archive</button>}
+                </>}
                 <button
                   type="button"
                   onClick={() => handleGenerateReport()}
@@ -688,7 +689,7 @@ const activeCampaignReport = useMemo(
                   <FileText className="h-3.5 w-3.5" />
                   <span>Generate Report</span>
                 </button>
-                <button
+                {canWrite && <button
                   type="button"
                   onClick={() => openEditModal(activeCampaignReport.campaign)}
                   className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
@@ -708,8 +709,7 @@ const activeCampaignReport = useMemo(
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Delete Campaign</span>
-                </button>
-                </>}
+                </button>} 
 
               </div>
 
