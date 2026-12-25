@@ -89,6 +89,8 @@ Deno.serve(async (request) => {
 
   const [
     { error: contractExpiryError },
+    { error: contractSigningExpiryError },
+    { error: creatorApprovalExpiryError },
     { error: inviteExpiryError },
     { error: clientReviewExpiryError },
     { error: clientPortalExpiryError },
@@ -96,6 +98,10 @@ Deno.serve(async (request) => {
   ] = await Promise.all([
     supabase.from('creator_contracts').update({ status: 'Expired' })
       .in('status', ['Sent', 'Viewed', 'Pending Signature']).lte('expires_at', nowIso).select('id'),
+    supabase.from('creator_contract_signing_requests').update({ status: 'expired' })
+      .eq('status', 'pending').lte('expires_at', nowIso),
+    supabase.from('creator_approval_requests').update({ status: 'expired' })
+      .eq('status', 'pending').lte('expires_at', nowIso),
     supabase.from('creator_assignment_invites').update({ status: 'expired' })
       .eq('status', 'pending').lte('expires_at', nowIso),
     supabase.from('client_draft_review_requests').update({ status: 'expired' })
@@ -107,6 +113,8 @@ Deno.serve(async (request) => {
   ]);
   const expiryErrors = [
     contractExpiryError,
+    contractSigningExpiryError,
+    creatorApprovalExpiryError,
     inviteExpiryError,
     clientReviewExpiryError,
     clientPortalExpiryError,
