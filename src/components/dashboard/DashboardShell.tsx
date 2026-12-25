@@ -158,6 +158,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     markNotificationRead,
     markAllNotificationsRead,
   } = useWorkspace();
+  const { currentDate } = useDashboardClock();
 
   const roleMeta = WORKSPACE_ROLE_META[currentRole];
 
