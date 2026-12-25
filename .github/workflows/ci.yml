@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/workflow-statuses-and-approvals
+      - test/rights-clearance-acceptance
   pull_request:
     branches:
       - main
@@ -44,5 +45,7 @@ jobs:
           path: package-lock.json
       - name: Type-check
         run: npm run lint
+      - name: Run acceptance tests
+        run: npm test
       - name: Build
         run: npm run build
