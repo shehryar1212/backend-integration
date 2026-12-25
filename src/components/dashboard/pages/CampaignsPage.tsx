@@ -182,7 +182,7 @@ export const CampaignsPage: React.FC = () => {
       };
       return {
         campaign: camp,
-        effectiveStatus: getEffectiveCampaignStatus(camp),
+        effectiveStatus: getEffectiveCampaignStatus(camp, clearance.isCleared),
         clientName: client?.brandName ?? 'Unknown Client',
         clearance,
         requiresSparkCode,
@@ -200,11 +200,37 @@ export const CampaignsPage: React.FC = () => {
     sparkCodes,
   ]);
 
-  function getEffectiveCampaignStatus(campaign: Campaign): Campaign['status'] {
+  function getEffectiveCampaignStatus(
+    campaign: Campaign,
+    clearanceIsCleared: boolean
+  ): Campaign['status'] {
     const today = new Date().toISOString().slice(0, 10);
-    if (campaign.status === 'Cancelled' || campaign.status === 'Archived' || campaign.status === 'Completed' || campaign.status === 'Paused' || campaign.status === 'Planning' || campaign.status === 'Awaiting Approval' || campaign.status === 'Draft') return campaign.status;
+
+    if (
+      campaign.status === 'Cancelled' ||
+      campaign.status === 'Archived' ||
+      campaign.status === 'Completed' ||
+      campaign.status === 'Paused' ||
+      campaign.status === 'Planning' ||
+      campaign.status === 'Awaiting Approval' ||
+      campaign.status === 'Draft'
+    ) {
+      return campaign.status;
+    }
+
+    // A campaign that has not launched must stay out of Live/Completed until
+    // every selected asset, permission, territory, date range and Spark Code is cleared.
+    if (
+      (campaign.status === 'Ready to Launch' || campaign.status === 'Scheduled') &&
+      !clearanceIsCleared
+    ) {
+      return 'Ready to Launch';
+    }
+
     if (campaign.endDate < today) return 'Completed';
-    if (campaign.startDate > today) return 'Ready to Launch';
+    if (campaign.startDate > today) {
+      return campaign.status === 'Scheduled' ? 'Scheduled' : 'Ready to Launch';
+    }
     return 'Live';
   }
 
