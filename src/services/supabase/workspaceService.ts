@@ -444,6 +444,17 @@ export async function updateClientRecord(
 
 export async function deleteClientRecord(id: string): Promise<void> {
   const { organizationId } = await getCurrentOrganization();
+  const [portalInvite, draftReview, campaignApproval] = await Promise.all([
+    supabase.from('client_portal_invites').select('id').eq('organization_id', organizationId).eq('client_id', id).limit(1).maybeSingle(),
+    supabase.from('client_draft_review_requests').select('id').eq('organization_id', organizationId).eq('client_id', id).limit(1).maybeSingle(),
+    supabase.from('client_campaign_approval_requests').select('id').eq('organization_id', organizationId).eq('client_id', id).limit(1).maybeSingle(),
+  ]);
+  if (portalInvite.error) throw portalInvite.error;
+  if (draftReview.error) throw draftReview.error;
+  if (campaignApproval.error) throw campaignApproval.error;
+  if (portalInvite.data || draftReview.data || campaignApproval.data) {
+    throw new Error('This client has portal or approval history and cannot be deleted. Keep the client record to preserve that history.');
+  }
 
   const { data, error } = await supabase
     .from('clients')
@@ -850,7 +861,7 @@ export async function updateContentAssetRecord(
 
 export async function deleteContentAssetRecord(id: string): Promise<void> {
   const { organizationId } = await getCurrentOrganization();
-  const [rightsResult, campaignAssetsResult] = await Promise.all([
+  const [rightsResult, campaignAssetsResult, sparkCodesResult, finalSubmissionsResult] = await Promise.all([
     supabase
       .from('usage_rights')
       .select('content_asset_id')
@@ -863,14 +874,34 @@ export async function deleteContentAssetRecord(id: string): Promise<void> {
       .eq('organization_id', organizationId)
       .eq('content_asset_id', id)
       .limit(1),
+    supabase
+      .from('spark_codes')
+      .select('id')
+      .eq('organization_id', organizationId)
+      .eq('content_asset_id', id)
+      .limit(1),
+    supabase
+      .from('creator_final_submissions')
+      .select('id')
+      .eq('content_asset_id', id)
+      .limit(1),
   ]);
 
   if (rightsResult.error) throw rightsResult.error;
   if (campaignAssetsResult.error) throw campaignAssetsResult.error;
-  if ((rightsResult.data?.length ?? 0) > 0 || (campaignAssetsResult.data?.length ?? 0) > 0) {
+  if (sparkCodesResult.error) throw sparkCodesResult.error;
+  if (finalSubmissionsResult.error) throw finalSubmissionsResult.error;
+  if (
+    (rightsResult.data?.length ?? 0) > 0 ||
+    (campaignAssetsResult.data?.length ?? 0) > 0 ||
+    (sparkCodesResult.data?.length ?? 0) > 0 ||
+    (finalSubmissionsResult.data?.length ?? 0) > 0
+  ) {
     const references = [];
     if ((rightsResult.data?.length ?? 0) > 0) references.push('usage rights');
     if ((campaignAssetsResult.data?.length ?? 0) > 0) references.push('campaigns');
+    if ((sparkCodesResult.data?.length ?? 0) > 0) references.push('Spark Codes');
+    if ((finalSubmissionsResult.data?.length ?? 0) > 0) references.push('creator final submissions');
     throw new Error(
       `This content asset is referenced by ${references.join(' and ')}. Remove those references before deleting it.`
     );
@@ -1034,6 +1065,18 @@ export async function updateUsageRightRecord(
 
 export async function deleteUsageRightRecord(id: string): Promise<void> {
   const { organizationId } = await getCurrentOrganization();
+  const [versions, approvalRequests, sparkCodes] = await Promise.all([
+    supabase.from('rights_versions').select('id').eq('usage_right_id', id).limit(1).maybeSingle(),
+    supabase.from('creator_approval_requests').select('id').eq('organization_id', organizationId).eq('usage_right_id', id).limit(1).maybeSingle(),
+    supabase.from('spark_codes').select('id').eq('organization_id', organizationId).eq('usage_right_id', id).limit(1).maybeSingle(),
+  ]);
+  if (versions.error) throw versions.error;
+  if (approvalRequests.error) throw approvalRequests.error;
+  if (sparkCodes.error) throw sparkCodes.error;
+  if (versions.data || approvalRequests.data || sparkCodes.data) {
+    throw new Error('This usage-rights record has version, creator approval or Spark Code history and cannot be deleted.');
+  }
+
   const { data, error } = await supabase
     .from('usage_rights')
     .delete()
@@ -1359,6 +1402,20 @@ export async function deleteCampaignRecord(id: string): Promise<void> {
   if (campaignError) throw campaignError;
   if (!campaign) {
     throw new Error('Campaign could not be found or you do not have permission to delete it.');
+  }
+
+  const [assignments, tasks, issues, impressionTargets, approvalRequests] = await Promise.all([
+    supabase.from('campaign_creator_assignments').select('id').eq('organization_id', organizationId).eq('campaign_id', id).limit(1).maybeSingle(),
+    supabase.from('campaign_tasks').select('id').eq('organization_id', organizationId).eq('campaign_id', id).limit(1).maybeSingle(),
+    supabase.from('campaign_issues').select('id').eq('organization_id', organizationId).eq('campaign_id', id).limit(1).maybeSingle(),
+    supabase.from('campaign_impression_targets').select('id').eq('organization_id', organizationId).eq('campaign_id', id).limit(1).maybeSingle(),
+    supabase.from('client_campaign_approval_requests').select('id').eq('organization_id', organizationId).eq('campaign_id', id).limit(1).maybeSingle(),
+  ]);
+  for (const result of [assignments, tasks, issues, impressionTargets, approvalRequests]) {
+    if (result.error) throw result.error;
+  }
+  if (assignments.data || tasks.data || issues.data || impressionTargets.data || approvalRequests.data) {
+    throw new Error('This campaign has workflow history and cannot be deleted. Complete closeout and archive it instead.');
   }
 
   const assetIds = await getCampaignAssetIds(id, organizationId);
@@ -1755,6 +1812,18 @@ export async function deleteDocumentRecord(id: string): Promise<void> {
   }
   if (linkedById) {
     throw new Error('This document is linked to usage rights. Unlink it before deleting.');
+  }
+
+  const { data: linkedContract, error: linkedContractError } = await supabase
+    .from('creator_contracts')
+    .select('id')
+    .eq('organization_id', organizationId)
+    .eq('document_id', id)
+    .limit(1)
+    .maybeSingle();
+  if (linkedContractError) throw linkedContractError;
+  if (linkedContract) {
+    throw new Error('This document is attached to a creator contract and cannot be deleted. Unlink or replace the document first.');
   }
 
   let fileBackup: Blob | undefined;
