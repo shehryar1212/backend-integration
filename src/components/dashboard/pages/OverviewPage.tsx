@@ -41,11 +41,16 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
 
     const actionItems = state.usageRights
       .map((right) => {
-        const status = computeEffectiveStatus(right, windowDays, REFERENCE_TODAY);
-        counts[status] += 1;
         const asset = state.contentAssets.find((a) => a.id === right.contentAssetId);
         const creator = state.creators.find((c) => c.id === right.creatorId);
         const client = state.clients.find((c) => c.id === right.clientId);
+        const creatorMismatch = Boolean(asset && right.creatorId !== asset.creatorId);
+        const clientMismatch = Boolean(asset?.clientId && right.clientId !== asset.clientId);
+        const relationshipMismatch = creatorMismatch || clientMismatch;
+        const status = relationshipMismatch
+          ? 'Restricted'
+          : computeEffectiveStatus(right, windowDays, REFERENCE_TODAY);
+        counts[status] += 1;
         const daysLeft = daysUntil(right.expirationDate, REFERENCE_TODAY);
         if (!['Expired', 'Expiring Soon', 'Pending Approval', 'Restricted', 'Incomplete'].includes(status)) {
           return null;
@@ -57,24 +62,30 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
           Incomplete: 3,
           Restricted: 4,
         };
-        const action = status === 'Expired'
-          ? 'Start renewal'
-          : status === 'Expiring Soon'
-            ? 'Review renewal'
-            : status === 'Pending Approval'
-              ? 'Check approval'
-              : status === 'Incomplete'
-                ? 'Complete record'
-                : 'Review restrictions';
-        const detail = status === 'Expired'
-          ? `Expired ${Math.abs(daysLeft)} day(s) ago`
-          : status === 'Expiring Soon'
-            ? `Expires ${formatDisplayDate(right.expirationDate)} · ${daysLeft} day(s) left`
-            : status === 'Pending Approval'
-              ? 'Creator approval is still pending'
-              : status === 'Incomplete'
-                ? 'Required permission details or evidence are missing'
-                : right.usageRestrictions || 'This permission is marked as restricted';
+        const action = relationshipMismatch
+          ? 'Review linked records'
+          : status === 'Expired'
+            ? 'Start renewal'
+            : status === 'Expiring Soon'
+              ? 'Review renewal'
+              : status === 'Pending Approval'
+                ? 'Check approval'
+                : status === 'Incomplete'
+                  ? 'Complete record'
+                  : 'Review restrictions';
+        const detail = creatorMismatch
+          ? 'The recorded creator does not match the creator assigned to this content.'
+          : clientMismatch
+            ? 'The recorded client does not match the client assigned to this content.'
+            : status === 'Expired'
+              ? `Expired ${Math.abs(daysLeft)} day(s) ago`
+              : status === 'Expiring Soon'
+                ? `Expires ${formatDisplayDate(right.expirationDate)} · ${daysLeft} day(s) left`
+                : status === 'Pending Approval'
+                  ? 'Creator approval is still pending'
+                  : status === 'Incomplete'
+                    ? 'Required permission details or evidence are missing'
+                    : right.usageRestrictions || 'This permission is marked as restricted';
         return {
           id: right.id,
           title: asset?.title ?? 'Unknown Asset',
@@ -367,12 +378,16 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
             {metrics.recentAssets.map((asset) => {
               const creator = state.creators.find((c) => c.id === asset.creatorId);
               const client = state.clients.find((c) => c.id === asset.clientId);
-              const status = getAssetRightsStatus(
-                asset.id,
-                state.usageRights,
-                windowDays,
-                REFERENCE_TODAY
+              const linkedRights = state.usageRights.filter((right) => right.contentAssetId === asset.id);
+              const matchingRights = linkedRights.filter((right) =>
+                right.creatorId === asset.creatorId &&
+                (!asset.clientId || right.clientId === asset.clientId)
               );
+              const status = matchingRights.length > 0
+                ? getAssetRightsStatus(asset.id, matchingRights, windowDays, REFERENCE_TODAY)
+                : linkedRights.length > 0
+                  ? 'Restricted'
+                  : 'No Rights Recorded';
               return (
                 <div
                   key={asset.id}
