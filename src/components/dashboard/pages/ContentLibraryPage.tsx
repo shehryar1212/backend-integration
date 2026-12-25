@@ -12,11 +12,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useDashboardClock } from '../../../hooks/useDashboardClock';
 import { ContentAsset, ContentType, Platform } from '../../../types/domain';
 import {
   formatDisplayDate,
   getAssetRightsStatus,
-  REFERENCE_TODAY,
 } from '../../../utils/rightsEngine';
 import { AssetThumbnail } from '../../ui/AssetThumbnail';
 import { EmptyState } from '../../ui/EmptyState';
@@ -83,6 +83,7 @@ interface ContentFormState {
 
 export const ContentLibraryPage: React.FC = () => {
   const { state, addContentAsset, updateContentAsset, deleteContentAsset, canWrite } = useWorkspace();
+  const { currentDate } = useDashboardClock();
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState('ALL');
   const [creatorFilter, setCreatorFilter] = useState('ALL');
@@ -127,7 +128,7 @@ export const ContentLibraryPage: React.FC = () => {
         asset.id,
         rightsByAssetId.get(asset.id) ?? [],
         windowDays,
-        REFERENCE_TODAY
+        currentDate
       );
       return {
         asset,
@@ -136,7 +137,7 @@ export const ContentLibraryPage: React.FC = () => {
         rightsStatus,
       };
     });
-  }, [state.contentAssets, state.creators, state.clients, state.usageRights, state.settings.expiringSoonWindowDays]);
+  }, [state.contentAssets, state.creators, state.clients, state.usageRights, state.settings.expiringSoonWindowDays, currentDate]);
 
   const filteredAssets = useMemo(() => {
     const q = search.trim().toLowerCase();
