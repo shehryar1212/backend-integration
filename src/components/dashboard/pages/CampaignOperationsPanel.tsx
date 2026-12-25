@@ -14,12 +14,12 @@ import {
   saveCampaignImpressionTarget,
 } from '../../../services/supabase/campaignOperationsService';
 
-interface Props { campaignId: string; campaignStatus: Campaign['status']; effectiveStatus: Campaign['status']; startDate: string; endDate: string; clearanceIsCleared: boolean; canWrite: boolean; }
+interface Props { campaignId: string; campaignStatus: Campaign['status']; effectiveStatus: Campaign['status']; startDate: string; endDate: string; clearanceIsCleared: boolean; canWrite: boolean; onArchive: () => void; }
 
 const fieldClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-indigo-600 focus:outline-none';
 const buttonClass = 'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
-export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignStatus, effectiveStatus, startDate, endDate, clearanceIsCleared, canWrite }) => {
+export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignStatus, effectiveStatus, startDate, endDate, clearanceIsCleared, canWrite, onArchive }) => {
   const [tasks, setTasks] = useState<CampaignTask[]>([]);
   const [issues, setIssues] = useState<CampaignIssue[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,7 +50,7 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
             : 'In Progress';
   const closeoutStatus = effectiveStatus === 'Archived'
     ? 'Closed'
-    : effectiveStatus !== 'Completed'
+    : !['Completed', 'Cancelled'].includes(effectiveStatus)
       ? 'Not Started'
       : blockedTasks || unresolvedIssues
         ? 'Blocked'
@@ -155,6 +155,11 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
               <p className="text-[11px] text-slate-500">Campaign closeout</p>
               <p className="mt-1 text-sm font-semibold text-slate-900">{closeoutStatus}</p>
               <p className="mt-1 text-[11px] text-slate-500">Calculated from campaign completion, remaining tasks and unresolved issues.</p>
+              {canWrite && closeoutStatus === 'Ready for Review' && (
+                <button type="button" className={buttonClass + ' mt-3'} disabled={busy} onClick={onArchive}>
+                  Archive campaign
+                </button>
+              )}
             </div>
           </div>
         )}
