@@ -183,18 +183,4 @@ export async function revokeSparkCodeRecord(id: string): Promise<SparkCode> {
   return mapSparkCodeRow(data);
 }
 
-export async function deleteSparkCodeRecord(id: string): Promise<void> {
-  const { organizationId } = await getCurrentOrganization();
-  const { data, error } = await supabase
-    .from('spark_codes')
-    .delete()
-    .eq('id', id)
-    .eq('organization_id', organizationId)
-    .select('id')
-    .maybeSingle();
 
-  if (error) throw error;
-  if (!data) {
-    throw new Error('Spark Code could not be deleted. It may no longer exist or you may not have permission.');
-  }
-}
