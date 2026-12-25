@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Edit2, ExternalLink, KeyRound, Plus, Search } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useDashboardClock } from '../../../hooks/useDashboardClock';
 import { SparkCode, SparkCodeStatus } from '../../../types/domain';
 import {
   createSparkCodeRecord,
@@ -29,9 +30,8 @@ const emptyForm = (assetId = '', rightId = ''): FormState => ({
   notes: '',
 });
 
-function getEffectiveStatus(code: SparkCode): SparkCodeStatus {
+function getEffectiveStatus(code: SparkCode, today: string): SparkCodeStatus {
   if (code.status === 'Revoked') return 'Revoked';
-  const today = new Date().toISOString().slice(0, 10);
   if (code.expirationDate < today) return 'Expired';
   if (code.startDate > today) return 'Upcoming';
   return 'Active';
@@ -47,6 +47,7 @@ function getErrorMessage(error: unknown): string {
 
 export const SparkCodesPage: React.FC = () => {
   const { state, canWrite } = useWorkspace();
+  const { currentDate } = useDashboardClock();
   const [codes, setCodes] = useState<SparkCode[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
@@ -90,14 +91,14 @@ export const SparkCodesPage: React.FC = () => {
         creatorName: creator?.fullName ?? 'Unknown creator',
         clientName: client?.brandName ?? 'Unassigned',
         rightLabel: right?.permissionType ?? 'Usage right unavailable',
-        effectiveStatus: getEffectiveStatus(code),
+        effectiveStatus: getEffectiveStatus(code, currentDate),
       };
     }).filter((row) => {
       if (statusFilter !== 'ALL' && row.effectiveStatus !== statusFilter) return false;
       return !q || [row.code.code, row.assetTitle, row.creatorName, row.clientName]
         .some((value) => value.toLowerCase().includes(q));
     });
-  }, [codes, state.contentAssets, state.usageRights, state.creators, state.clients, search, statusFilter]);
+  }, [codes, state.contentAssets, state.usageRights, state.creators, state.clients, search, statusFilter, currentDate]);
 
   const openAdd = () => {
     if (!canWrite) return;
