@@ -257,7 +257,8 @@ const activeCampaignReport = useMemo(
     if (!report) return;
     if (report.requiresSparkCode && (sparkCodesLoading || sparkCodesError)) return;
 
-    const { campaign, clientName, clearance, requiresSparkCode, sparkCodeChecks } = report;
+    const { campaign, clientName, clearance, requiresSparkCode, sparkCodeChecks, effectiveStatus } = report;
+    const clearanceCheckedAt = new Date().toLocaleString();
     const escapeHtml = (value: string) =>
       value.replace(/[&<>"']/g, (character) => {
         const entities: Record<string, string> = {
@@ -323,9 +324,9 @@ const activeCampaignReport = useMemo(
 <body>
 <button class="print" onclick="window.print()">Print / Save as PDF</button>
 <h1>Campaign Clearance Report</h1>
-<p class="meta">${escapeHtml(campaign.name)} · ${escapeHtml(clientName)}<br>Generated ${escapeHtml(generatedAt)}</p>
+<p class="meta">${escapeHtml(campaign.name)} · ${escapeHtml(clientName)}<br>Campaign lifecycle: ${escapeHtml(effectiveStatus)}<br>Clearance checked: ${escapeHtml(clearanceCheckedAt)} · Report generated: ${escapeHtml(generatedAt)}</p>
 <div class="summary">
-  <strong>${clearance.isCleared ? 'CLEARED' : 'ACTION REQUIRED'}</strong>
+  <strong>${clearance.isCleared ? (effectiveStatus === 'Live' ? 'CURRENT CLEARANCE CHECK PASSED' : 'CLEARED FOR CAMPAIGN') : (effectiveStatus === 'Live' ? 'LIVE CAMPAIGN AT RISK · ACTION REQUIRED' : 'ACTION REQUIRED')}</strong>
   <div>${escapeHtml(clearance.summaryReason)}</div>
   <div class="muted">${clearance.clearedCount} of ${clearance.totalAssets} selected assets cleared</div>
 </div>
@@ -672,10 +673,10 @@ const activeCampaignReport = useMemo(
                         {clientName} · {campaign.targetTerritory}
                       </p>
                     </div>
-                    <StatusTag
-                      status={clearance.isCleared ? 'Cleared' : 'Action Required'}
-                      compact
-                    />
+                    <div className="flex flex-col items-end gap-1.5">
+                      <StatusTag status={report.effectiveStatus} compact />
+                      <StatusTag status={clearance.isCleared ? 'Cleared' : 'Action Required'} compact />
+                    </div>
                   </div>
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2.5 text-[11px] text-slate-600">
@@ -788,11 +789,17 @@ const activeCampaignReport = useMemo(
                   <div>
                     <p className="text-sm font-semibold">
                       {activeCampaignReport.clearance.isCleared
-                        ? 'Cleared for Campaign Launch'
-                        : 'Clearance Blocked — Action Required'}
+                        ? activeCampaignReport.effectiveStatus === 'Live'
+                          ? 'Current Clearance Check Passed'
+                          : 'Cleared for Campaign Launch'
+                        : activeCampaignReport.effectiveStatus === 'Live'
+                          ? 'Live Campaign at Risk — Action Required'
+                          : 'Clearance Blocked — Action Required'}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed">
-                      {activeCampaignReport.clearance.summaryReason}
+                      {activeCampaignReport.effectiveStatus === 'Live' && !activeCampaignReport.clearance.isCleared
+                        ? `The campaign remains marked Live, but its current rights check has failed. Review the issues below and decide whether to pause the campaign. ${activeCampaignReport.clearance.summaryReason}`
+                        : activeCampaignReport.clearance.summaryReason}
                     </p>
                   </div>
                 </div>
