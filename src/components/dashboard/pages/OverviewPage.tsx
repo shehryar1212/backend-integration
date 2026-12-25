@@ -480,7 +480,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
                 (!asset.clientId || right.clientId === asset.clientId)
               );
               const status = matchingRights.length > 0
-                ? getAssetRightsStatus(asset.id, matchingRights, windowDays, REFERENCE_TODAY)
+                ? getAssetRightsStatus(asset.id, matchingRights, windowDays, currentDate)
                 : linkedRights.length > 0
                   ? 'Restricted'
                   : 'No Rights Recorded';
