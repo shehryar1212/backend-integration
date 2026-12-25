@@ -14,6 +14,29 @@ const DOC_TYPES: DocumentRecord['documentType'][] = [
   'Talent Release',
 ];
 
+const AUDIT_FIELD_LABELS: Record<string, string> = {
+  title: 'Title',
+  document_type: 'Document type',
+  client_id: 'Client',
+  creator_id: 'Creator',
+  file_name: 'File name',
+};
+
+function getAuditSnapshot(entry: DocumentAuditEntry): Record<string, unknown> {
+  const key = entry.action === 'DELETE' ? 'before' : 'after';
+  const value = entry.details[key];
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function getAuditChangedFields(entry: DocumentAuditEntry): string[] {
+  const value = entry.details.changed_fields;
+  return Array.isArray(value)
+    ? value.filter((field): field is string => typeof field === 'string')
+    : [];
+}
+
 export const DocumentsPage: React.FC = () => {
   const { state, addDocument, getDocumentSignedUrl, getDocumentAuditHistory, deleteDocument, canWrite } = useWorkspace();
   const [search, setSearch] = useState('');
@@ -481,25 +504,41 @@ export const DocumentsPage: React.FC = () => {
             </p>
           ) : documentHistory.length === 0 ? (
             <p className="rounded-md border border-dashed border-slate-300 p-4 text-slate-500">
-              No document activity has been recorded yet. Apply the document audit migration to record future uploads, edits, and deletions.
+              No document activity has been recorded for this file yet. New uploads, metadata changes and deletions are recorded automatically.
             </p>
           ) : (
             <div className="max-h-80 space-y-2 overflow-y-auto">
-              {documentHistory.map((entry) => (
-                <article key={entry.id} className="rounded-md border border-slate-200 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900">
-                      {entry.action === 'CREATE' ? 'Document uploaded' : entry.action === 'DELETE' ? 'Document deleted' : 'Document updated'}
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-500">
-                      {new Date(entry.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-600">
-                    {entry.actorId ? `Member ID: ${entry.actorId}` : 'Actor not available'}
-                  </p>
-                </article>
-              ))}
+              {documentHistory.map((entry) => {
+                const snapshot = getAuditSnapshot(entry);
+                const changedFields = getAuditChangedFields(entry);
+                return (
+                  <article key={entry.id} className="rounded-md border border-slate-200 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900">
+                        {entry.action === 'CREATE' ? 'Document uploaded' : entry.action === 'DELETE' ? 'Document deleted' : 'Document updated'}
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-500">
+                        {new Date(entry.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-600">
+                      {entry.actorId ? `Member ID: ${entry.actorId}` : 'Actor not available'}
+                    </p>
+                    {entry.action === 'UPDATE' ? (
+                      changedFields.length > 0 && (
+                        <p className="mt-2 text-[11px] text-slate-700">
+                          Changed: {changedFields.map((field) => AUDIT_FIELD_LABELS[field] ?? field).join(', ')}
+                        </p>
+                      )
+                    ) : (
+                      <p className="mt-2 text-[11px] text-slate-700">
+                        {snapshot.document_type ? `Type: ${String(snapshot.document_type)} · ` : ''}
+                        {snapshot.file_name ? `File: ${String(snapshot.file_name)}` : 'File details unavailable'}
+                      </p>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           )}
           <div className="flex justify-end border-t border-slate-200 pt-3">

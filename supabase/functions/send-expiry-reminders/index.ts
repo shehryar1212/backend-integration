@@ -66,11 +66,44 @@ Deno.serve(async (request) => {
   }
 
   const nowIso = new Date().toISOString();
-  const [{ data: expiredContracts, error: contractExpiryError }, { data: expiredInvites, error: inviteExpiryError }, { error: clientReviewExpiryError }, { error: clientPortalExpiryError }, { error: campaignApprovalExpiryError }] = await Promise.all([
+  const { data: expiringInvites, error: expiringInvitesError } = await supabase
+    .from('creator_assignment_invites')
+    .select('organization_id,assignment_id')
+    .eq('status', 'pending')
+    .lte('expires_at', nowIso);
+  if (expiringInvitesError) {
+    console.error('Unable to load expired creator invitations:', expiringInvitesError.message);
+    return Response.json({ error: 'Unable to load expired creator invitations.' }, { status: 500 });
+  }
+
+  // Withdraw the assignment before expiring its invitation. If either step fails,
+  // the pending invitation remains eligible for retry on the next scheduled run.
+  for (const invite of expiringInvites ?? []) {
+    const { error } = await supabase.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
+      .eq('organization_id', invite.organization_id).eq('id', invite.assignment_id).eq('status', 'Pending Response');
+    if (error) {
+      console.error('Unable to withdraw expired creator assignment:', error.message);
+      return Response.json({ error: 'Unable to complete creator assignment expiry updates.' }, { status: 500 });
+    }
+  }
+
+  const [
+    { error: contractExpiryError },
+    { error: contractSigningExpiryError },
+    { error: creatorApprovalExpiryError },
+    { error: inviteExpiryError },
+    { error: clientReviewExpiryError },
+    { error: clientPortalExpiryError },
+    { error: campaignApprovalExpiryError },
+  ] = await Promise.all([
     supabase.from('creator_contracts').update({ status: 'Expired' })
       .in('status', ['Sent', 'Viewed', 'Pending Signature']).lte('expires_at', nowIso).select('id'),
+    supabase.from('creator_contract_signing_requests').update({ status: 'expired' })
+      .eq('status', 'pending').lte('expires_at', nowIso),
+    supabase.from('creator_approval_requests').update({ status: 'expired' })
+      .eq('status', 'pending').lte('expires_at', nowIso),
     supabase.from('creator_assignment_invites').update({ status: 'expired' })
-      .eq('status', 'pending').lte('expires_at', nowIso).select('organization_id,assignment_id'),
+      .eq('status', 'pending').lte('expires_at', nowIso),
     supabase.from('client_draft_review_requests').update({ status: 'expired' })
       .eq('status', 'pending').lte('expires_at', nowIso),
     supabase.from('client_portal_invites').update({ status: 'Expired' })
@@ -78,13 +111,18 @@ Deno.serve(async (request) => {
     supabase.from('client_campaign_approval_requests').update({ status: 'expired' })
       .eq('status', 'pending').lte('expires_at', nowIso),
   ]);
-  if (contractExpiryError || inviteExpiryError || clientReviewExpiryError || clientPortalExpiryError || campaignApprovalExpiryError) {
-    console.error('Unable to expire creator workflow records:',
-      contractExpiryError?.message ?? inviteExpiryError?.message ?? clientReviewExpiryError?.message ?? clientPortalExpiryError?.message ?? campaignApprovalExpiryError?.message);
-  }
-  for (const invite of expiredInvites ?? []) {
-    await supabase.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
-      .eq('organization_id', invite.organization_id).eq('id', invite.assignment_id).eq('status', 'Pending Response');
+  const expiryErrors = [
+    contractExpiryError,
+    contractSigningExpiryError,
+    creatorApprovalExpiryError,
+    inviteExpiryError,
+    clientReviewExpiryError,
+    clientPortalExpiryError,
+    campaignApprovalExpiryError,
+  ].filter(Boolean);
+  if (expiryErrors.length > 0) {
+    console.error('Unable to expire workflow records:', expiryErrors.map((error) => error?.message));
+    return Response.json({ error: 'Unable to complete workflow expiry updates.' }, { status: 500 });
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -238,7 +276,7 @@ Deno.serve(async (request) => {
 
     for (const recipient of recipients) {
       const { data: prior, error: priorError } = await supabase.from('email_reminder_deliveries')
-        .select('id, status')
+        .select('id, status, processing_started_at')
         .eq('organization_id', workspace.organization_id)
         .eq('recipient_email', recipient)
         .eq('reminder_date', today)
@@ -249,51 +287,110 @@ Deno.serve(async (request) => {
         failed++;
         continue;
       }
-      if (prior?.status === 'sent' || prior?.status === 'processing') {
+      if (prior?.status === 'sent') {
         skipped++;
         continue;
       }
 
+      const staleProcessingBefore = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+      let deliveryId: string | null = null;
       if (prior?.id) {
-        const { error } = await supabase.from('email_reminder_deliveries')
-          .update({ status: 'processing', event_count: items.length, error_message: null })
-          .eq('id', prior.id);
-        if (error) { failed++; continue; }
+        const canRetry = prior.status === 'failed'
+          || (prior.status === 'processing' && prior.processing_started_at < staleProcessingBefore);
+        if (!canRetry) {
+          skipped++;
+          continue;
+        }
+
+        const { data: claimed, error } = await supabase.from('email_reminder_deliveries')
+          .update({
+            status: 'processing',
+            event_count: items.length,
+            error_message: null,
+            processing_started_at: new Date().toISOString(),
+            sent_at: null,
+          })
+          .eq('id', prior.id)
+          .eq('status', prior.status)
+          .eq('processing_started_at', prior.processing_started_at)
+          .select('id')
+          .maybeSingle();
+        if (error) {
+          console.error('Unable to reclaim reminder delivery:', error.message);
+          failed++;
+          continue;
+        }
+        if (!claimed) {
+          skipped++;
+          continue;
+        }
+        deliveryId = claimed.id;
       } else {
-        const { error } = await supabase.from('email_reminder_deliveries').insert({
+        const { data: created, error } = await supabase.from('email_reminder_deliveries').insert({
           organization_id: workspace.organization_id,
           recipient_email: recipient,
           reminder_date: today,
           status: 'processing',
           event_count: items.length,
-        });
-        if (error) { failed++; continue; }
+        }).select('id').maybeSingle();
+        if (error) {
+          if (error.code === '23505') {
+            skipped++;
+            continue;
+          }
+          console.error('Unable to claim reminder delivery:', error.message);
+          failed++;
+          continue;
+        }
+        deliveryId = created?.id ?? null;
+        if (!deliveryId) {
+          failed++;
+          continue;
+        }
       }
 
-      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: { accept: 'application/json', 'api-key': brevoApiKey, 'content-type': 'application/json' },
-        body: JSON.stringify({
-          sender: { name: senderName, email: senderEmail },
-          to: [{ email: recipient }],
-          subject: `Expiry reminders: ${items.length} record(s) need attention`,
-          htmlContent,
-        }),
-      });
+      let response: Response;
+      try {
+        response = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: { accept: 'application/json', 'api-key': brevoApiKey, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            sender: { name: senderName, email: senderEmail },
+            to: [{ email: recipient }],
+            subject: `Expiry reminders: ${items.length} record(s) need attention`,
+            htmlContent,
+          }),
+        });
+      } catch (sendError) {
+        const message = sendError instanceof Error ? sendError.message : 'Network error while sending reminder.';
+        const { error: markError } = await supabase.from('email_reminder_deliveries').update({
+          status: 'failed', error_message: message.slice(0, 500),
+        }).eq('id', deliveryId);
+        if (markError) console.error('Unable to record failed reminder delivery:', markError.message);
+        console.error('Brevo expiry reminder request failed:', message);
+        failed++;
+        continue;
+      }
 
       if (!response.ok) {
         const errorText = (await response.text()).slice(0, 500);
-        await supabase.from('email_reminder_deliveries').update({
+        const { error: markError } = await supabase.from('email_reminder_deliveries').update({
           status: 'failed', error_message: `Brevo ${response.status}: ${errorText}`,
-        }).eq('organization_id', workspace.organization_id).eq('recipient_email', recipient).eq('reminder_date', today);
+        }).eq('id', deliveryId);
+        if (markError) console.error('Unable to record failed reminder delivery:', markError.message);
         console.error('Brevo expiry reminder failed:', response.status, errorText);
         failed++;
         continue;
       }
 
-      await supabase.from('email_reminder_deliveries').update({
+      const { error: sentError } = await supabase.from('email_reminder_deliveries').update({
         status: 'sent', sent_at: new Date().toISOString(), error_message: null,
-      }).eq('organization_id', workspace.organization_id).eq('recipient_email', recipient).eq('reminder_date', today);
+      }).eq('id', deliveryId);
+      if (sentError) {
+        console.error('Email was accepted but delivery history could not be marked sent:', sentError.message);
+        failed++;
+        continue;
+      }
       sent++;
     }
   }
