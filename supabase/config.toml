@@ -1,3 +1,14 @@
 [functions.client-draft-review]
+verify_jwt = true
+
+[functions.creator-workflow-portal]
+verify_jwt = true
+
+[functions.send-creator-approval]
+verify_jwt = true
+
+[functions.send-expiry-reminders]
 verify_jwt = false
-\n[functions.creator-workflow-portal]\nverify_jwt = false\n
+
+[functions.send-team-invite]
+verify_jwt = true
