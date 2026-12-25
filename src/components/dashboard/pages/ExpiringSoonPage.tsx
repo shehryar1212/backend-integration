@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarClock, RefreshCw } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useDashboardClock } from '../../../hooks/useDashboardClock';
 import { SparkCode, UsageRight } from '../../../types/domain';
 import { listSparkCodesRecord } from '../../../services/supabase/sparkCodeService';
 import { supabase } from '../../../lib/supabaseClient';
@@ -9,7 +10,6 @@ import {
   computeEffectiveStatus,
   daysUntil,
   formatDisplayDate,
-  REFERENCE_TODAY,
 } from '../../../utils/rightsEngine';
 import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
@@ -19,6 +19,7 @@ type ExpiryFilter = '7days' | 'threshold' | 'expired';
 
 export const ExpiringSoonPage: React.FC = () => {
   const { state, canWrite } = useWorkspace();
+  const { currentDate } = useDashboardClock();
   const expiryWindowDays = state.settings.expiringSoonWindowDays;
   const [filter, setFilter] = useState<ExpiryFilter>('threshold');
   const [renewTarget, setRenewTarget] = useState<UsageRight | null>(null);
@@ -46,8 +47,8 @@ export const ExpiringSoonPage: React.FC = () => {
   const items = useMemo(() => {
     return state.usageRights
       .map((right) => {
-        const status = computeEffectiveStatus(right, expiryWindowDays, REFERENCE_TODAY);
-        const daysLeft = daysUntil(right.expirationDate, REFERENCE_TODAY);
+        const status = computeEffectiveStatus(right, expiryWindowDays, currentDate);
+        const daysLeft = daysUntil(right.expirationDate, currentDate);
         const asset = state.contentAssets.find((a) => a.id === right.contentAssetId);
         const creator = state.creators.find((c) => c.id === right.creatorId);
         const client = state.clients.find((c) => c.id === right.clientId);
@@ -67,6 +68,7 @@ export const ExpiringSoonPage: React.FC = () => {
     state.creators,
     state.clients,
     expiryWindowDays,
+    currentDate,
   ]);
 
   const counts = useMemo(
@@ -89,7 +91,7 @@ export const ExpiringSoonPage: React.FC = () => {
   }, [items, filter]);
 
   const sparkCodeItems = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = currentDate;
     return sparkCodes
       .map((code) => {
         const asset = state.contentAssets.find((item) => item.id === code.contentAssetId);
@@ -108,7 +110,7 @@ export const ExpiringSoonPage: React.FC = () => {
       })
       .filter((item) => item.status !== 'Revoked')
       .sort((a, b) => a.daysLeft - b.daysLeft);
-  }, [sparkCodes, state.contentAssets, state.creators, state.clients]);
+  }, [sparkCodes, state.contentAssets, state.creators, state.clients, currentDate]);
 
   const filteredSparkCodes = useMemo(() => {
     if (filter === '7days') return sparkCodeItems.filter((item) => item.status !== 'Expired' && item.daysLeft <= 7);
@@ -119,7 +121,7 @@ export const ExpiringSoonPage: React.FC = () => {
   const openRenewModal = (right: UsageRight) => {
     if (!canWrite) return;
     setRenewTarget(right);
-    setNewExpirationDate(addDaysToISODate(REFERENCE_TODAY, 180));
+    setNewExpirationDate(addDaysToISODate(currentDate, 180));
     setNewNotes(right.internalNotes);
     setRenewError('');
     setRenewalLink('');
