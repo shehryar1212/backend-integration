@@ -2,12 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { CreatorWorkflowPanel } from './CreatorWorkflowPanel';
 import { ArrowLeft, Edit2, Mail, Plus, Search, Trash2, Users } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useDashboardClock } from '../../../hooks/useDashboardClock';
 import { Country, Creator, Platform } from '../../../types/domain';
 import {
   computeEffectiveStatus,
   formatDisplayDate,
   getAssetRightsStatus,
-  REFERENCE_TODAY,
 } from '../../../utils/rightsEngine';
 import { AssetThumbnail } from '../../ui/AssetThumbnail';
 import { EmptyState } from '../../ui/EmptyState';
@@ -62,6 +62,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 export const CreatorsPage: React.FC = () => {
   const { state, addCreator, updateCreator, deleteCreator, canWrite } = useWorkspace();
+  const { currentDate } = useDashboardClock();
   const [search, setSearch] = useState('');
   const [countryFilter, setCountryFilter] = useState<string>('ALL');
   const [platformFilter, setPlatformFilter] = useState<string>('ALL');
@@ -319,7 +320,7 @@ export const CreatorsPage: React.FC = () => {
                     asset.id,
                     state.usageRights,
                     state.settings.expiringSoonWindowDays,
-                    REFERENCE_TODAY
+                    currentDate
                   );
                   return (
                     <div
@@ -385,7 +386,7 @@ export const CreatorsPage: React.FC = () => {
                     const status = computeEffectiveStatus(
                       right,
                       state.settings.expiringSoonWindowDays,
-                      REFERENCE_TODAY
+                      currentDate
                     );
                     return (
                       <tr key={right.id} className="hover:bg-slate-50/70">
