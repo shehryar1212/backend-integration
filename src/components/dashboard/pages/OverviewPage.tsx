@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ExternalLink,
   FolderOpen,
+  Mail,
   XCircle,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
@@ -374,6 +375,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
                       <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
                         item.status === 'Expired' ? 'bg-red-50 text-red-700' :
                         item.status === 'Expiring Soon' ? 'bg-amber-50 text-amber-700' :
+                        item.status === 'Pending Approval' ? 'bg-indigo-50 text-indigo-700' :
                         item.status === 'No Rights Recorded' ? 'bg-slate-100 text-slate-700' :
                         'bg-orange-50 text-orange-700'
                       }`}>{item.status}</span>
