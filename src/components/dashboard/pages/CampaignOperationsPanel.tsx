@@ -246,7 +246,7 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
                         {['Open','Investigating'].includes(issue.status) && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCampaignIssue(issue.id, 'Action Required'))}>Action required</button>}
                         {issue.status === 'Action Required' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCampaignIssue(issue.id, 'Investigating'))}>Resume investigation</button>}
                         {['Investigating','Action Required'].includes(issue.status) && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCampaignIssue(issue.id, 'Resolved'))}>Resolve</button>}
-                        {issue.status !== 'Closed' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCampaignIssue(issue.id, 'Closed'))}>Close</button>}
+                        {issue.status === 'Resolved' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCampaignIssue(issue.id, 'Closed'))}>Close</button>}
                       </div>}
                     </div>
                   ))}
