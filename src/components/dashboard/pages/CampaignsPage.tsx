@@ -557,6 +557,14 @@ const activeCampaignReport = useMemo(
           await updateCampaign(campaign.id, { status: 'Completed' });
         }
         await updateCampaign(campaign.id, { status: 'Archived' });
+      } else if (
+        action === 'complete' &&
+        (campaign.status === 'Ready to Launch' || campaign.status === 'Scheduled')
+      ) {
+        // Live is derived from dates and clearance; persist the valid lifecycle
+        // path through Paused before marking an early-finished campaign Completed.
+        await updateCampaign(campaign.id, { status: 'Paused' });
+        await updateCampaign(campaign.id, { status: 'Completed' });
       } else {
         await updateCampaign(campaign.id, { status: nextStatus });
       }
