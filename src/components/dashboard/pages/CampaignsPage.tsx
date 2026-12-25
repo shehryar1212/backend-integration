@@ -182,7 +182,7 @@ export const CampaignsPage: React.FC = () => {
       };
       return {
         campaign: camp,
-        effectiveStatus: getEffectiveCampaignStatus(camp),
+        effectiveStatus: getEffectiveCampaignStatus(camp, clearance.isCleared),
         clientName: client?.brandName ?? 'Unknown Client',
         clearance,
         requiresSparkCode,
@@ -200,11 +200,37 @@ export const CampaignsPage: React.FC = () => {
     sparkCodes,
   ]);
 
-  function getEffectiveCampaignStatus(campaign: Campaign): Campaign['status'] {
+  function getEffectiveCampaignStatus(
+    campaign: Campaign,
+    clearanceIsCleared: boolean
+  ): Campaign['status'] {
     const today = new Date().toISOString().slice(0, 10);
-    if (campaign.status === 'Cancelled' || campaign.status === 'Archived' || campaign.status === 'Completed' || campaign.status === 'Paused' || campaign.status === 'Planning' || campaign.status === 'Awaiting Approval' || campaign.status === 'Draft') return campaign.status;
+
+    if (
+      campaign.status === 'Cancelled' ||
+      campaign.status === 'Archived' ||
+      campaign.status === 'Completed' ||
+      campaign.status === 'Paused' ||
+      campaign.status === 'Planning' ||
+      campaign.status === 'Awaiting Approval' ||
+      campaign.status === 'Draft'
+    ) {
+      return campaign.status;
+    }
+
+    // A campaign that has not launched must stay out of Live/Completed until
+    // every selected asset, permission, territory, date range and Spark Code is cleared.
+    if (
+      (campaign.status === 'Ready to Launch' || campaign.status === 'Scheduled') &&
+      !clearanceIsCleared
+    ) {
+      return 'Ready to Launch';
+    }
+
     if (campaign.endDate < today) return 'Completed';
-    if (campaign.startDate > today) return 'Ready to Launch';
+    if (campaign.startDate > today) {
+      return campaign.status === 'Scheduled' ? 'Scheduled' : 'Ready to Launch';
+    }
     return 'Live';
   }
 
@@ -670,12 +696,15 @@ const activeCampaignReport = useMemo(
                   </p>
                 </div>
 
+                {activeCampaignReport.effectiveStatus === 'Paused' && !activeCampaignReport.clearance.isCleared && (
+                  <span className="text-[11px] font-medium text-amber-700">Resolve clearance issues before resuming.</span>
+                )}
                 {canWrite && <>
                 {activeCampaignReport.effectiveStatus === 'Draft' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'startPlanning')} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Start Planning</button>}
                 {activeCampaignReport.effectiveStatus === 'Planning' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'submitForApproval')} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Submit for Approval</button>}
                 {activeCampaignReport.effectiveStatus === 'Awaiting Approval' && <button type="button" onClick={() => void (async () => { try { await sendCampaignApprovalRequest(activeCampaignReport.campaign.id); setSuccessMessage('Campaign approval request sent. It will move to Ready to Launch only after the client approves.'); setDeleteError(''); } catch (error) { setDeleteError(error instanceof Error ? error.message : 'Could not send the client approval request.'); } })()} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Send to Client for Approval</button>}
                 {activeCampaignReport.effectiveStatus === 'Live' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'pause')} className="rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100">Pause Campaign</button>}
-                {activeCampaignReport.effectiveStatus === 'Paused' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'resume')} className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Resume Campaign</button>}
+                {activeCampaignReport.effectiveStatus === 'Paused' && activeCampaignReport.clearance.isCleared && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'resume')} className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Resume Campaign</button>}
                 {['Live', 'Paused'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'complete')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Complete</button>}
                 {!['Completed', 'Cancelled', 'Archived'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'cancel')} className="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100">Cancel</button>}
                 {activeCampaignReport.effectiveStatus === 'Completed' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'archive')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Archive</button>}
