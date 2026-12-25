@@ -24,6 +24,7 @@ import {
   formatDisplayDate,
   isValidISODate,
   REFERENCE_TODAY,
+  getUTCISODate,
 } from '../../../utils/rightsEngine';
 import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
@@ -71,6 +72,16 @@ export const CampaignsPage: React.FC = () => {
   const [sparkCodes, setSparkCodes] = useState<SparkCode[]>([]);
   const [sparkCodesLoading, setSparkCodesLoading] = useState(true);
   const [sparkCodesError, setSparkCodesError] = useState('');
+  const [currentDate, setCurrentDate] = useState(() => getUTCISODate());
+
+  useEffect(() => {
+    const refreshDate = () => {
+      const nextDate = getUTCISODate();
+      setCurrentDate((previousDate) => previousDate === nextDate ? previousDate : nextDate);
+    };
+    const intervalId = window.setInterval(refreshDate, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;
@@ -116,7 +127,7 @@ export const CampaignsPage: React.FC = () => {
         state.creators,
         state.usageRights,
         state.settings.expiringSoonWindowDays,
-        REFERENCE_TODAY
+        currentDate
       );
       const requiresSparkCode =
         camp.intendedPlatforms.includes('TikTok') &&
@@ -200,13 +211,14 @@ export const CampaignsPage: React.FC = () => {
     state.documents,
     state.settings.expiringSoonWindowDays,
     sparkCodes,
+    currentDate,
   ]);
 
   function getEffectiveCampaignStatus(
     campaign: Campaign,
     clearanceIsCleared: boolean
   ): Campaign['status'] {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = currentDate;
 
     if (
       campaign.status === 'Cancelled' ||
@@ -463,9 +475,10 @@ const activeCampaignReport = useMemo(
         state.creators,
         state.usageRights,
         state.settings.expiringSoonWindowDays,
-        REFERENCE_TODAY
+        currentDate
       ),
     [
+      currentDate,
       form,
       editingCampaign,
       state.contentAssets,
