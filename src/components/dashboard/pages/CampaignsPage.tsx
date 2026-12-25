@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useDashboardClock } from '../../../hooks/useDashboardClock';
 import {
   Campaign,
   Platform,
@@ -23,8 +24,6 @@ import {
   evaluateCampaignClearance,
   formatDisplayDate,
   isValidISODate,
-  REFERENCE_TODAY,
-  getUTCISODate,
 } from '../../../utils/rightsEngine';
 import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
@@ -72,16 +71,7 @@ export const CampaignsPage: React.FC = () => {
   const [sparkCodes, setSparkCodes] = useState<SparkCode[]>([]);
   const [sparkCodesLoading, setSparkCodesLoading] = useState(true);
   const [sparkCodesError, setSparkCodesError] = useState('');
-  const [currentDate, setCurrentDate] = useState(() => getUTCISODate());
-
-  useEffect(() => {
-    const refreshDate = () => {
-      const nextDate = getUTCISODate();
-      setCurrentDate((previousDate) => previousDate === nextDate ? previousDate : nextDate);
-    };
-    const intervalId = window.setInterval(refreshDate, 60_000);
-    return () => window.clearInterval(intervalId);
-  }, []);
+  const { currentDate } = useDashboardClock();
 
   useEffect(() => {
     let isCurrent = true;
@@ -107,7 +97,7 @@ export const CampaignsPage: React.FC = () => {
   const buildDefaultForm = (): CampaignFormState => ({
     name: '',
     clientId: state.clients[0]?.id ?? '',
-    startDate: REFERENCE_TODAY,
+    startDate: currentDate,
     endDate: '2027-01-31',
     intendedPlatforms: ['Meta Ads', 'Instagram'],
     intendedUsageTypes: ['paid advertising'],

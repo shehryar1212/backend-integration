@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Edit2, ExternalLink, KeyRound, Plus, Search } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useDashboardClock } from '../../../hooks/useDashboardClock';
 import { SparkCode, SparkCodeStatus } from '../../../types/domain';
 import {
   createSparkCodeRecord,
@@ -19,19 +20,18 @@ type FormState = {
   notes: string;
 };
 
-const emptyForm = (assetId = '', rightId = ''): FormState => ({
+const emptyForm = (today: string, assetId = '', rightId = ''): FormState => ({
   contentAssetId: assetId,
   usageRightId: rightId,
   code: '',
-  startDate: new Date().toISOString().slice(0, 10),
+  startDate: today,
   expirationDate: '',
   durationDays: '30',
   notes: '',
 });
 
-function getEffectiveStatus(code: SparkCode): SparkCodeStatus {
+function getEffectiveStatus(code: SparkCode, today: string): SparkCodeStatus {
   if (code.status === 'Revoked') return 'Revoked';
-  const today = new Date().toISOString().slice(0, 10);
   if (code.expirationDate < today) return 'Expired';
   if (code.startDate > today) return 'Upcoming';
   return 'Active';
@@ -47,6 +47,7 @@ function getErrorMessage(error: unknown): string {
 
 export const SparkCodesPage: React.FC = () => {
   const { state, canWrite } = useWorkspace();
+  const { currentDate } = useDashboardClock();
   const [codes, setCodes] = useState<SparkCode[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
@@ -54,7 +55,7 @@ export const SparkCodesPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SparkCode | null>(null);
-  const [form, setForm] = useState<FormState>(emptyForm());
+  const [form, setForm] = useState<FormState>(() => emptyForm(currentDate));
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -90,21 +91,21 @@ export const SparkCodesPage: React.FC = () => {
         creatorName: creator?.fullName ?? 'Unknown creator',
         clientName: client?.brandName ?? 'Unassigned',
         rightLabel: right?.permissionType ?? 'Usage right unavailable',
-        effectiveStatus: getEffectiveStatus(code),
+        effectiveStatus: getEffectiveStatus(code, currentDate),
       };
     }).filter((row) => {
       if (statusFilter !== 'ALL' && row.effectiveStatus !== statusFilter) return false;
       return !q || [row.code.code, row.assetTitle, row.creatorName, row.clientName]
         .some((value) => value.toLowerCase().includes(q));
     });
-  }, [codes, state.contentAssets, state.usageRights, state.creators, state.clients, search, statusFilter]);
+  }, [codes, state.contentAssets, state.usageRights, state.creators, state.clients, search, statusFilter, currentDate]);
 
   const openAdd = () => {
     if (!canWrite) return;
     const assetId = state.contentAssets[0]?.id ?? '';
     const rightId = state.usageRights.find((right) => right.contentAssetId === assetId)?.id ?? '';
     setEditing(null);
-    setForm(emptyForm(assetId, rightId));
+    setForm(emptyForm(currentDate, assetId, rightId));
     setFormError('');
     setModalOpen(true);
   };

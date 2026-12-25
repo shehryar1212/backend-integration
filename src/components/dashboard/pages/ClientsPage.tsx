@@ -9,13 +9,13 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useDashboardClock } from '../../../hooks/useDashboardClock';
 import { Client } from '../../../types/domain';
 import { ClientPortalAccessPanel } from './ClientPortalAccessPanel';
 import {
   computeEffectiveStatus,
   evaluateCampaignClearance,
   formatDisplayDate,
-  REFERENCE_TODAY,
 } from '../../../utils/rightsEngine';
 import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
@@ -43,6 +43,7 @@ const EMPTY_CLIENT_FORM: ClientFormState = {
 
 export const ClientsPage: React.FC = () => {
   const { state, addClient, updateClient, deleteClient, canWrite } = useWorkspace();
+  const { currentDate } = useDashboardClock();
   const [search, setSearch] = useState('');
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -73,7 +74,7 @@ export const ClientsPage: React.FC = () => {
       const activeCampaignsCount = state.campaigns.filter(
         (camp) =>
           camp.clientId === client.id &&
-          (!['Draft', 'Planning', 'Awaiting Approval', 'Paused', 'Completed', 'Cancelled', 'Archived'].includes(camp.status) && camp.endDate >= new Date().toISOString().slice(0, 10))
+          (!['Draft', 'Planning', 'Awaiting Approval', 'Paused', 'Completed', 'Cancelled', 'Archived'].includes(camp.status) && camp.endDate >= currentDate)
       ).length;
 
       map.set(client.id, {
@@ -83,7 +84,7 @@ export const ClientsPage: React.FC = () => {
       });
     }
     return map;
-  }, [state.clients, state.creators, state.contentAssets, state.campaigns]);
+  }, [state.clients, state.creators, state.contentAssets, state.campaigns, currentDate]);
 
   const filteredClients = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -313,7 +314,7 @@ const handleSave = async (e: React.FormEvent) => {
                   const status = computeEffectiveStatus(
                     right,
                     state.settings.expiringSoonWindowDays,
-                    REFERENCE_TODAY
+                    currentDate
                   );
                   return (
                     <div
@@ -356,7 +357,7 @@ const handleSave = async (e: React.FormEvent) => {
                     state.creators,
                     state.usageRights,
                     state.settings.expiringSoonWindowDays,
-                    REFERENCE_TODAY
+                    currentDate
                   );
                   return (
                     <div

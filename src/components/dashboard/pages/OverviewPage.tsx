@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useDashboardClock } from '../../../hooks/useDashboardClock';
 import { supabase } from '../../../lib/supabaseClient';
 import { DashboardPage, PermissionStatus } from '../../../types/domain';
 import {
@@ -17,7 +18,6 @@ import {
   daysUntil,
   formatDisplayDate,
   getAssetRightsStatus,
-  getUTCISODate,
 } from '../../../utils/rightsEngine';
 import { AssetThumbnail } from '../../ui/AssetThumbnail';
 import { StatusTag } from '../../ui/StatusTag';
@@ -40,13 +40,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
   const windowDays = state.settings.expiringSoonWindowDays;
   const [approvalRequests, setApprovalRequests] = useState<CreatorApprovalSummary[]>([]);
   const [approvalLoadError, setApprovalLoadError] = useState('');
-  const [currentTime, setCurrentTime] = useState(() => Date.now());
-  const currentDate = getUTCISODate(new Date(currentTime));
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => setCurrentTime(Date.now()), 60_000);
-    return () => window.clearInterval(intervalId);
-  }, []);
+  const { currentDate, currentTime } = useDashboardClock();
 
   useEffect(() => {
     let active = true;

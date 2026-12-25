@@ -14,6 +14,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useDashboardClock } from '../../../hooks/useDashboardClock';
 import { supabase } from '../../../lib/supabaseClient';
 import {
   Platform,
@@ -27,7 +28,6 @@ import {
   computeEffectiveStatus,
   daysUntil,
   formatDisplayDate,
-  getUTCISODate,
   isValidISODate,
   RIGHTS_PLATFORMS,
   RIGHTS_TERRITORIES,
@@ -86,7 +86,7 @@ export const UsageRightsPage: React.FC = () => {
   const [history, setHistory] = useState<UsageRightVersion[]>([]);
   const [historyError, setHistoryError] = useState('');
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-  const [today, setToday] = useState(getUTCISODate);
+  const { currentDate: today, currentTime } = useDashboardClock();
   const [approvalHistory, setApprovalHistory] = useState<Array<{
     id: string;
     usage_right_id: string;
@@ -231,18 +231,6 @@ export const UsageRightsPage: React.FC = () => {
       setIsCreatingApproval(false);
     }
   };
-
-  useEffect(() => {
-    const nextUtcDay = addDaysToISODate(today, 1);
-    const timeUntilNextUtcDay =
-      Date.parse(`${nextUtcDay}T00:00:00.000Z`) - Date.now();
-    const timeout = window.setTimeout(
-      () => setToday(getUTCISODate()),
-      Math.max(0, timeUntilNextUtcDay)
-    );
-
-    return () => window.clearTimeout(timeout);
-  }, [today]);
 
   const buildDefaultForm = (): RightFormState => {
     const firstAsset = state.contentAssets[0];
@@ -630,12 +618,12 @@ export const UsageRightsPage: React.FC = () => {
                         const approval = latestApprovalByRight.get(right.id)!;
                         return (
                           <div className="mt-1 max-w-[180px] text-[10px] text-slate-500">
-                            Creator: <span className="font-medium capitalize text-slate-700">{approval.status === 'pending' && new Date(approval.expires_at).getTime() <= Date.now() ? 'expired' : approval.status}</span>
+                            Creator: <span className="font-medium capitalize text-slate-700">{approval.status === 'pending' && new Date(approval.expires_at).getTime() <= currentTime ? 'expired' : approval.status}</span>
                             {approval.responded_at && <div>{new Date(approval.responded_at).toLocaleString()}</div>}
                             {approval.response_note && <div className="mt-0.5 truncate" title={approval.response_note}>Note: {approval.response_note}</div>}
                             {canWrite && (() => {
                               const expired = approval.status === 'expired' ||
-                                (approval.status === 'pending' && new Date(approval.expires_at).getTime() <= Date.now());
+                                (approval.status === 'pending' && new Date(approval.expires_at).getTime() <= currentTime);
                               if (approval.status === 'pending' && !expired) {
                                 return (
                                   <button
