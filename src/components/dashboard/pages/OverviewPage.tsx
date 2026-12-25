@@ -17,7 +17,7 @@ import {
   daysUntil,
   formatDisplayDate,
   getAssetRightsStatus,
-  REFERENCE_TODAY,
+  getUTCISODate,
 } from '../../../utils/rightsEngine';
 import { AssetThumbnail } from '../../ui/AssetThumbnail';
 import { StatusTag } from '../../ui/StatusTag';
@@ -40,6 +40,13 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
   const windowDays = state.settings.expiringSoonWindowDays;
   const [approvalRequests, setApprovalRequests] = useState<CreatorApprovalSummary[]>([]);
   const [approvalLoadError, setApprovalLoadError] = useState('');
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+  const currentDate = getUTCISODate(new Date(currentTime));
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setCurrentTime(Date.now()), 60_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -84,9 +91,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         const relationshipMismatch = creatorMismatch || clientMismatch;
         const status = relationshipMismatch
           ? 'Restricted'
-          : computeEffectiveStatus(right, windowDays, REFERENCE_TODAY);
+          : computeEffectiveStatus(right, windowDays, currentDate);
         counts[status] += 1;
-        const daysLeft = daysUntil(right.expirationDate, REFERENCE_TODAY);
+        const daysLeft = daysUntil(right.expirationDate, currentDate);
         if (!['Expired', 'Expiring Soon', 'Pending Approval', 'Restricted', 'Incomplete'].includes(status)) {
           return null;
         }
@@ -159,7 +166,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         latestApprovalByRight.set(request.usage_right_id, request);
       }
     });
-    const now = Date.now();
+    const now = currentTime;
     const pendingApprovalItems = Array.from(latestApprovalByRight.values())
       .filter((request) =>
         request.status === 'pending' &&
@@ -180,7 +187,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
           action: 'Check approval',
           targetPage: 'rights' as DashboardPage,
           priority: 2,
-          daysLeft: daysUntil(expiryDate, REFERENCE_TODAY),
+          daysLeft: daysUntil(expiryDate, currentDate),
         };
       });
 
@@ -201,7 +208,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
       totalActions: actionItems.length + pendingApprovalItems.length + assetsWithoutRights.length,
       recentAssets,
     };
-  }, [state.contentAssets, state.usageRights, state.creators, state.clients, windowDays, approvalRequests]);
+  }, [state.contentAssets, state.usageRights, state.creators, state.clients, windowDays, approvalRequests, currentDate, currentTime]);
 
   const statusBreakdownRows: Array<{
     label: PermissionStatus;
@@ -473,7 +480,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
                 (!asset.clientId || right.clientId === asset.clientId)
               );
               const status = matchingRights.length > 0
-                ? getAssetRightsStatus(asset.id, matchingRights, windowDays, REFERENCE_TODAY)
+                ? getAssetRightsStatus(asset.id, matchingRights, windowDays, currentDate)
                 : linkedRights.length > 0
                   ? 'Restricted'
                   : 'No Rights Recorded';
