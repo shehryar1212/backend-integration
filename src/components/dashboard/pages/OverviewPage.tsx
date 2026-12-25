@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -6,9 +6,11 @@ import {
   CheckCircle2,
   ExternalLink,
   FolderOpen,
+  Mail,
   XCircle,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { supabase } from '../../../lib/supabaseClient';
 import { DashboardPage, PermissionStatus } from '../../../types/domain';
 import {
   computeEffectiveStatus,
@@ -20,6 +22,15 @@ import {
 import { AssetThumbnail } from '../../ui/AssetThumbnail';
 import { StatusTag } from '../../ui/StatusTag';
 
+interface CreatorApprovalSummary {
+  id: string;
+  usage_right_id: string;
+  creator_name: string;
+  status: string;
+  created_at: string;
+  expires_at: string;
+}
+
 interface OverviewPageProps {
   onNavigate: (page: DashboardPage) => void;
 }
@@ -27,6 +38,30 @@ interface OverviewPageProps {
 export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
   const { state } = useWorkspace();
   const windowDays = state.settings.expiringSoonWindowDays;
+  const [approvalRequests, setApprovalRequests] = useState<CreatorApprovalSummary[]>([]);
+  const [approvalLoadError, setApprovalLoadError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const loadApprovalRequests = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('creator_approval_requests')
+          .select('id, usage_right_id, creator_name, status, created_at, expires_at')
+          .order('created_at', { ascending: false });
+        if (!active) return;
+        if (error) {
+          setApprovalLoadError('Creator approval requests could not be loaded.');
+          return;
+        }
+        setApprovalRequests((data ?? []) as CreatorApprovalSummary[]);
+      } catch {
+        if (active) setApprovalLoadError('Creator approval requests could not be loaded.');
+      }
+    };
+    void loadApprovalRequests();
+    return () => { active = false; };
+  }, []);
 
   const metrics = useMemo(() => {
     const counts: Record<PermissionStatus, number> = {
@@ -118,7 +153,38 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         };
       });
 
-    const prioritizedActions = [...actionItems, ...assetsWithoutRights]
+    const latestApprovalByRight = new Map<string, CreatorApprovalSummary>();
+    approvalRequests.forEach((request) => {
+      if (!latestApprovalByRight.has(request.usage_right_id)) {
+        latestApprovalByRight.set(request.usage_right_id, request);
+      }
+    });
+    const now = Date.now();
+    const pendingApprovalItems = Array.from(latestApprovalByRight.values())
+      .filter((request) =>
+        request.status === 'pending' &&
+        new Date(request.expires_at).getTime() > now &&
+        state.usageRights.some((right) => right.id === request.usage_right_id)
+      )
+      .map((request) => {
+        const right = state.usageRights.find((item) => item.id === request.usage_right_id);
+        const asset = state.contentAssets.find((item) => item.id === right?.contentAssetId);
+        const client = state.clients.find((item) => item.id === right?.clientId);
+        const expiryDate = request.expires_at.slice(0, 10);
+        return {
+          id: `approval-${request.id}`,
+          title: asset?.title ?? right?.permissionType ?? 'Usage-right approval',
+          subtitle: `${request.creator_name} · ${client?.brandName ?? 'Unknown Client'}`,
+          status: 'Pending Approval' as const,
+          detail: `Waiting for creator approval · link expires ${formatDisplayDate(expiryDate)}`,
+          action: 'Check approval',
+          targetPage: 'rights' as DashboardPage,
+          priority: 2,
+          daysLeft: daysUntil(expiryDate, REFERENCE_TODAY),
+        };
+      });
+
+    const prioritizedActions = [...actionItems, ...pendingApprovalItems, ...assetsWithoutRights]
       .sort((a, b) => a.priority - b.priority || a.daysLeft - b.daysLeft)
       .slice(0, 8);
 
@@ -130,11 +196,12 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
       totalContent: state.contentAssets.length,
       counts,
       totalRights: state.usageRights.length,
+      pendingApprovalCount: pendingApprovalItems.length,
       actionItems: prioritizedActions,
-      totalActions: actionItems.length + assetsWithoutRights.length,
+      totalActions: actionItems.length + pendingApprovalItems.length + assetsWithoutRights.length,
       recentAssets,
     };
-  }, [state.contentAssets, state.usageRights, state.creators, state.clients, windowDays]);
+  }, [state.contentAssets, state.usageRights, state.creators, state.clients, windowDays, approvalRequests]);
 
   const statusBreakdownRows: Array<{
     label: PermissionStatus;
@@ -144,7 +211,6 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
     { label: 'Active', count: metrics.counts.Active, barClass: 'bg-emerald-600' },
     { label: 'Expiring Soon', count: metrics.counts['Expiring Soon'], barClass: 'bg-amber-500' },
     { label: 'Expired', count: metrics.counts.Expired, barClass: 'bg-red-600' },
-    { label: 'Pending Approval', count: metrics.counts['Pending Approval'], barClass: 'bg-indigo-600' },
     { label: 'Restricted', count: metrics.counts.Restricted, barClass: 'bg-orange-500' },
     { label: 'Upcoming', count: metrics.counts.Upcoming, barClass: 'bg-sky-600' },
     { label: 'Incomplete', count: metrics.counts.Incomplete, barClass: 'bg-slate-500' },
@@ -182,7 +248,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* 4 Summary KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <button
           type="button"
           onClick={() => onNavigate('content')}
@@ -236,6 +302,23 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
 
         <button
           type="button"
+          onClick={() => onNavigate('rights')}
+          className="rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-indigo-300"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Creator Approvals Pending</span>
+            <Mail className="h-4 w-4 text-indigo-600" />
+          </div>
+          <p className="mt-2 font-mono text-2xl font-bold text-indigo-700 tabular-nums">
+            {approvalLoadError ? '—' : metrics.pendingApprovalCount}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Active, unexpired creator requests
+          </p>
+        </button>
+
+        <button
+          type="button"
           onClick={() => onNavigate('expiring')}
           className="crm-metric-card rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-red-300"
         >
@@ -251,6 +334,12 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
           </p>
         </button>
       </div>
+
+      {approvalLoadError && (
+        <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+          {approvalLoadError} The pending approval count is unavailable.
+        </p>
+      )}
 
       {/* Main Grid: Action Queue + Rights Breakdown */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
