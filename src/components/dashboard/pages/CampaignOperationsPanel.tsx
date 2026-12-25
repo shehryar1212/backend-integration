@@ -203,11 +203,11 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
               <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                 <div>
                   <label className="mb-1 block text-[11px] text-slate-500">Target impressions</label>
-                  <input className={fieldClass} type="number" min="1" step="1" value={targetImpressions} onChange={(e) => setTargetImpressions(e.target.value)} placeholder="e.g. 100000" />
+                  <input className={fieldClass} type="number" min="1" step="1" disabled={!canWrite} value={targetImpressions} onChange={(e) => setTargetImpressions(e.target.value)} placeholder="e.g. 100000" />
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] text-slate-500">Actual impressions</label>
-                  <input className={fieldClass} type="number" min="0" step="1" value={actualImpressions} onChange={(e) => setActualImpressions(e.target.value)} placeholder="e.g. 42000" />
+                  <input className={fieldClass} type="number" min="0" step="1" disabled={!canWrite} value={actualImpressions} onChange={(e) => setActualImpressions(e.target.value)} placeholder="e.g. 42000" />
                 </div>
                 {canWrite && <button type="button" className={buttonClass + ' self-end'} disabled={busy || !(Number(targetImpressions) > 0) || !(Number(actualImpressions) >= 0)} onClick={() => void run(() => saveCampaignImpressionTarget(campaignId, Number(targetImpressions), Number(actualImpressions)))}>Save metrics</button>}
               </div>
