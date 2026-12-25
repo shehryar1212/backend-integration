@@ -18,7 +18,7 @@ import { StatusTag } from '../../ui/StatusTag';
 type ExpiryFilter = '7days' | 'threshold' | 'expired';
 
 export const ExpiringSoonPage: React.FC = () => {
-  const { state } = useWorkspace();
+  const { state, canWrite } = useWorkspace();
   const expiryWindowDays = state.settings.expiringSoonWindowDays;
   const [filter, setFilter] = useState<ExpiryFilter>('threshold');
   const [renewTarget, setRenewTarget] = useState<UsageRight | null>(null);
@@ -117,6 +117,7 @@ export const ExpiringSoonPage: React.FC = () => {
   }, [sparkCodeItems, filter, expiryWindowDays]);
 
   const openRenewModal = (right: UsageRight) => {
+    if (!canWrite) return;
     setRenewTarget(right);
     setNewExpirationDate(addDaysToISODate(REFERENCE_TODAY, 180));
     setNewNotes(right.internalNotes);
@@ -127,6 +128,7 @@ export const ExpiringSoonPage: React.FC = () => {
 
   const handleRenewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canWrite) return;
     if (!renewTarget || !newExpirationDate) {
       setRenewError('Enter an expiration date.');
       return;
@@ -271,14 +273,14 @@ export const ExpiringSoonPage: React.FC = () => {
                       <StatusTag status={status} compact />
                     </td>
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      <button
+                      {canWrite && <button
                         type="button"
                         onClick={() => openRenewModal(right)}
                         className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600"
                       >
                         <RefreshCw className="h-3 w-3" />
                         <span>Request Renewal</span>
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 )
