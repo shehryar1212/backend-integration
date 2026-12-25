@@ -710,7 +710,7 @@ const activeCampaignReport = useMemo(
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Delete Campaign</span>
-                </button>}
+                </button>
                 </>} 
 
               </div>
