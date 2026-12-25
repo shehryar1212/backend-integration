@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Edit2, ExternalLink, KeyRound, Plus, Search, Trash2 } from 'lucide-react';
+import { Edit2, ExternalLink, KeyRound, Plus, Search } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { SparkCode, SparkCodeStatus } from '../../../types/domain';
 import {
   createSparkCodeRecord,
-  deleteSparkCodeRecord,
   listSparkCodesRecord,
   updateSparkCodeRecord,
   revokeSparkCodeRecord,
@@ -58,7 +57,6 @@ export const SparkCodesPage: React.FC = () => {
   const [form, setForm] = useState<FormState>(emptyForm());
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState('');
 
   const loadCodes = async () => {
     setLoading(true);
@@ -174,20 +172,6 @@ export const SparkCodesPage: React.FC = () => {
     }
   };
 
-  const remove = async (code: SparkCode) => {
-    if (!canWrite || !window.confirm('Delete this Spark Code record?')) return;
-    setDeletingId(code.id);
-    setPageError('');
-    try {
-      await deleteSparkCodeRecord(code.id);
-      setCodes((current) => current.filter((item) => item.id !== code.id));
-    } catch (error) {
-      setPageError(getErrorMessage(error));
-    } finally {
-      setDeletingId('');
-    }
-  };
-
   return (
     <div className="crm-module-page space-y-7">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -255,7 +239,6 @@ export const SparkCodesPage: React.FC = () => {
                     <td className="px-4 py-3"><div className="flex justify-end gap-2">
                       {canWrite && <>
                       <button type="button" onClick={() => openEdit(code)} aria-label="Edit Spark Code" className="rounded p-1.5 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"><Edit2 className="h-3.5 w-3.5" /></button>
-                      <button type="button" onClick={() => void remove(code)} disabled={deletingId === code.id} aria-label="Delete Spark Code" className="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /></button>
                       {code.status !== 'Revoked' && <button type="button" onClick={() => void revoke(code)} aria-label="Revoke Spark Code" title="Revoke authorization" className="rounded p-1.5 text-amber-600 hover:bg-amber-50"><KeyRound className="h-3.5 w-3.5" /></button>}
                       </>}
                       {state.contentAssets.find((asset) => asset.id === code.contentAssetId)?.contentUrl && <a href={state.contentAssets.find((asset) => asset.id === code.contentAssetId)?.contentUrl} target="_blank" rel="noreferrer" aria-label="Open content asset" className="rounded p-1.5 text-slate-500 hover:bg-slate-100"><ExternalLink className="h-3.5 w-3.5" /></a>}
