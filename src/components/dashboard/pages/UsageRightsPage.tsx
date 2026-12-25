@@ -130,7 +130,7 @@ export const UsageRightsPage: React.FC = () => {
   }, [approvalHistory]);
 
   const handleRevokeApprovalRequest = async (request: (typeof approvalHistory)[number]) => {
-    if (!window.confirm('Revoke this creator approval link? The creator will no longer be able to use it.')) return;
+    if (!canWrite || !window.confirm('Revoke this creator approval link? The creator will no longer be able to use it.')) return;
     setIsUpdatingApprovalRequest(true);
     setApprovalActionMessage('');
     try {
@@ -148,6 +148,7 @@ export const UsageRightsPage: React.FC = () => {
   };
 
   const handleReissueApprovalRequest = async (request: (typeof approvalHistory)[number]) => {
+    if (!canWrite) return;
     const right = state.usageRights.find((item) => item.id === request.usage_right_id);
     if (!right) {
       setApprovalActionMessage('The usage-rights record linked to this request is no longer available.');
@@ -192,7 +193,7 @@ export const UsageRightsPage: React.FC = () => {
   };
 
   const handleCreateApprovalRequest = async () => {
-    if (!approvalRight) return;
+    if (!canWrite || !approvalRight) return;
     if (approvalType === 'renewal' && (!renewalDate || renewalDate <= approvalRight.expirationDate)) {
       setApprovalError('Choose a new expiration date later than the current end date.');
       return;
@@ -316,6 +317,7 @@ export const UsageRightsPage: React.FC = () => {
   }, [enrichedRights, search, statusFilter, clientFilter, usageFilter]);
 
   const openAddModal = () => {
+    if (!canWrite) return;
     setFormStep(0);
     setEditingRight(null);
     setForm(buildDefaultForm());
@@ -324,6 +326,7 @@ export const UsageRightsPage: React.FC = () => {
   };
 
   const openEditModal = (right: UsageRight) => {
+    if (!canWrite) return;
     setFormStep(0);
     setEditingRight(right);
     setForm({
@@ -400,6 +403,7 @@ export const UsageRightsPage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canWrite) return;
     const asset = state.contentAssets.find((item) => item.id === form.contentAssetId);
     if (!asset || asset.creatorId !== form.creatorId) {
       setFormError('Choose the creator assigned to the selected content asset.');
@@ -443,7 +447,7 @@ export const UsageRightsPage: React.FC = () => {
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!canWrite || !deleteTarget) return;
     setIsDeleting(true);
     setDeleteError('');
     try {
@@ -472,14 +476,14 @@ export const UsageRightsPage: React.FC = () => {
             contract evidence.
           </p>
         </div>
-        <button
+        {canWrite && <button
           type="button"
           onClick={openAddModal}
           className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap w-fit"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>New Usage Right</span>
-        </button>
+        </button>}
       </div>
 
       {/* Filters */}
@@ -546,8 +550,7 @@ export const UsageRightsPage: React.FC = () => {
           icon={ShieldCheck}
           title="No usage-rights records match your filters"
           description="Create an independent usage-rights record for a content asset or clear your filters."
-          actionLabel="New Usage Right"
-          onAction={openAddModal}
+          {...(canWrite ? { actionLabel: 'New Usage Right', onAction: openAddModal } : {})}
         />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -630,7 +633,7 @@ export const UsageRightsPage: React.FC = () => {
                             Creator: <span className="font-medium capitalize text-slate-700">{approval.status === 'pending' && new Date(approval.expires_at).getTime() <= Date.now() ? 'expired' : approval.status}</span>
                             {approval.responded_at && <div>{new Date(approval.responded_at).toLocaleString()}</div>}
                             {approval.response_note && <div className="mt-0.5 truncate" title={approval.response_note}>Note: {approval.response_note}</div>}
-                            {(() => {
+                            {canWrite && (() => {
                               const expired = approval.status === 'expired' ||
                                 (approval.status === 'pending' && new Date(approval.expires_at).getTime() <= Date.now());
                               if (approval.status === 'pending' && !expired) {
@@ -673,14 +676,14 @@ export const UsageRightsPage: React.FC = () => {
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </button>
-                        <button
+                        {canWrite && <button
                           type="button"
                           onClick={() => openEditModal(right)}
                           aria-label={`Edit ${assetTitle} usage right`}
                           className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
-                        </button>
+                        </button>}
                         {canWrite && <>
                         <button
                           type="button"
@@ -717,7 +720,7 @@ export const UsageRightsPage: React.FC = () => {
                           <RefreshCw className="h-3.5 w-3.5" />
                         </button>
                         </>}
-                        <button
+                        {canWrite && <button
                           type="button"
                           onClick={() => {
                             setDeleteError('');
@@ -727,7 +730,7 @@ export const UsageRightsPage: React.FC = () => {
                           className="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

@@ -320,6 +320,7 @@ const activeCampaignReport = useMemo(
   };
 
   const openAddModal = () => {
+    if (!canWrite) return;
     setFormStep(1);
     setEditingCampaign(null);
     setForm(buildDefaultForm());
@@ -329,6 +330,7 @@ const activeCampaignReport = useMemo(
   };
 
   const openEditModal = (camp: Campaign) => {
+    if (!canWrite) return;
     setFormStep(1);
     setEditingCampaign(camp);
     setForm({
@@ -443,6 +445,7 @@ const activeCampaignReport = useMemo(
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canWrite) return;
     if (formStep < 4) {
       handleContinue();
       return;
@@ -502,6 +505,7 @@ const activeCampaignReport = useMemo(
   };
 
   const handleCampaignWorkflowAction = async (campaign: Campaign, action: 'startPlanning' | 'submitForApproval' | 'pause' | 'resume' | 'complete' | 'cancel' | 'archive') => {
+    if (!canWrite) return;
     const nextStatus = {
       startPlanning: 'Planning',
       submitForApproval: 'Awaiting Approval',
@@ -522,7 +526,7 @@ const activeCampaignReport = useMemo(
   };
 
   const handleDelete = async () => {
-    if (!campaignToDelete || isDeleting) return;
+    if (!canWrite || !campaignToDelete || isDeleting) return;
 
     setIsDeleting(true);
     setDeleteError('');
@@ -555,14 +559,14 @@ const activeCampaignReport = useMemo(
             before launch.
           </p>
         </div>
-        <button
+        {canWrite && <button
           type="button"
           onClick={openAddModal}
           className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap w-fit"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>New Campaign</span>
-        </button>
+        </button>}
       </div>
 
       {successMessage && (
@@ -579,8 +583,7 @@ const activeCampaignReport = useMemo(
           icon={Layers}
           title="No campaigns created yet"
           description="Create a campaign and select content assets to run automated rights-clearance checks."
-          actionLabel="New Campaign"
-          onAction={openAddModal}
+          {...(canWrite ? { actionLabel: 'New Campaign', onAction: openAddModal } : {})}
         />
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -667,6 +670,7 @@ const activeCampaignReport = useMemo(
                   </p>
                 </div>
 
+                {canWrite && <>
                 {activeCampaignReport.effectiveStatus === 'Draft' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'startPlanning')} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Start Planning</button>}
                 {activeCampaignReport.effectiveStatus === 'Planning' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'submitForApproval')} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Submit for Approval</button>}
                 {activeCampaignReport.effectiveStatus === 'Awaiting Approval' && <button type="button" onClick={() => void (async () => { try { await sendCampaignApprovalRequest(activeCampaignReport.campaign.id); setSuccessMessage('Campaign approval request sent. It will move to Ready to Launch only after the client approves.'); setDeleteError(''); } catch (error) { setDeleteError(error instanceof Error ? error.message : 'Could not send the client approval request.'); } })()} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">Send to Client for Approval</button>}
@@ -675,6 +679,7 @@ const activeCampaignReport = useMemo(
                 {['Live', 'Paused'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'complete')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Complete</button>}
                 {!['Completed', 'Cancelled', 'Archived'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'cancel')} className="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100">Cancel</button>}
                 {activeCampaignReport.effectiveStatus === 'Completed' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'archive')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Archive</button>}
+                </>}
                 <button
                   type="button"
                   onClick={() => handleGenerateReport()}
@@ -684,6 +689,7 @@ const activeCampaignReport = useMemo(
                   <FileText className="h-3.5 w-3.5" />
                   <span>Generate Report</span>
                 </button>
+                {canWrite && <>
                 <button
                   type="button"
                   onClick={() => openEditModal(activeCampaignReport.campaign)}
@@ -705,6 +711,8 @@ const activeCampaignReport = useMemo(
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Delete Campaign</span>
                 </button>
+                </>} 
+
               </div>
 
               <div className="p-6 space-y-5">

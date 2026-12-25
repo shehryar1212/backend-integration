@@ -82,7 +82,7 @@ interface ContentFormState {
 }
 
 export const ContentLibraryPage: React.FC = () => {
-  const { state, addContentAsset, updateContentAsset, deleteContentAsset } = useWorkspace();
+  const { state, addContentAsset, updateContentAsset, deleteContentAsset, canWrite } = useWorkspace();
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState('ALL');
   const [creatorFilter, setCreatorFilter] = useState('ALL');
@@ -155,6 +155,7 @@ export const ContentLibraryPage: React.FC = () => {
   }, [enrichedAssets, search, clientFilter, creatorFilter, platformFilter, statusFilter]);
 
   const openAddModal = () => {
+    if (!canWrite) return;
     setEditingAsset(null);
     setForm({
       title: '',
@@ -171,6 +172,7 @@ export const ContentLibraryPage: React.FC = () => {
   };
 
   const openEditModal = (asset: ContentAsset) => {
+    if (!canWrite) return;
     setEditingAsset(asset);
     setForm({
       title: asset.title,
@@ -188,6 +190,7 @@ export const ContentLibraryPage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canWrite) return;
     if (!form.title.trim()) {
       setFormError('Content title is required.');
       return;
@@ -232,7 +235,7 @@ export const ContentLibraryPage: React.FC = () => {
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!canWrite || !deleteTarget) return;
 
     setIsDeleting(true);
     setDeleteError('');
@@ -287,14 +290,14 @@ export const ContentLibraryPage: React.FC = () => {
               <List className="h-3.5 w-3.5" />
             </button>
           </div>
-          <button
+          {canWrite && <button
             type="button"
             onClick={openAddModal}
             className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Register Content</span>
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -372,8 +375,7 @@ export const ContentLibraryPage: React.FC = () => {
           icon={FolderOpen}
           title="No content assets match your filters"
           description="Register a creator video or image asset or reset your filter selections."
-          actionLabel="Register Content"
-          onAction={openAddModal}
+          {...(canWrite ? { actionLabel: 'Register Content', onAction: openAddModal } : {})}
         />
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -438,7 +440,7 @@ export const ContentLibraryPage: React.FC = () => {
                 ) : (
                   <span className="text-slate-400">No source URL</span>
                 )}
-                <div className="inline-flex items-center gap-2">
+                {canWrite && <div className="inline-flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => openEditModal(asset)}
@@ -458,7 +460,7 @@ export const ContentLibraryPage: React.FC = () => {
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
-                </div>
+                </div>}
               </div>
             </div>
           ))}
@@ -518,7 +520,7 @@ export const ContentLibraryPage: React.FC = () => {
                     <StatusTag status={rightsStatus} compact />
                   </td>
                   <td className="px-5 py-3 text-right">
-                    <div className="inline-flex items-center gap-2">
+                    {canWrite && <div className="inline-flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => openEditModal(asset)}
@@ -537,7 +539,7 @@ export const ContentLibraryPage: React.FC = () => {
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
-                    </div>
+                    </div>}
                   </td>
                 </tr>
               ))}

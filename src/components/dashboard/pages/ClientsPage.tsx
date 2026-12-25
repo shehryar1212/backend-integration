@@ -102,6 +102,7 @@ export const ClientsPage: React.FC = () => {
   );
 
   const openAddModal = () => {
+    if (!canWrite) return;
     setEditingClient(null);
     setForm(EMPTY_CLIENT_FORM);
     setFormError('');
@@ -109,6 +110,7 @@ export const ClientsPage: React.FC = () => {
   };
 
   const openEditModal = (client: Client) => {
+    if (!canWrite) return;
     setEditingClient(client);
     setForm({
       brandName: client.brandName,
@@ -126,6 +128,7 @@ export const ClientsPage: React.FC = () => {
   
 const handleSave = async (e: React.FormEvent) => {
   e.preventDefault();
+  if (!canWrite) return;
 
   if (!form.brandName.trim() || !form.industry.trim()) {
     setFormError('Brand name and industry are required.');
@@ -216,14 +219,14 @@ const handleSave = async (e: React.FormEvent) => {
             </div>
           </div>
 
-          <button
+          {canWrite && <button
             type="button"
             onClick={() => openEditModal(selectedClient)}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 w-fit"
           >
             <Edit2 className="h-3.5 w-3.5" />
             <span>Edit Client</span>
-          </button>
+          </button>}
         </div>
 
         {/* Client Info + Summary */}
@@ -394,14 +397,14 @@ const handleSave = async (e: React.FormEvent) => {
             Manage brand accounts, active creator rosters, and client-level asset counts.
           </p>
         </div>
-        <button
+        {canWrite && <button
           type="button"
           onClick={openAddModal}
           className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap w-fit"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Add Client</span>
-        </button>
+        </button>}
       </div>
 
       {/* Filter Bar */}
@@ -427,8 +430,7 @@ const handleSave = async (e: React.FormEvent) => {
           icon={Building2}
           title="No brand clients match your search"
           description="Add a new brand client or clear your search filter to see all accounts."
-          actionLabel="Add Client"
-          onAction={openAddModal}
+          {...(canWrite ? { actionLabel: 'Add Client', onAction: openAddModal } : {})}
         />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -499,22 +501,22 @@ const handleSave = async (e: React.FormEvent) => {
                         >
                           Details
                         </button>
-                        <button
+                        {canWrite && <button
                           type="button"
                           onClick={() => openEditModal(client)}
                           aria-label={`Edit ${client.brandName}`}
                           className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
+                        </button>}
+                        {canWrite && <button
                           type="button"
                           onClick={() => setDeleteTarget(client)}
                           aria-label={`Delete ${client.brandName}`}
                           className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -679,7 +681,7 @@ const handleSave = async (e: React.FormEvent) => {
         type="button"
         disabled={isDeleting}
         onClick={async () => {
-          if (!deleteTarget) return;
+          if (!canWrite || !deleteTarget) return;
 
           setIsDeleting(true);
           setDeleteError('');

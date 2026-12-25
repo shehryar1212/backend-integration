@@ -15,7 +15,7 @@ const DOC_TYPES: DocumentRecord['documentType'][] = [
 ];
 
 export const DocumentsPage: React.FC = () => {
-  const { state, addDocument, getDocumentSignedUrl, getDocumentAuditHistory, deleteDocument } = useWorkspace();
+  const { state, addDocument, getDocumentSignedUrl, getDocumentAuditHistory, deleteDocument, canWrite } = useWorkspace();
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
@@ -55,6 +55,7 @@ export const DocumentsPage: React.FC = () => {
   }, [state.documents, state.clients, state.creators, search, clientFilter]);
 
   const openRegisterModal = () => {
+    if (!canWrite) return;
     setFormError('');
     setForm({
       title: '',
@@ -69,6 +70,7 @@ export const DocumentsPage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canWrite) return;
     if (!form.title.trim()) {
       setFormError('Document title is required.');
       return;
@@ -139,7 +141,7 @@ export const DocumentsPage: React.FC = () => {
   };
 
   const handleDelete = async () => {
-    if (!documentToDelete) return;
+    if (!canWrite || !documentToDelete) return;
     setIsDeleting(true);
     setPageError('');
     try {
@@ -164,14 +166,14 @@ export const DocumentsPage: React.FC = () => {
             permissions.
           </p>
         </div>
-        <button
+        {canWrite && <button
           type="button"
           onClick={openRegisterModal}
           className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap w-fit"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Register Document</span>
-        </button>
+        </button>}
       </div>
 
       {pageError && (
@@ -211,8 +213,7 @@ export const DocumentsPage: React.FC = () => {
           icon={FileText}
           title="No documents match your filter"
           description="Upload a contract or permission evidence file to link it to usage-rights records."
-          actionLabel="Register Document"
-          onAction={openRegisterModal}
+          {...(canWrite ? { actionLabel: 'Register Document', onAction: openRegisterModal } : {})}
         />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -309,7 +310,7 @@ export const DocumentsPage: React.FC = () => {
                         >
                           <History className="h-3 w-3" />
                         </button>
-                        <button
+                        {canWrite && <button
                           type="button"
                           onClick={() => {
                             setPageError('');
@@ -325,7 +326,7 @@ export const DocumentsPage: React.FC = () => {
                           className="inline-flex items-center rounded border border-red-200 p-1.5 text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Trash2 className="h-3 w-3" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
