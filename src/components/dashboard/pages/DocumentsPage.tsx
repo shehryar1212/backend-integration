@@ -504,7 +504,7 @@ export const DocumentsPage: React.FC = () => {
             </p>
           ) : documentHistory.length === 0 ? (
             <p className="rounded-md border border-dashed border-slate-300 p-4 text-slate-500">
-              No document activity has been recorded for this file yet. New uploads and deletions are recorded automatically.
+              No document activity has been recorded for this file yet. New uploads, metadata changes and deletions are recorded automatically.
             </p>
           ) : (
             <div className="max-h-80 space-y-2 overflow-y-auto">
