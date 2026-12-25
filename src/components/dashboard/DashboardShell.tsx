@@ -20,10 +20,11 @@ import {
   X,
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { useDashboardClock } from '../../hooks/useDashboardClock';
 import { supabase } from '../../lib/supabaseClient';
 import { WORKSPACE_ROLE_META } from '../../services/supabase/teamService';
 import { DashboardPage } from '../../types/domain';
-import { computeEffectiveStatus, REFERENCE_TODAY } from '../../utils/rightsEngine';
+import { computeEffectiveStatus } from '../../utils/rightsEngine';
 import { CampaignsPage } from './pages/CampaignsPage';
 import { ClientsPage } from './pages/ClientsPage';
 import { ContentLibraryPage } from './pages/ContentLibraryPage';
@@ -232,10 +233,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const attentionCount = useMemo(() => {
     const windowDays = state.settings.expiringSoonWindowDays;
     return state.usageRights.filter((r) => {
-      const s = computeEffectiveStatus(r, windowDays, REFERENCE_TODAY);
+      const s = computeEffectiveStatus(r, windowDays, currentDate);
       return s === 'Expiring Soon' || s === 'Expired';
     }).length;
-  }, [state.usageRights, state.settings.expiringSoonWindowDays]);
+  }, [state.usageRights, state.settings.expiringSoonWindowDays, currentDate]);
 
   const activeLabel = NAV_ITEMS.find((n) => n.id === activePage)?.label ?? 'Overview';
 
