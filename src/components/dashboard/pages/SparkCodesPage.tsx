@@ -20,11 +20,11 @@ type FormState = {
   notes: string;
 };
 
-const emptyForm = (assetId = '', rightId = ''): FormState => ({
+const emptyForm = (today: string, assetId = '', rightId = ''): FormState => ({
   contentAssetId: assetId,
   usageRightId: rightId,
   code: '',
-  startDate: new Date().toISOString().slice(0, 10),
+  startDate: today,
   expirationDate: '',
   durationDays: '30',
   notes: '',
@@ -55,7 +55,7 @@ export const SparkCodesPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SparkCode | null>(null);
-  const [form, setForm] = useState<FormState>(emptyForm());
+  const [form, setForm] = useState<FormState>(() => emptyForm(currentDate));
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -105,7 +105,7 @@ export const SparkCodesPage: React.FC = () => {
     const assetId = state.contentAssets[0]?.id ?? '';
     const rightId = state.usageRights.find((right) => right.contentAssetId === assetId)?.id ?? '';
     setEditing(null);
-    setForm(emptyForm(assetId, rightId));
+    setForm(emptyForm(currentDate, assetId, rightId));
     setFormError('');
     setModalOpen(true);
   };
