@@ -43,21 +43,23 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
 
   useEffect(() => {
     let active = true;
-    supabase
-      .from('creator_approval_requests')
-      .select('id, usage_right_id, creator_name, status, created_at, expires_at')
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
+    const loadApprovalRequests = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('creator_approval_requests')
+          .select('id, usage_right_id, creator_name, status, created_at, expires_at')
+          .order('created_at', { ascending: false });
         if (!active) return;
         if (error) {
           setApprovalLoadError('Creator approval requests could not be loaded.');
           return;
         }
         setApprovalRequests((data ?? []) as CreatorApprovalSummary[]);
-      })
-      .catch(() => {
+      } catch {
         if (active) setApprovalLoadError('Creator approval requests could not be loaded.');
-      });
+      }
+    };
+    void loadApprovalRequests();
     return () => { active = false; };
   }, []);
 
