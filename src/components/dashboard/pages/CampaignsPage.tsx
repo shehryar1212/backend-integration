@@ -689,7 +689,8 @@ const activeCampaignReport = useMemo(
                   <FileText className="h-3.5 w-3.5" />
                   <span>Generate Report</span>
                 </button>
-                {canWrite && <button
+                {canWrite && <>
+                <button
                   type="button"
                   onClick={() => openEditModal(activeCampaignReport.campaign)}
                   className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
@@ -709,7 +710,8 @@ const activeCampaignReport = useMemo(
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Delete Campaign</span>
-                </button>} 
+                </button>}
+                </>} 
 
               </div>
 
