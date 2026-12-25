@@ -47,7 +47,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export const SparkCodesPage: React.FC = () => {
-  const { state } = useWorkspace();
+  const { state, canWrite } = useWorkspace();
   const [codes, setCodes] = useState<SparkCode[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
@@ -102,6 +102,7 @@ export const SparkCodesPage: React.FC = () => {
   }, [codes, state.contentAssets, state.usageRights, state.creators, state.clients, search, statusFilter]);
 
   const openAdd = () => {
+    if (!canWrite) return;
     const assetId = state.contentAssets[0]?.id ?? '';
     const rightId = state.usageRights.find((right) => right.contentAssetId === assetId)?.id ?? '';
     setEditing(null);
@@ -111,6 +112,7 @@ export const SparkCodesPage: React.FC = () => {
   };
 
   const openEdit = (code: SparkCode) => {
+    if (!canWrite) return;
     setEditing(code);
     setForm({
       contentAssetId: code.contentAssetId,
@@ -127,6 +129,7 @@ export const SparkCodesPage: React.FC = () => {
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!canWrite) return;
     const durationDays = Number(form.durationDays);
     if (!form.contentAssetId || !form.usageRightId) {
       setFormError('Choose a content asset and its usage-right record.');
@@ -161,7 +164,7 @@ export const SparkCodesPage: React.FC = () => {
   };
 
   const revoke = async (code: SparkCode) => {
-    if (code.status === 'Revoked' || !window.confirm('Revoke this Spark Code authorization? This cannot be undone.')) return;
+    if (!canWrite || code.status === 'Revoked' || !window.confirm('Revoke this Spark Code authorization? This cannot be undone.')) return;
     setPageError('');
     try {
       const updated = await revokeSparkCodeRecord(code.id);
@@ -172,7 +175,7 @@ export const SparkCodesPage: React.FC = () => {
   };
 
   const remove = async (code: SparkCode) => {
-    if (!window.confirm('Delete this Spark Code record?')) return;
+    if (!canWrite || !window.confirm('Delete this Spark Code record?')) return;
     setDeletingId(code.id);
     setPageError('');
     try {
@@ -192,10 +195,10 @@ export const SparkCodesPage: React.FC = () => {
           <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">Spark Codes</h1>
           <p className="mt-1 text-xs text-slate-500">Store TikTok Spark Ads codes and track their individual authorization dates.</p>
         </div>
-        <button type="button" onClick={openAdd} disabled={state.contentAssets.length === 0 || state.usageRights.length === 0}
+        {canWrite && <button type="button" onClick={openAdd} disabled={state.contentAssets.length === 0 || state.usageRights.length === 0}
           className="inline-flex items-center justify-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
           <Plus className="h-3.5 w-3.5" /> Add Spark Code
-        </button>
+        </button>}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -220,8 +223,8 @@ export const SparkCodesPage: React.FC = () => {
             <KeyRound className="mx-auto h-7 w-7 text-slate-400" />
             <h2 className="mt-3 text-sm font-semibold text-slate-900">No Spark Codes yet</h2>
             <p className="mt-1 text-xs text-slate-500">Add a code to keep its authorization period connected to the correct content and usage rights.</p>
-            <button type="button" onClick={openAdd} disabled={!state.contentAssets.length || !state.usageRights.length}
-              className="mt-4 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Add Spark Code</button>
+            {canWrite && <button type="button" onClick={openAdd} disabled={!state.contentAssets.length || !state.usageRights.length}
+              className="mt-4 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Add Spark Code</button>}
           </div>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -250,8 +253,11 @@ export const SparkCodesPage: React.FC = () => {
                     <td className="px-4 py-3 text-slate-600">{code.durationDays} days</td>
                     <td className="px-4 py-3"><span className={`inline-flex rounded px-2 py-1 text-[10px] font-semibold ${effectiveStatus === 'Active' ? 'bg-emerald-50 text-emerald-700' : effectiveStatus === 'Expired' ? 'bg-red-50 text-red-700' : effectiveStatus === 'Upcoming' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>{effectiveStatus}</span></td>
                     <td className="px-4 py-3"><div className="flex justify-end gap-2">
+                      {canWrite && <>
                       <button type="button" onClick={() => openEdit(code)} aria-label="Edit Spark Code" className="rounded p-1.5 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"><Edit2 className="h-3.5 w-3.5" /></button>
                       <button type="button" onClick={() => void remove(code)} disabled={deletingId === code.id} aria-label="Delete Spark Code" className="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /></button>
+                      {code.status !== 'Revoked' && <button type="button" onClick={() => void revoke(code)} aria-label="Revoke Spark Code" title="Revoke authorization" className="rounded p-1.5 text-amber-600 hover:bg-amber-50"><KeyRound className="h-3.5 w-3.5" /></button>}
+                      </>}
                       {state.contentAssets.find((asset) => asset.id === code.contentAssetId)?.contentUrl && <a href={state.contentAssets.find((asset) => asset.id === code.contentAssetId)?.contentUrl} target="_blank" rel="noreferrer" aria-label="Open content asset" className="rounded p-1.5 text-slate-500 hover:bg-slate-100"><ExternalLink className="h-3.5 w-3.5" /></a>}
                     </div></td>
                   </tr>
