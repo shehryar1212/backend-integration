@@ -66,9 +66,30 @@ Deno.serve(async (request) => {
   }
 
   const nowIso = new Date().toISOString();
+  const { data: expiringInvites, error: expiringInvitesError } = await supabase
+    .from('creator_assignment_invites')
+    .select('organization_id,assignment_id')
+    .eq('status', 'pending')
+    .lte('expires_at', nowIso);
+  if (expiringInvitesError) {
+    console.error('Unable to load expired creator invitations:', expiringInvitesError.message);
+    return Response.json({ error: 'Unable to load expired creator invitations.' }, { status: 500 });
+  }
+
+  // Withdraw the assignment before expiring its invitation. If either step fails,
+  // the pending invitation remains eligible for retry on the next scheduled run.
+  for (const invite of expiringInvites ?? []) {
+    const { error } = await supabase.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
+      .eq('organization_id', invite.organization_id).eq('id', invite.assignment_id).eq('status', 'Pending Response');
+    if (error) {
+      console.error('Unable to withdraw expired creator assignment:', error.message);
+      return Response.json({ error: 'Unable to complete creator assignment expiry updates.' }, { status: 500 });
+    }
+  }
+
   const [
     { error: contractExpiryError },
-    { data: expiredInvites, error: inviteExpiryError },
+    { error: inviteExpiryError },
     { error: clientReviewExpiryError },
     { error: clientPortalExpiryError },
     { error: campaignApprovalExpiryError },
@@ -76,7 +97,7 @@ Deno.serve(async (request) => {
     supabase.from('creator_contracts').update({ status: 'Expired' })
       .in('status', ['Sent', 'Viewed', 'Pending Signature']).lte('expires_at', nowIso).select('id'),
     supabase.from('creator_assignment_invites').update({ status: 'expired' })
-      .eq('status', 'pending').lte('expires_at', nowIso).select('organization_id,assignment_id'),
+      .eq('status', 'pending').lte('expires_at', nowIso),
     supabase.from('client_draft_review_requests').update({ status: 'expired' })
       .eq('status', 'pending').lte('expires_at', nowIso),
     supabase.from('client_portal_invites').update({ status: 'Expired' })
@@ -94,15 +115,6 @@ Deno.serve(async (request) => {
   if (expiryErrors.length > 0) {
     console.error('Unable to expire workflow records:', expiryErrors.map((error) => error?.message));
     return Response.json({ error: 'Unable to complete workflow expiry updates.' }, { status: 500 });
-  }
-
-  for (const invite of expiredInvites ?? []) {
-    const { error } = await supabase.from('campaign_creator_assignments').update({ status: 'Withdrawn' })
-      .eq('organization_id', invite.organization_id).eq('id', invite.assignment_id).eq('status', 'Pending Response');
-    if (error) {
-      console.error('Unable to withdraw expired creator assignment:', error.message);
-      return Response.json({ error: 'Unable to complete creator assignment expiry updates.' }, { status: 500 });
-    }
   }
 
   const today = new Date().toISOString().slice(0, 10);
