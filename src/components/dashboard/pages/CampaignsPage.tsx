@@ -138,9 +138,11 @@ export const CampaignsPage: React.FC = () => {
                 code.contentAssetId === check.assetId &&
                 (!check.matchedRightId || code.usageRightId === check.matchedRightId)
             );
+            // Clearance is evaluated against the campaign's licensed date range.
+            // A future-dated authorization can clear a future campaign before it becomes Active today.
             const validCode = linkedCodes.find(
               (code) =>
-                code.status === 'Active' &&
+                code.status !== 'Revoked' &&
                 isValidISODate(code.startDate) &&
                 isValidISODate(code.expirationDate) &&
                 code.startDate <= camp.startDate &&
