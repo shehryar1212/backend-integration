@@ -96,7 +96,7 @@ export const ExpiringSoonPage: React.FC = () => {
         const creator = state.creators.find((item) => item.id === asset?.creatorId);
         const client = state.clients.find((item) => item.id === asset?.clientId);
         const daysLeft = daysUntil(code.expirationDate, today);
-        const status = code.status === 'Revoked' ? 'Revoked' : daysLeft < 0 ? 'Expired' : code.status;
+        const status = code.status === 'Revoked' ? 'Revoked' : daysLeft < 0 ? 'Expired' : code.startDate > today ? 'Upcoming' : 'Active';
         return {
           code,
           assetTitle: asset?.title ?? 'Unknown Asset',
