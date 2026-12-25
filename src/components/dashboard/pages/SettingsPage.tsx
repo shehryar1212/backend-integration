@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../../lib/supabaseClient';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useDashboardClock } from '../../../hooks/useDashboardClock';
 import {
   OrganizationInvite,
   Territory,
@@ -65,6 +66,7 @@ export const SettingsPage: React.FC = () => {
     isAuthenticatedWorkspace,
   } = useWorkspace();
 
+  const { currentTime } = useDashboardClock();
   const [agencyName, setAgencyName] = useState(state.settings.agencyName);
   const [workspaceRegion, setWorkspaceRegion] = useState(state.settings.workspaceRegion);
   const [expiringSoonWindowDays, setExpiringSoonWindowDays] = useState(
@@ -781,7 +783,7 @@ export const SettingsPage: React.FC = () => {
                         const inviteMeta = WORKSPACE_ROLE_META[invite.role];
                         const effectiveExpired =
                           invite.status === 'pending' &&
-                          new Date(invite.expiresAt).getTime() <= Date.now();
+                          new Date(invite.expiresAt).getTime() <= currentTime;
                         const statusLabel = effectiveExpired
                           ? 'Expired'
                           : invite.status.charAt(0).toUpperCase() + invite.status.slice(1);
