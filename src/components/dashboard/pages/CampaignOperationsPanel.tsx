@@ -37,7 +37,7 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
   const unresolvedIssues = issues.some((issue) => !['Resolved','Closed'].includes(issue.status));
   const blockedTasks = tasks.some((task) => task.status === 'Blocked');
   const incompleteTasks = tasks.some((task) => !['Completed','Cancelled'].includes(task.status));
-  const launchReadiness = effectiveStatus === 'Live'
+  const launchReadiness = ['Live', 'Paused', 'Completed', 'Archived'].includes(effectiveStatus)
     ? 'Launched'
     : campaignStatus === 'Draft'
       ? 'Not Started'
@@ -48,9 +48,9 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
           : campaignStatus === 'Awaiting Approval' || !incompleteTasks
             ? 'Ready'
             : 'In Progress';
-  const closeoutStatus = campaignStatus === 'Archived'
+  const closeoutStatus = effectiveStatus === 'Archived'
     ? 'Closed'
-    : campaignStatus !== 'Completed'
+    : effectiveStatus !== 'Completed'
       ? 'Not Started'
       : blockedTasks || unresolvedIssues
         ? 'Blocked'
