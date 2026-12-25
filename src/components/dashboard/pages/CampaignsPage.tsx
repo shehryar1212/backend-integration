@@ -541,6 +541,7 @@ const activeCampaignReport = useMemo(
 
   const handleCampaignWorkflowAction = async (campaign: Campaign, action: 'startPlanning' | 'submitForApproval' | 'pause' | 'resume' | 'complete' | 'cancel' | 'archive') => {
     if (!canWrite) return;
+    if (action === 'archive' && !window.confirm('Archive this campaign after closeout?')) return;
     const nextStatus = {
       startPlanning: 'Planning',
       submitForApproval: 'Awaiting Approval',
