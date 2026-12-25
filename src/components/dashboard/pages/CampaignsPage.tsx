@@ -212,12 +212,19 @@ export const CampaignsPage: React.FC = () => {
       campaign.status === 'Cancelled' ||
       campaign.status === 'Archived' ||
       campaign.status === 'Completed' ||
-      campaign.status === 'Paused' ||
       campaign.status === 'Planning' ||
       campaign.status === 'Awaiting Approval' ||
       campaign.status === 'Draft'
     ) {
       return campaign.status;
+    }
+
+    if (campaign.status === 'Paused') {
+      return campaign.endDate < today ? 'Completed' : 'Paused';
+    }
+
+    if (campaign.status === 'Live') {
+      return campaign.endDate < today ? 'Completed' : 'Live';
     }
 
     // A campaign that has not launched must stay out of Live/Completed until
@@ -544,8 +551,17 @@ const activeCampaignReport = useMemo(
       archive: 'Archived',
     }[action] as Campaign['status'];
     try {
-      await updateCampaign(campaign.id, { status: nextStatus });
-      setSuccessMessage('Campaign workflow updated. Dates will control the automatic Live and Completed transitions.');
+      if (action === 'archive') {
+        if (campaign.status !== 'Completed' && campaign.status !== 'Cancelled') {
+          await updateCampaign(campaign.id, { status: 'Completed' });
+        }
+        await updateCampaign(campaign.id, { status: 'Archived' });
+      } else {
+        await updateCampaign(campaign.id, { status: nextStatus });
+      }
+      setSuccessMessage(action === 'archive'
+        ? 'Campaign archived after closeout.'
+        : 'Campaign workflow updated. Dates will control the automatic Live and Completed transitions.');
       setDeleteError('');
     } catch (error) {
       setSuccessMessage('');
@@ -709,7 +725,7 @@ const activeCampaignReport = useMemo(
                 {activeCampaignReport.effectiveStatus === 'Paused' && activeCampaignReport.clearance.isCleared && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'resume')} className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Resume Campaign</button>}
                 {['Live', 'Paused'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'complete')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Complete</button>}
                 {!['Completed', 'Cancelled', 'Archived'].includes(activeCampaignReport.effectiveStatus) && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'cancel')} className="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100">Cancel</button>}
-                {activeCampaignReport.effectiveStatus === 'Completed' && <button type="button" onClick={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'archive')} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Archive</button>}
+
                 </>}
                 <button
                   type="button"
@@ -888,7 +904,7 @@ const activeCampaignReport = useMemo(
                   )}
                 </div>
 
-                <CampaignOperationsPanel campaignId={activeCampaignReport.campaign.id} campaignStatus={activeCampaignReport.campaign.status} effectiveStatus={activeCampaignReport.effectiveStatus} startDate={activeCampaignReport.campaign.startDate} endDate={activeCampaignReport.campaign.endDate} clearanceIsCleared={activeCampaignReport.clearance.isCleared} canWrite={canWrite} />
+                <CampaignOperationsPanel campaignId={activeCampaignReport.campaign.id} campaignStatus={activeCampaignReport.campaign.status} effectiveStatus={activeCampaignReport.effectiveStatus} startDate={activeCampaignReport.campaign.startDate} endDate={activeCampaignReport.campaign.endDate} clearanceIsCleared={activeCampaignReport.clearance.isCleared} canWrite={canWrite} onArchive={() => void handleCampaignWorkflowAction(activeCampaignReport.campaign, 'archive')} />
               </div>
             </div>
           )}
