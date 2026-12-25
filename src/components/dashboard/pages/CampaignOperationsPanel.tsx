@@ -34,6 +34,8 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
   const [targetImpressions, setTargetImpressions] = useState('');
   const [actualImpressions, setActualImpressions] = useState('');
 
+  const canOperate = canWrite && campaignStatus !== 'Archived';
+  const canAddItems = canWrite && !['Completed', 'Cancelled', 'Archived'].includes(campaignStatus);
   const unresolvedIssues = issues.some((issue) => !['Resolved','Closed'].includes(issue.status));
   const blockedTasks = tasks.some((task) => task.status === 'Blocked');
   const incompleteTasks = tasks.some((task) => !['Completed','Cancelled'].includes(task.status));
@@ -169,7 +171,7 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-xs font-semibold text-slate-800">Tasks ({tasks.length})</h4>
               </div>
-              {canWrite && (
+              {canAddItems && (
                 <div className="grid gap-2 rounded-md bg-slate-50 p-3 sm:grid-cols-[1fr_150px_auto]">
                   <input className={fieldClass} value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="New campaign task" />
                   <input className={fieldClass} type="date" value={taskDueAt} onChange={(e) => setTaskDueAt(e.target.value)} />
@@ -187,7 +189,7 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
                         {task.description && <p className="mt-1 text-[11px] text-slate-600">{task.description}</p>}
                         {task.blockedReason && task.status === 'Blocked' && <p className="mt-1 text-[11px] text-amber-700">Blocked: {task.blockedReason}</p>}
                       </div>
-                      {canWrite && <div className="flex flex-wrap gap-1.5">
+                      {canOperate && <div className="flex flex-wrap gap-1.5">
                         {task.status === 'Pending' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCampaignTask(task.id, 'In Progress'))}>Start</button>}
                         {['Pending','In Progress'].includes(task.status) && <button type="button" className={buttonClass} disabled={busy} onClick={() => { const reason = window.prompt('Why is this task blocked?'); if (reason?.trim()) void run(() => transitionCampaignTask(task.id, 'Blocked', reason)); }}>Block</button>}
                         {task.status === 'Blocked' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCampaignTask(task.id, 'In Progress'))}>Resume</button>}
@@ -208,19 +210,19 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
               <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                 <div>
                   <label className="mb-1 block text-[11px] text-slate-500">Target impressions</label>
-                  <input className={fieldClass} type="number" min="1" step="1" disabled={!canWrite} value={targetImpressions} onChange={(e) => setTargetImpressions(e.target.value)} placeholder="e.g. 100000" />
+                  <input className={fieldClass} type="number" min="1" step="1" disabled={!canOperate} value={targetImpressions} onChange={(e) => setTargetImpressions(e.target.value)} placeholder="e.g. 100000" />
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] text-slate-500">Actual impressions</label>
-                  <input className={fieldClass} type="number" min="0" step="1" disabled={!canWrite} value={actualImpressions} onChange={(e) => setActualImpressions(e.target.value)} placeholder="e.g. 42000" />
+                  <input className={fieldClass} type="number" min="0" step="1" disabled={!canOperate} value={actualImpressions} onChange={(e) => setActualImpressions(e.target.value)} placeholder="e.g. 42000" />
                 </div>
-                {canWrite && <button type="button" className={buttonClass + ' self-end'} disabled={busy || !(Number(targetImpressions) > 0) || !(Number(actualImpressions) >= 0)} onClick={() => void run(() => saveCampaignImpressionTarget(campaignId, Number(targetImpressions), Number(actualImpressions)))}>Save metrics</button>}
+                {canOperate && <button type="button" className={buttonClass + ' self-end'} disabled={busy || !(Number(targetImpressions) > 0) || !(Number(actualImpressions) >= 0)} onClick={() => void run(() => saveCampaignImpressionTarget(campaignId, Number(targetImpressions), Number(actualImpressions)))}>Save metrics</button>}
               </div>
               <p className="text-[11px] text-slate-500">Status is calculated from actual impressions, target and campaign dates. Behind means delivery is below 75% of the time-based pace; At Risk means below pace but at least 75% of it.</p>
             </div>
             <div className="space-y-3 border-t border-slate-100 pt-5">
               <h4 className="text-xs font-semibold text-slate-800">Issues ({issues.length})</h4>
-              {canWrite && (
+              {canAddItems && (
                 <div className="grid gap-2 rounded-md bg-slate-50 p-3 sm:grid-cols-[1fr_140px_auto]">
                   <input className={fieldClass} value={issueTitle} onChange={(e) => setIssueTitle(e.target.value)} placeholder="New campaign issue" />
                   <select className={fieldClass} value={issueSeverity} onChange={(e) => setIssueSeverity(e.target.value as CampaignIssueSeverity)}>
@@ -239,7 +241,7 @@ export const CampaignOperationsPanel: React.FC<Props> = ({ campaignId, campaignS
                         <p className="mt-0.5 text-[11px] text-slate-500">{issue.severity} · {issue.status}</p>
                         {issue.description && <p className="mt-1 text-[11px] text-slate-600">{issue.description}</p>}
                       </div>
-                      {canWrite && <div className="flex flex-wrap gap-1.5">
+                      {canOperate && <div className="flex flex-wrap gap-1.5">
                         {issue.status === 'Open' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCampaignIssue(issue.id, 'Investigating'))}>Investigate</button>}
                         {['Open','Investigating'].includes(issue.status) && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCampaignIssue(issue.id, 'Action Required'))}>Action required</button>}
                         {issue.status === 'Action Required' && <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => transitionCampaignIssue(issue.id, 'Investigating'))}>Resume investigation</button>}
